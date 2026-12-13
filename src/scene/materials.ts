@@ -2,7 +2,7 @@ import * as T from 'three'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {random} from './geometry.ts'
 import type {Preferences} from '../ui.ts'
-export const font='"Noto Sans JP Variable","Yu Gothic UI",sans-serif'
+export const font='"Inter Variable","Helvetica Neue",Arial,sans-serif'
 export const latin='"Inter Variable",Arial,sans-serif'
 export function canvasMap(w:number,h:number,draw:(ctx:CanvasRenderingContext2D,w:number,h:number)=>void){
   const canvas=document.createElement('canvas')
@@ -18,11 +18,17 @@ const dim={cement:1.82,liner:2.1,bed:2.5,stone:1.7,granite:1.8,tile:1.27,porcela
 export type LightMode='day'|'dusk'|'night'
 export function lightingMode(choice:Preferences['light']):LightMode{
   if(choice!=='real')return choice
-  const date=new Date(Date.now()+32400000)
-  const hour=date.getUTCHours()+date.getUTCMinutes()/60
-  const k=Math.cos((date.getUTCMonth()-.12)*Math.PI/6)
-  const dawn=5.4+1.15*k,dusk=17.6-1.11*k
+  const {hour,month}=newYorkClock()
+  // New York daylight: about 7:15 to 16:30 in December, 5:25 to 20:30 in June (clock time).
+  const k=Math.cos((month-.35)*Math.PI/6)
+  const dawn=6.35+.95*k,dusk=18.5-1.95*k
   return hour<dawn-.55||hour>dusk+.58?'night':hour<dawn+.52||hour>dusk-.64?'dusk':'day'
+}
+/** Local clock time in New York, including daylight saving time. */
+function newYorkClock(when=Date.now()){
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour12:false,month:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(when)
+  const get=(t:string)=>Number(parts.find(p=>p.type===t)?.value??0)
+  return {hour:get('hour')%24+get('minute')/60,month:get('month')-1}
 }
 type Mat=T.MeshStandardMaterial|T.MeshBasicMaterial
 export class Surfaces{
