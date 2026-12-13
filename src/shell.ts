@@ -50,7 +50,7 @@ export function renderChrome(onMap=false){
     </nav>
     <div class="tools">
       <button id="online" data-do="status"><i></i><span>${tr('接続中','Connecting')}</span></button>
-      <div class="tokyo-time"><time id="jst"></time><span>JST</span></div>
+      <div class="ny-time"><time id="jst"></time><span>JST</span></div>
       <div class="languages" role="group" aria-label="${tr('表示言語','Language')}">
         <button lang="ja" data-lang="ja" aria-label="日本語" aria-pressed="${!isEnglish()}">日本語</button>
         <button lang="en" data-lang="en" aria-label="English" aria-pressed="${isEnglish()}">EN</button>
