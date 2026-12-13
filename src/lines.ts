@@ -31,7 +31,7 @@ export type Feed = {
 /** Main services in display order, and every playable pattern including branches such as A_2. Filled by networkFrom. */
 export const lines:string[] = []
 export const branches:string[] = []
-// Kept for call sites written for the two Tokyo operators. New York has a single network.
+/** @deprecated New York has a single operator; always false. Kept until signs.ts drops it. */
 export const isToei = (_code:string) => false
 export const mainCode = (code:string)=>code.split('_')[0]
 /** Stations with the same name are often different places in New York (86 St, Canal St). Match by transfer complex. */
@@ -45,8 +45,10 @@ export const mod = (a:number,m:number)=>(a%m+m)%m
 export const sign = (v:number):Dir=>v<0?-1:1
 export const km = (m:number)=>m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m'
 const nyClock = new Intl.DateTimeFormat('en-GB',{timeZone:'America/New_York',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'})
-/** Wall-clock time in New York (the name is from the Tokyo original). */
-export const jst = (when:number) => nyClock.format(when)
+/** Wall-clock time in New York, HH:MM:SS, daylight saving time included. */
+export const nyTime = (when:number) => nyClock.format(when)
+/** @deprecated Use nyTime. */
+export const jst = nyTime
 export const jp = (s:string)=>s.normalize('NFKC').toLowerCase().replace(/[ヶケ]/g,'け').replace(/[\s・ー‐\-]/g,'')
 export const routeName=(line:Line)=>lineName(line.code)
 export const seatName=(plan:Journey)=>plan.line.stops[plan.start].name
@@ -63,7 +65,7 @@ export function networkFrom(data:RailData):Network {
     const d=data.lines[code]
     const train=nycTrain(d.division,d.cars)
     registerStops(d.stops)
-    registerLine(code,d.short,d.name)
+    registerLine(code,d.short,d.name,d.color,d.ink,d.express)
     registerRouteColor(code,d.color)
     const max=d.division==='S'?100:d.express?88:72
     return [code,{code,route:d.route,short:d.short,express:d.express,division:d.division,

@@ -19,7 +19,6 @@ import {RailWorld} from './scene/world.ts'
 import {RailAudio} from './audio.ts'
 import {Hud,views} from './hud.ts'
 import {$,prefs,toast,savePrefs} from './ui.ts'
-import {tr} from './i18n.ts'
 import './hud.css'
 
 /** Own one local copy of a service. A later live observation must never
@@ -54,7 +53,7 @@ export class Game {
     this.game=$('#game')
   }
   async open(){
-    this.host.message(tr('線路を読み込み中','Loading tracks'))
+    this.host.message('Loading tracks')
     const initAudio=this.audio.init()
     const tracks=await loadTracks()
     if(this.abort.signal.aborted)return
@@ -76,7 +75,7 @@ export class Game {
     this.stage='on';this.last=performance.now()
     this.hud.update(this.rate)
     this.frame(this.last)
-    if(!this.audioContext||!this.audio.ready)toast(tr('音声を開始できませんでした。サウンド設定をご確認ください。','Audio couldn’t start. Check your sound settings.'))
+    if(!this.audioContext||!this.audio.ready)toast('Audio couldn’t start. Check your sound settings.')
   }
   private frame=(t:number)=>{
     if(this.stage==='off')return
@@ -141,7 +140,7 @@ export class Game {
     this.game.addEventListener('contextmenu',e=>e.preventDefault(),{signal})
     $('#view').addEventListener('webglcontextlost',e=>{
       e.preventDefault();this.autoPause()
-      toast(tr('3D 描画を中断しました。再開できない場合は、設定を軽量にしてやり直してください。','3D rendering stopped. If you can’t resume, lower the graphics quality in Settings and restart your trip.'),7000)
+      toast('3D rendering stopped. If you can’t resume, lower the graphics quality in Settings and restart your trip.',7000)
     },{signal})
   }
   private clearRepeat=()=>{window.clearTimeout(this.hold);this.hold=0}
@@ -193,7 +192,7 @@ export class Game {
       case 'swap':this.swap();break
       case 'assist':
         prefs.assist=!prefs.assist;s.driverAssist=prefs.assist;savePrefs()
-        toast(prefs.assist?tr('ブレーキ補助をオンにしました','Brake assist on'):tr('ブレーキ補助をオフにしました','Brake assist off'),1800);break
+        toast(prefs.assist?'Brake assist on':'Brake assist off',1800);break
       case 'power':s.setNotch(s.notch+1);break
       case 'brake':s.setNotch(s.notch-1);break
       case 'neutral':s.setNotch(0);break

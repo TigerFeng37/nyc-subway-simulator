@@ -525,5 +525,5 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
       return true
     }
   }
-  registerProcessor('tokyo-rail', RailProcessor)
+  registerProcessor('subway-rail', RailProcessor)
 }

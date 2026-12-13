@@ -1,4 +1,4 @@
-import type {Course} from '../course.ts'
+import {HAND,type Course} from '../course.ts'
 import {gapAt,proportions} from './way.ts'
 
 const size=60
@@ -19,7 +19,8 @@ export class Clearance{
       const station=Math.abs(s.d-d)<s.half+3
       const offsets=station?[0,gap*.5,gap]:[0,gap]
       if(station&&s.side<0)offsets.push(-3.6,gap+3.6)
-      for(const dx of offsets){
+      for(const offset of offsets){
+        const dx=offset*HAND
         const x=p.x-p.dz*dx,z=p.z+p.dx*dx
         const k=cell(Math.floor(x/size),Math.floor(z/size))
         let entries=this.bins.get(k)

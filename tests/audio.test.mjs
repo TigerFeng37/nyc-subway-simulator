@@ -118,7 +118,7 @@ test('listener changes cars and the opposing train reaches the lead car first', 
 })
 
 test('silent pause, mute, resume and release, including no AudioContext', async () => {
-  const engine = mixer('T',44100)
+  const engine = mixer('L',44100)
   const { l, hz } = run(engine, 1.4, t => ({
     paused:t>.28 && t<.66, volume:t>.88 && t<1.15 ? 0 : .7,
   }))

@@ -1,5 +1,4 @@
 import {$,action,icon,identityNotice} from './ui.ts'
-import {tr,isEnglish} from './i18n.ts'
 
 // Keep both map canvases, the running game, and any open audio context mounted.
 export const shell=`
@@ -37,44 +36,40 @@ export const shell=`
   <div id="toast" class="glass" role="status" hidden></div>`
 
 export function renderChrome(onMap=false){
-  $('#hub').setAttribute('aria-label',tr('東京の地下鉄 路線マップ','Tokyo subway network map'))
-  $('#markers').setAttribute('aria-label',tr('東京の地下鉄路線図。駅・列車をクリックして選択できます。','Tokyo subway map. Select a station or train.'))
+  $('#hub').setAttribute('aria-label','New York City subway map')
+  $('#markers').setAttribute('aria-label','New York City subway map. Select a station or train.')
   $('#topbar').innerHTML=`
-    <div class="brand"><img src="/mark.svg" width="37" height="37" alt=""><div><b>TOKYO SUBWAY</b><span>SIMULATOR</span></div>
+    <div class="brand"><img src="/mark.svg" width="37" height="37" alt=""><div><b>NYC SUBWAY</b><span>SIMULATOR</span></div>
       <div class="identity-notice">${identityNotice()}</div>
     </div>
-    <nav aria-label="${tr('メイン','Main')}">
-      <button id="continue" data-do="continue" aria-label="${tr('走行に戻る','Return to train')}" ${onMap?'':'hidden'}>${icon('Play',15)}<b>${tr('走行に戻る','Resume')}</b><strong>${tr('戻る','Back')}</strong></button>
-      <button data-do="map-home" class="current">${icon('MapIcon',17)}<span>${tr('路線マップ','Network map')}</span></button>
-      <button data-do="status" aria-label="${tr('運行状況','Service status')}">${icon('Activity',19)}<span>${tr('運行状況','Service status')}</span><i id="service-alert" hidden></i></button>
+    <nav aria-label="Main">
+      <button id="continue" data-do="continue" aria-label="Return to train" ${onMap?'':'hidden'}>${icon('Play',15)}<b>Resume</b><strong>Back</strong></button>
+      <button data-do="map-home" class="current">${icon('MapIcon',17)}<span>Network map</span></button>
+      <button data-do="status" aria-label="Service status">${icon('Activity',19)}<span>Service status</span><i id="service-alert" hidden></i></button>
     </nav>
     <div class="tools">
-      <button id="online" data-do="status"><i></i><span>${tr('接続中','Connecting')}</span></button>
-      <div class="tokyo-time"><time id="jst"></time><span>JST</span></div>
-      <div class="languages" role="group" aria-label="${tr('表示言語','Language')}">
-        <button lang="ja" data-lang="ja" aria-label="日本語" aria-pressed="${!isEnglish()}">日本語</button>
-        <button lang="en" data-lang="en" aria-label="English" aria-pressed="${isEnglish()}">EN</button>
-      </div>
+      <button id="online" data-do="status"><i></i><span>Connecting</span></button>
+      <div class="tokyo-time" title="New York time"><time id="jst"></time><span>NYC</span></div>
       <div class="toolset">
-        ${action('sound','Volume2',tr('サウンド切り替え（M）','Toggle sound (M)'),19,'sound')}
-        ${action('settings','Settings',tr('設定','Settings'),19)}
-        ${action('help','CircleHelp',tr('遊び方と操作','How to play'),20)}
-        ${action('full','Fullscreen',tr('全画面（F）','Full screen (F)'),19,'full')}
+        ${action('sound','Volume2','Toggle sound (M)',19,'sound')}
+        ${action('settings','Settings','Settings',19)}
+        ${action('help','CircleHelp','How to play',20)}
+        ${action('full','Fullscreen','Full screen (F)',19,'full')}
       </div>
     </div>`
-  $('#search').innerHTML=`${icon('Search',18)}<span>${tr('駅名・路線名を検索','Find a station or line')}</span><kbd>/</kbd>`
-  $('#positions').innerHTML=`${icon('TrainFront',17)}<b>${tr('列車一覧','Train list')}</b><span id="live-count"></span>${icon('ChevronRight',15)}`
+  $('#search').innerHTML=`${icon('Search',18)}<span>Find a station or line</span><kbd>/</kbd>`
+  $('#positions').innerHTML=`${icon('TrainFront',17)}<b>Train list</b><span id="live-count"></span>${icon('ChevronRight',15)}`
   const layers=$('[data-do=layers]')
-  layers.title=tr('地図の表示','Map layers')
+  layers.title='Map layers'
   layers.setAttribute('aria-label',layers.title)
   $('#map-zoom').innerHTML=`
-    <div class="glass">${action('locate','LocateFixed',tr('選択位置へ移動','Center on selection'),19)}${action('fit','Scan',tr('全路線を表示','Show all lines'),19)}</div>
-    <div class="glass">${action('in','Plus',tr('拡大','Zoom in'),21)}${action('out','Minus',tr('縮小','Zoom out'),21)}</div>`
-  $('#map-footer [data-do=credits]').textContent=tr('データ出典','Credits')
-  $('#railbar').setAttribute('aria-label',tr('路線切り替え','Choose a line'))
-  $('#map-key').innerHTML=`<span><b class="tri live"></b>${tr('実位置を補間','Live (interpolated)')} <em id="number-live"></em></span><span><b class="tri"></b>${tr('推定列車','Estimated')} <em id="number-model"></em></span>`
-  $('#loading-message').textContent=tr('車両を準備中','Preparing train')
-  $('[data-do=cancel-load]').textContent=tr('キャンセル','Cancel')
+    <div class="glass">${action('locate','LocateFixed','Center on selection',19)}${action('fit','Scan','Show all lines',19)}</div>
+    <div class="glass">${action('in','Plus','Zoom in',21)}${action('out','Minus','Zoom out',21)}</div>`
+  $('#map-footer [data-do=credits]').textContent='Credits'
+  $('#railbar').setAttribute('aria-label','Choose a line')
+  $('#map-key').innerHTML=`<span><b class="tri live"></b>Live (interpolated) <em id="number-live"></em></span><span><b class="tri"></b>Estimated <em id="number-model"></em></span>`
+  $('#loading-message').textContent='Preparing train'
+  $('[data-do=cancel-load]').textContent='Cancel'
   $('.dialog-head [data-do=dismiss]')?.remove()
-  $('.dialog-head').insertAdjacentHTML('beforeend',action('dismiss','X',tr('閉じる','Close'),21))
+  $('.dialog-head').insertAdjacentHTML('beforeend',action('dismiss','X','Close',21))
 }

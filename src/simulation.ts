@@ -5,7 +5,7 @@ export type Phase='open'|'closing'|'closed'|'driving'|'stopped'|'opening'|'misse
 export type Mode='ride'|'drive'
 export type EventName='close'|'lock'|'unlock'|'opened'|'depart'|'arrival'|'brake'|'miss'|'approach'|'change'
 export type Result={name:string;error:number;corrected:boolean;time:number;maxSpeed:number;score:number;automatic:boolean}
-export const notchLabel=(n:number)=>n===-9?'非常':n<0?'B'+(-n):n>0?'P'+n:'N'
+export const notchLabel=(n:number)=>n===-9?'EB':n<0?'B'+(-n):n>0?'P'+n:'N'
 export const smooth=(t:number)=>.5-.5*Math.cos(clamp(t,0,1)*Math.PI)
 export const arrivalWindow=1.25
 
@@ -78,8 +78,8 @@ export class Simulation {
   get progress(){return clamp((this.position-this.current.d)/(this.target.d-this.current.d||1),0,1)}
   get brakingDistance(){return this.speed*this.speed/(2*this.course.line.brake/3.6)+this.speed*.45}
   get reference(){return Math.min(this.course.suggested(this.position),Math.sqrt(1.32*Math.max(0,this.remaining))*3.6)}
-  get left(){return this.current.side===-1?this.doors:0}
-  get right(){return this.current.side===1?this.doors:0}
+  get left(){return this.current.door===-1?this.doors:0}
+  get right(){return this.current.door===1?this.doors:0}
   /** Adapt cruise and dwell only. No received observation may move the train
    * by itself, override a player's controls or advance to a different stop. */
   observe(vehicle:Vehicle|undefined,sourceTime:number,now:number,rate:number){

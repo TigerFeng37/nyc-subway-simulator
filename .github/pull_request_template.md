@@ -1,6 +1,6 @@
 ## What changed?
 
-Describe one change and why it helps. English and Japanese are both welcome.
+Describe one change and why it helps.
 
 ## How to check it
 

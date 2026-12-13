@@ -34,8 +34,8 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
     else paint()
     return key
   }
-  const lowerNumbers=['T','F','Y','N','Z','Mb'].includes(line.code)
-  const number=st.platform??((c.dir===1)===lowerNumbers?'1':'2')
+  // Track numbers: 1 for the northbound (GTFS direction 0) track, 2 for southbound.
+  const number=st.platform??(c.dir===1?'1':'2')
   const name=make('name',1536,320,(p,w,h)=>{
     const s=st.stop,side=-st.side
     p.fillStyle=ivory;p.fillRect(0,0,w,h)

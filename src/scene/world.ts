@@ -1,11 +1,10 @@
 import * as T from 'three'
-import {type Course} from '../course.ts'
+import {HAND,type Course} from '../course.ts'
 import type {CameraType} from '../game.ts'
 import {clamp, mix, smoothstep, type Network, type Vehicle} from '../lines.ts'
 import type {Simulation} from '../simulation.ts'
 import {makeTrain,preloadTrainAds,type Train} from '../train/index.ts'
 import {prefs} from '../ui.ts'
-import {tr} from '../i18n.ts'
 import {Surfaces,lightingMode,type LightMode} from './materials.ts'
 import {PI,type Batch} from './geometry.ts'
 import {gapAt,isTube,trackSection} from './way.ts'
@@ -103,17 +102,17 @@ export class RailWorld {
     this.attach()
   }
   async open(progress:(message:string)=>void){
-    progress(tr('軌道とマテリアルを読み込み中','Loading track and materials'))
+    progress('Loading track and materials')
     const sim=this.sim
     await Promise.all([
-      this.kit.load(v=>{if(!this.closed)progress(tr('照明とマテリアル　','Lighting and materials · ')+Math.round(v*100)+'%')},this.course.line.style==='G'),
+      this.kit.load(v=>{if(!this.closed)progress('Lighting and materials · '+Math.round(v*100)+'%')},this.course.line.style==='G'),
       this.city.load(),this.rivers.load(),preloadTrainAds(),
       document.fonts.load('700 45px "Noto Sans JP Variable"',sim.course.line.stops.map(s=>s.name).join('')+'出口停先発各駅停車方面号車優先席'),
       document.fonts.load('700 45px "Inter Variable"','1234567890 TOKYO SUBWAY'),
-      document.fonts.load('600 30px "Barlow Condensed"','0123456789 ABC Ginza')
+      document.fonts.load('600 30px "Barlow Condensed"','0123456789 ABC Canal St')
     ])
     if(this.closed)return
-    progress(tr('車両・ホームを配置中','Setting up trains and platforms'))
+    progress('Setting up trains and platforms')
     this.pmrem=new T.PMREMGenerator(this.renderer)
     this.env=this.pmrem.fromEquirectangular(this.kit.stationEnv)
     this.scene.environment=this.env.texture
@@ -133,7 +132,7 @@ export class RailWorld {
     this.advance()
     this.locate()
     this.lights(false)
-    progress(tr('光源と反射を準備中','Preparing lights and reflections'))
+    progress('Preparing lights and reflections')
     try{
       await this.film.prepare(this.scene,this.camera)
     }finally{buildings?.dispose()}
@@ -207,7 +206,7 @@ export class RailWorld {
     this.mode=mode;this.fov=0;this.rot={x:0,y:0};this.offset=0;this.seat=0
     this.train?.setInteriorCar(this.listenerCar)
     this.sitting=false
-    this.aimSide=(this.sim.stopped?this.sim.current:this.sim.target).side
+    this.aimSide=(this.sim.stopped?this.sim.current:this.sim.target).door
   }
   passengerChoice(index:number,sitting:boolean){
     this.car=clamp(index,0,this.train.cars.length-1)
@@ -300,7 +299,7 @@ export class RailWorld {
     const turn=this.rot.x
     const tilt=this.rot.y
     if(mode==='exterior'){
-      const {x:delta,d:pd,height}=exterior(c,front,face,turn,tilt,small)
+      const {x:delta,d:pd,height}=exterior(c,front,face,turn*HAND,tilt,small)
       this.eyeDistance=pd
       const p=c.place(pd,delta,height)
       this.point.set(p.x,p.y,p.z)

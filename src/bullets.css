@@ -1,0 +1,8 @@
+/* New York route bullets: a filled circle in the trunk colour, a diamond for
+   express variants (6, 7 and F diamonds). Station ids use a small tag. */
+.badge.bullet{background:var(--line);color:var(--ink,#fff);border:0;border-radius:50%;font:700 calc(var(--size)*.6)/1 "Inter Variable","Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;position:relative}
+.badge.bullet.wide{font-size:calc(var(--size)*.4)}
+.badge.bullet.diamond{background:none;border-radius:0}
+.badge.bullet.diamond:before{content:"";position:absolute;inset:14.6%;background:var(--line);transform:rotate(45deg)}
+.badge.bullet>span{position:relative}
+.badge.stop{width:auto;min-width:var(--size);padding:0 .35em;border-radius:5px;border:0;border-left:4px solid var(--line);background:#f4f6f9;color:#101316;font:700 calc(var(--size)*.36)/1 "Inter Variable",sans-serif}

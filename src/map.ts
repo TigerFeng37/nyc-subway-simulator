@@ -1,6 +1,6 @@
 import {City,type Viewport} from './city.ts'
 import {displayCode,drawMark} from './identity.ts'
-import {tr,place,lineName,stationName,isEnglish} from './i18n.ts'
+import {place,lineName,stationName} from './i18n.ts'
 import {branches,stationKey,clamp,mainCode,mix,pointAt,position,smoothstep,type Journey,type Line,type Network,type Stop,type Vehicle,type Dir} from './lines.ts'
 
 export type Pick={line:Line;index:number;train?:Vehicle}
@@ -245,8 +245,8 @@ export class RailMap {
     this.overlay.style.cursor=hit?'pointer':'grab'
     if(!hit){this.hideTip();return}
     const {line,index,train}=hit
-    const name=lineName(line.code),sep=tr('　',' · ')
-    const msg=train?[name,train.number,tr(train.destination+'行','to '+place(train.destination)),train.basis==='live'?tr('実データ','Live'):tr('推定','Estimated')].join(sep):
+    const name=lineName(line.code),sep=' · '
+    const msg=train?[name,train.number,'to '+place(train.destination),train.basis==='live'?'Live':'Estimated'].join(sep):
       [displayCode(line.stops[index].code),stationName(line.stops[index]),name].join(sep)
     if(msg!==this.lastHover){
       this.tooltip.textContent=msg;this.tooltip.hidden=false;this.lastHover=msg
@@ -352,14 +352,14 @@ export class RailMap {
         this.texts.push(Object.assign(box,{hit:{line,index}}))
       }
       for(const [name,en,wx,wy] of landmarks){
-        const caption=tr(name,en)
+        const caption=en
         const {x,y}=this.xy({x:wx,y:wy})
         c.font='500 11px '+labelFont
         const width=c.measureText(caption).width+3
         const bx:Box=[x-width/2,y-7,width,14]
         if(z<.063||this.texts.some(o=>collision(o,bx,4))||dotBoxes.some(o=>collision(o,bx,3)))continue
         c.textAlign='center';c.textBaseline='middle'
-        c.fillStyle=name.includes('湾')||name.includes('川')?'#6484a5':'#5f887f';c.fillText(caption,x,y)
+        c.fillStyle=/Bay|River|Creek|Harbor|Kill|Channel|Inlet|Sound/.test(name)?'#6484a5':'#5f887f';c.fillText(caption,x,y)
         this.texts.push(bx)
       }
     }
@@ -414,12 +414,12 @@ export class RailMap {
       c.shadowBlur=0
       c.fillStyle='#071820';c.fillRect(-37,-49,74,28)
       c.fillStyle='#83fcff';c.textAlign='center';c.textBaseline='middle';c.font='720 12px '+labelFont
-      c.fillText(tr('自車位置','Your train'),0,-35)
+      c.fillText('Your train',0,-35)
       c.rotate(a.angle+(this.player.dir>0?0:Math.PI))
       c.fillStyle='#0b2540';c.beginPath();c.moveTo(8,0);c.lineTo(-6,6);c.lineTo(-4,0);c.lineTo(-6,-6);c.fill()
       c.restore()
     }
-    const halfWidth=isEnglish()?this.pinWidth/2+8:0
+    const halfWidth=this.pinWidth/2+8
     const needsSpace=y>v.h-(v.w<740&&!this.compactLandscape?500:275)
     const reserve=needsSpace&&x<v.w-54?50:0
     const dx=halfWidth&&x>=0&&x<=v.w?clamp(x,halfWidth,v.w-halfWidth-reserve)-x:0

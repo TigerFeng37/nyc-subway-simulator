@@ -125,13 +125,13 @@ test('clearance at every station and door on both tracks',t=>{
         const centre=station.d+c.halfTrain-(i+.5)*spec.length
         for(const z of spec.doors){
           total++
-          const gap=station.edge-c.bodyEdge(centre,z,station.side)
+          const gap=station.edge-c.bodyEdge(centre,z,station.door)
           assert.ok(gap>.038,station.stop.code+' clearance '+gap)
           min=Math.min(gap,min);largest=Math.max(largest,gap)
           if(gap>.112)fillers++
         }
         for(const z of [-spec.length/2,0,spec.length/2]){
-          const gap=station.edge-c.bodyEdge(centre,z,station.side)
+          const gap=station.edge-c.bodyEdge(centre,z,station.door)
           assert.ok(gap>.038,station.stop.code+' body clearance '+gap)
           poseGap=Math.min(gap,poseGap)
         }

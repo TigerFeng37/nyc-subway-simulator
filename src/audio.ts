@@ -29,7 +29,7 @@ export function acousticFrame(sim:Simulation, camera:Listener, paused:boolean, v
     half:course.halfTrain, earOffset:ear - sim.position, passing,
     rate, paused, volume, station, clearance, tunnel:Number(course.tunnel(ear)), curve,
     power:Math.min(1, traction), brake:Math.min(1.3, Math.max(braking, sim.autoBraking ? -sim.accel : 0)),
-    side:nearest.side, doors:sim.doors, drive, notch:sim.notch,
+    side:nearest.door, doors:sim.doors, drive, notch:sim.notch,
   }
 }
 
@@ -54,7 +54,7 @@ export class RailAudio {
   get ready() { return !!this.connected }
   init():Promise<void> {
     return this.pending ??= this.start().catch(error => {
-      if (!this.abort.signal.aborted) console.warn('列車の音声を初期化できませんでした', error)
+      if (!this.abort.signal.aborted) console.warn('Could not start train audio', error)
     })
   }
   private async start() {
@@ -81,7 +81,7 @@ export class RailAudio {
         }
         await loaded
         if (signal.aborted) return
-        const node = new AudioWorkletNode(ctx, 'tokyo-rail', {
+        const node = new AudioWorkletNode(ctx, 'subway-rail', {
           numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[2],
           processorOptions:{ code, length },
         })
@@ -90,7 +90,7 @@ export class RailAudio {
         this.post = msg => node.port.postMessage(msg)
       } catch (error) {
         if (signal.aborted) return
-        console.warn('AudioWorklet を使用できないため互換モードに切り替えます', error)
+        console.warn('AudioWorklet unavailable, using compatibility mode', error)
       }
     }
     if (!this.connected) {
@@ -119,7 +119,7 @@ export class RailAudio {
   }
   event(name:EventName, sim:Simulation) {
     if (!this.ctx || this.abort.signal.aborted) return
-    const msg:Command = { type:'event', name, at:sim.elapsed, side:sim.current.side }
+    const msg:Command = { type:'event', name, at:sim.elapsed, side:sim.current.door }
     if (this.post) this.post(msg)
     else if (this.cues.length < 12) this.cues.push(msg)
   }
