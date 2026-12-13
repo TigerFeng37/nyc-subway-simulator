@@ -7,7 +7,7 @@ import {
 import {placard,screen} from './printing'
 import {drivingSide} from './nose'
 import {cabFittings} from './fittings'
-import type {CarSpace} from './shell'
+import {carSpace,type CarSpace} from './shell'
 
 const dark=0x171e24
 const rubberBlack=0x191b1c
@@ -17,7 +17,9 @@ const ivory=0xd4ceb8
 const bolt=0xbcbcb2
 
 export function cabPosition(f:TrainSpec){
-  return new Vector3(-f.width*.215*drivingSide(f),f.floor+1.357,-f.length/2+1.631)
+  // Short NYC cabs: never put the eye behind the cab back wall.
+  const z=Math.min(-f.length/2+1.631,carSpace(f,true).cabBack-.1)
+  return new Vector3(-f.width*.215*drivingSide(f),f.floor+1.357,z)
 }
 export function masterPosition(f:TrainSpec){
   return new Vector3(cabPosition(f).x-.022,f.floor+.704,-f.length/2+.896)

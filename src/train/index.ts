@@ -1,5 +1,5 @@
 import { Group, Mesh, Vector3, type BufferGeometry } from 'three'
-import { getTrainSpec } from './fleet'
+import { getTrainSpec, type TrainSpec } from './fleet'
 import { CoachMesh, clamp } from './geometry'
 import { makeCoatings } from './coatings'
 import { printing, type StopLabel, type RunLabels } from './printing'
@@ -37,12 +37,15 @@ export interface Train {
  * independent local rail-level transform, ready to follow the sampled track.
  */
 export function makeTrain(code:string,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels):Train {
-  const f=getTrainSpec(code)
+  return buildTrain(getTrainSpec(code),code,destination,service,stops,run)
+}
+/** The same consist from an explicit spec, for previews and tests. */
+export function buildTrain(f:TrainSpec,code:string,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels):Train {
   const prints=printing(f,destination,service,stops,run,code)
-  // Rotate complete print slots by line and coach. Keep the choice stable
-  // across camera changes and the ordinary / photo identity switch.
-  const rotation:Record<string,number>={G:1,M:7,Mb:4,H:2,T:6,C:3,Y:4,Z:5,N:2,F:6,A:7,I:1,S:3,E:0}
-  const firstCard=rotation[code]??0
+  // Rotate complete print slots by route and coach. Keep the choice stable
+  // across camera changes.
+  let firstCard=0
+  for(const ch of code)firstCard=(firstCard*31+ch.charCodeAt(0))%8
   const materials=makeCoatings(f,prints.atlas,prints.display)
   const distant=run?.lowDetail===true
   const geometry=new Set<BufferGeometry>()
