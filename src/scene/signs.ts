@@ -1,31 +1,83 @@
 import type {Course,Platform} from '../course.ts'
-import {type Network,isToei,type Line,type Stop,mainCode,stationKey} from '../lines.ts'
-import {canvasMap,font,latin,type Surfaces} from './materials.ts'
-import {displayLine,drawMark,drawOperator} from '../identity.ts'
-import {isEnglish} from '../i18n.ts'
+import type {Network,Line,Stop} from '../lines.ts'
+import {canvasMap,font,type Surfaces} from './materials.ts'
+import {random} from './geometry.ts'
+import {bulletOf,drawBullet,type Bullet} from '../train/nyc.ts'
 type Ctx=CanvasRenderingContext2D
-const text=(c:Ctx,t:string,x:number,y:number,size:number,col:string,w:number,align:CanvasTextAlign='center',weight=700,en=false)=>{
-  c.fillStyle=col;c.font=weight+' '+size+'px '+(en?latin:font)
+const text=(c:Ctx,t:string,x:number,y:number,size:number,col:string,w:number,align:CanvasTextAlign='center',weight=700)=>{
+  c.fillStyle=col;c.font=weight+' '+size+'px '+font
   c.textAlign=align;c.textBaseline='middle';c.fillText(t,x,y,w)
-}
-function disc(c:Ctx,line:Line,x:number,y:number,r:number,txt:string){
-  drawMark(c,txt,x,y,r*.96,line.color)
 }
 const arrow=(c:Ctx,x:number,y:number,dir:number,size:number,col:string)=>{
   c.save();c.translate(x,y);c.rotate(dir);c.fillStyle=col
   const p= new Path2D('M-1 -.16H.39L0 -.56L.29 -.83L1.04 0L.29 .83L0 .56L.39 .16H-1Z')
   c.scale(size,size);c.fill(p);c.restore()
 }
-export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>string)[]){
+/** Transfer complexes share an id in rail.json. Names alone repeat (86 St, 7 Av). */
+const sameStation=(a:Stop,b:Stop)=>a.id&&b.id?a.id===b.id:a.name===b.name
+/** One bullet per route letter, in the usual trunk-line order. */
+function routesAt(net:Network,stop:Stop,skip?:string){
+  const seen=new Map<string,Bullet>()
+  for(const l of Object.values(net)){
+    if(!l.stops.some(s=>sameStation(s,stop)))continue
+    const b=bulletOf(l.code)
+    if(b.text===skip||seen.has(b.text))continue
+    seen.set(b.text,{...b,diamond:false})
+  }
+  const order='1234567ACEBDFMGJZLNQRWS'
+  return [...seen.values()].sort((a,b)=>(order.indexOf(a.text)+99)%99-(order.indexOf(b.text)+99)%99)
+}
+const black='#16191c',white='#fafaf7'
+/** Black porcelain-enamel signs with a thin white rule across the top. */
+function blackSign(p:Ctx,w:number,h:number){
+  p.fillStyle=black;p.fillRect(0,0,w,h)
+  p.fillStyle=white;p.fillRect(0,Math.round(h*.06),w,Math.max(3,Math.round(h*.025)))
+}
+/**
+ * Tile-mosaic station name: the design is drawn at low resolution, then laid
+ * as square tesserae with grout lines and a little glaze variation. The border
+ * pattern is an original stepped motif, not a copy of any station's artwork.
+ */
+function mosaic(p:Ctx,w:number,h:number,name:string,trim:string,field:string,seed:number){
+  const cell=8,cols=Math.floor(w/cell),rows=Math.floor(h/cell)
+  const draft=document.createElement('canvas')
+  draft.width=cols;draft.height=rows
+  const d=draft.getContext('2d')!
+  d.fillStyle=trim;d.fillRect(0,0,cols,rows)
+  // Stepped border band.
+  d.fillStyle=field
+  for(let x=0;x<cols;x+=6){
+    const k=Math.floor(x/6)%2
+    d.fillRect(x,2+k,3,1);d.fillRect(x+3,3-k,3,1)
+    d.fillRect(x,rows-3-k,3,1);d.fillRect(x+3,rows-4+k,3,1)
+  }
+  d.fillStyle=field;d.fillRect(5,6,cols-10,rows-12)
+  d.fillStyle=trim;d.fillRect(6,7,cols-12,1);d.fillRect(6,rows-8,cols-12,1)
+  for(const x of [3,cols-4]){
+    d.fillStyle=field;d.fillRect(x-1,rows/2-3,3,6)
+    d.fillStyle=trim;d.fillRect(x,rows/2-2,1,4)
+  }
+  d.fillStyle='#1d2a3a'
+  d.font='700 '+Math.round(rows*.36)+'px Georgia, "Times New Roman", serif'
+  d.textAlign='center';d.textBaseline='middle'
+  d.fillText(name.toUpperCase(),cols/2,rows/2+1,cols-16)
+  const px=d.getImageData(0,0,cols,rows).data
+  p.fillStyle='#b8b3a6';p.fillRect(0,0,w,h)
+  const rng=random(seed)
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const i=4*(y*cols+x),k=.9+rng()*.18
+    p.fillStyle=`rgb(${Math.min(255,px[i]*k)},${Math.min(255,px[i+1]*k)},${Math.min(255,px[i+2]*k)})`
+    p.fillRect(x*cell+1,y*cell+1,cell-1.6,cell-1.6)
+  }
+}
+export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>string)[],palette?:{trim:string,field:string}){
   const keys:string[]=[]
-  const code=st.stop.code,line=c.line
-  const route=displayLine(line.code)
-  const toei=isToei(line.code)
-  const dark=toei?'#122e3e':'#111e35',ivory='#f4f6f0'
+  const code=st.stop.code,line:Line=c.line
+  const route=bulletOf(line.code)
   const next=c.stations[st.index+1]?.stop
-  const prev=c.stations[st.index-1]?.stop
   const last=c.stations.at(-1)!.stop
-  const links=Object.values(net).filter(l=>l.stops.some(s=>stationKey(s)===stationKey(st.stop))&&mainCode(l.code)!==mainCode(line.code))
+  const links=routesAt(net,st.stop,route.text)
+  const all=[route,...links]
   const make=(id:string,w:number,h:number,draw:(ctx:Ctx,w:number,h:number)=>void,brightness=.97)=>{
     const key=code+'_'+st.index+'_'+id
     keys.push(key)
@@ -34,131 +86,93 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
     else paint()
     return key
   }
-  const lowerNumbers=['T','F','Y','N','Z','Mb'].includes(line.code)
-  const number=st.platform??((c.dir===1)===lowerNumbers?'1':'2')
+  const bullets=(p:Ctx,list:Bullet[],x:number,y:number,r:number,dir=1)=>{
+    list.forEach((b,i)=>drawBullet(p,b,x+dir*i*r*2.25,y,r))
+  }
+  // Wall and hanging station-name sign: white name left, served routes right.
   const name=make('name',1536,320,(p,w,h)=>{
-    const s=st.stop,side=-st.side
-    p.fillStyle=ivory;p.fillRect(0,0,w,h)
-    p.fillStyle=dark;p.fillRect(0,203,w,118)
-    p.fillStyle=line.color;p.fillRect(0,184,w,19)
-    disc(p,line,118,94,76,s.code)
-    drawOperator(p,line.code,283,72,40)
-    text(p,route.operator,283,138,22,dark,161,'center',650)
-    text(p,s.name,w/2,75,91,dark,738)
-    text(p,s.en,w/2,148,43,dark,738,'center',570,true)
-    if(links.length){
-      links.slice(0,4).reverse().forEach((l,i)=>disc(p,l,w-55-i*74,96,34,mainCode(l.code)))
-    }
-    function sideLabel(stop:Stop|undefined,dir:number,major:boolean){
-      if(!stop)return
-      const x=dir>0?w-147:147,align=dir>0?'right':'left'
-      text(p,stop.name,x,240,45,'#fff',485,align,600)
-      text(p,stop.en,x,288,27,'#e5ecf4',484,align,540,true)
-      disc(p,line,dir>0?w-72:72,260,45,stop.code)
-      if(major)arrow(p,w/2+dir*125,261,dir>0?0:Math.PI,44,line.color)
-    }
-    sideLabel(next,side,true);sideLabel(prev,-side,false)
+    blackSign(p,w,h)
+    text(p,st.stop.en||st.stop.name,60,h*.56,150,white,w-90-all.length*150,'left',700)
+    bullets(p,all.slice(0,6).reverse(),w-90,h*.56,62,-1)
   })
+  const tablet=make('tablet',1024,384,(p,w,h)=>{
+    mosaic(p,w,h,st.stop.en||st.stop.name,palette?.trim??'#2f6f4f',palette?.field??'#f2efe4',st.index*97+code.length)
+  },.92)
   const pole=make('column',256,1024,(p,w,h)=>{
-    p.fillStyle=dark;p.fillRect(0,0,w,h)
-    p.fillStyle=line.color;p.fillRect(0,0,w,34)
-    disc(p,line,w/2,151,89,code)
-    const size=Math.min(102,595/st.stop.name.length)
-    ;[...st.stop.name].forEach((char,i)=>text(p,char,w/2,548+(i-(st.stop.name.length-1)/2)*size,size*.94,'#fff',183))
-    text(p,st.stop.en,w/2,920,27,'#fff',232,'center',510,true)
-    p.fillStyle=line.color;p.fillRect(0,989,w,35)
-  },.71)
+    blackSign(p,w,h)
+    const words=(st.stop.en||st.stop.name).split(/[\s-]+/)
+    const size=Math.min(92,560/Math.max(3,words.length*1.25))
+    words.forEach((word,i)=>text(p,word,w/2,300+(i-(words.length-1)/2)*size*1.12,size,white,w-26))
+    all.slice(0,4).forEach((b,i)=>drawBullet(p,b,w/2,720+i*76,32))
+  },.78)
   const platform=make('platform',1280,256,(p,w,h)=>{
-    p.fillStyle=dark;p.fillRect(0,0,w,h)
-    p.fillStyle=line.color;p.fillRect(0,211,w,45);p.fillRect(0,0,174,h)
-    text(p,number,87,120,184,'#121c26',150,'center',780,true)
-    disc(p,line,279,107,75,line.code)
-    text(p,(next?.name??last.name)+(next&&next.name!==last.name?'・'+last.name:'')+' 方面',386,69,62,'#fff',842,'left')
-    text(p,'For '+(next?.en&&next.name!==last.name?next.en+' & ':'')+last.en,389,156,36,'#d7e4f6',842,'left',490,true)
-    text(p,route.name,202,232,29,dark,427,'left',750)
-    text(p,route.en,w-25,233,27,dark,544,'right',690,true)
-  },1.23)
+    blackSign(p,w,h)
+    drawBullet(p,{...route,diamond:false},92,140,62)
+    const to=last.en||last.name
+    text(p,(next&&next.name!==last.name?'To '+to:'Last stop'),190,112,72,white,w-220,'left')
+    text(p,(line.stops.length>2?'Next: '+(next?.en||next?.name||to):''),194,192,40,'#c9cdd1',w-220,'left',500)
+  },1.1)
   const exit=make('exit',1024,256,(p,w,h)=>{
-    p.fillStyle='#ffda27';p.fillRect(0,0,w,h)
-    arrow(p,101,123,-Math.PI/2,71,'#101219')
-    text(p,'出口',199,86,100,'#101219',310,'left')
-    text(p,'Exit',207,192,51,'#101219',270,'left',620,true)
-    p.fillStyle='#101219';p.fillRect(475,35,5,186)
+    blackSign(p,w,h)
+    arrow(p,100,140,-Math.PI/2,66,white)
+    text(p,'Exit',190,140,112,white,280,'left')
     if(links.length){
-      text(p,'のりかえ',539,73,50,dark,395,'left')
-      links.slice(0,4).forEach((l,i)=>disc(p,l,590+i*111,167,48,l.code))
-    }else{
-      text(p,'改札口',545,82,74,dark,380,'left')
-      text(p,'Ticket Gates',549,181,43,dark,391,'left',520,true)
-    }
-  },1.18)
+      p.fillStyle=white;p.fillRect(470,52,4,170)
+      text(p,'Transfer',510,96,52,white,420,'left',600)
+      bullets(p,links.slice(0,5),540,180,36)
+    }else text(p,'Street',510,140,72,'#c9cdd1',420,'left',500)
+  },1.1)
   const map=make('map',2048,512,(p,w,h)=>{
-    p.fillStyle='#eef1ed';p.fillRect(0,0,w,h)
-    p.fillStyle=dark;p.fillRect(0,0,w,88)
-    disc(p,line,63,44,36,line.code)
-    text(p,route.name,116,42,43,'#fff',430,'left')
-    drawOperator(p,line.code,w/2-146,44,34)
-    text(p,route.operator,w/2+34,42,35,'#f4f7f5',284,'center',700)
-    text(p,route.en,w-39,46,33,'#fff',552,'right',600,true)
-    const order=st.side===1?[...c.stations].reverse():c.stations
-    const delta=(w-125)/(order.length-1)
-    p.fillStyle=line.color;p.fillRect(62,320,w-125,24)
+    // Route diagram in the spirit of a line map: one coloured line, black dots
+    // for stops, white dots for transfers, slanted names.
+    p.fillStyle='#f4f4f0';p.fillRect(0,0,w,h)
+    p.fillStyle=black;p.fillRect(0,0,w,88)
+    drawBullet(p,{...route,diamond:false},58,44,34)
+    text(p,line.name||'',112,44,42,white,1100,'left',700)
+    text(p,'Not a real-time map',w-36,44,28,'#c9cdd1',500,'right',500)
+    const order=c.stations
+    const delta=(w-125)/Math.max(1,order.length-1)
+    p.fillStyle=route.color;p.fillRect(62,372,w-125,22)
     order.forEach((item,i)=>{
       const x=i*delta+62
       const hot=item.index===st.index
-      if(hot){
-        p.fillStyle='#e54929';p.beginPath();p.moveTo(x,292);p.lineTo(x-21,268);p.lineTo(x+21,268);p.fill()
-      }
-      const size=Math.min(31,143/item.stop.name.length)
-      ;[...item.stop.name].forEach((a,k)=>text(p,a,x,138+k*size,size,hot?'#b72718':'#101923',delta-4))
-      disc(p,line,x,331,Math.min(34,delta*.4),item.stop.code)
-      const options=Object.values(net).filter(l=>l.stops.some(s=>stationKey(s)===stationKey(item.stop))&&mainCode(l.code)!==mainCode(line.code))
-      options.slice(0,3).forEach((l,k)=>disc(p,l,x,392+k*43,20,l.code))
+      const transfer=routesAt(net,item.stop,route.text).length>0
+      p.fillStyle=transfer?'#fff':black
+      p.beginPath();p.arc(x,383,transfer?15:9,0,Math.PI*2);p.fill()
+      if(transfer){p.lineWidth=5;p.strokeStyle=black;p.stroke()}
+      p.save();p.translate(x+6,350);p.rotate(-Math.PI/3)
+      text(p,item.stop.en||item.stop.name,0,0,Math.min(26,delta*.9),hot?'#c0281d':black,300,'left',hot?800:600)
+      p.restore()
+      if(hot){p.fillStyle='#c0281d';p.beginPath();p.moveTo(x,412);p.lineTo(x-16,440);p.lineTo(x+16,440);p.fill()}
     })
-  },.79)
+    text(p,'You are here',62,480,26,'#c0281d',600,'left',700)
+  },.82)
+  // Arrival countdown clock.
   const led=make('led',1024,256,(p,w,h)=>{
-    p.fillStyle='#060b0b';p.fillRect(0,0,w,h)
-    text(p,'先発',22,62,56,'#de8131',143,'left')
-    text(p,'各駅停車',205,62,57,'#50e298',271,'left')
-    text(p,last.name,750,62,61,'#f99730',503)
-    text(p,'Local',208,168,47,'#73d898',266,'left',570,true)
-    text(p,last.en,753,167,49,'#de8131',497,'center',580,true)
+    p.fillStyle='#050707';p.fillRect(0,0,w,h)
+    const to=last.en||last.name
+    const rng=random(st.index*13+5)
+    const first=1+Math.floor(rng()*6)
+    ;[[first,60],[first+4+Math.floor(rng()*6),182]].forEach(([min,y],k)=>{
+      text(p,String(k+1),36,y,64,'#ffb43a',60)
+      drawBullet(p,{...route,diamond:false},116,y,42,true)
+      text(p,to,180,y,64,'#ffb43a',600,'left',600)
+      text(p,min+' min',w-26,y,64,'#ffb43a',220,'right',600)
+    })
     for(let i=0;i<h;i+=5){p.fillStyle='#0008';p.fillRect(0,i,w,1.4)}
     for(let i=0;i<w;i+=5){p.fillStyle='#0006';p.fillRect(i,0,1,h)}
   },1.8)
-  const stopBoard=(p:Ctx,w:number,h:number)=>{
-    p.fillStyle='#f4f4e9';p.fillRect(0,0,w,h)
-    p.fillStyle='#18202c';p.fillRect(5,5,246,246)
-    if(isEnglish()){
-      text(p,'停',128,74,119,'#f2f1e9',213)
-      text(p,'STOP',128,169,70,'#f2f1e9',215,'center',800,true)
-    }else text(p,'停',128,112,166,'#f2f1e9',213)
-    p.fillStyle=line.color;p.fillRect(0,214,256,42)
-  }
-  const stop=make('stop',256,256,stopBoard,.74)
-  const refreshLanguage=()=>{
-    // Queued signs pick up the current language when first painted.
-    if(!kit.has(stop))return
-    const texture=kit.material(stop).map!
-    const canvas=texture.image as HTMLCanvasElement
-    stopBoard(canvas.getContext('2d')!,canvas.width,canvas.height)
-    texture.needsUpdate=true
-  }
-  const car=make('car',512,160,(p,w,h)=>{
-    p.fillStyle=dark;p.fillRect(0,0,w,h)
-    p.fillStyle=line.color;p.fillRect(0,0,100,h)
-    text(p,'1',48,78,108,'#161a22',84)
-    text(p,'号車　優先席',121,57,41,'#fff',358,'left')
-    text(p,'Car 1   Priority Seats',125,113,27,'#d2dfed',344,'left',540,true)
-  },.72)
-  const operator=make('operator',640,174,(p,w,h)=>{
-    p.fillStyle='#f5f5f0';p.fillRect(0,0,w,h)
-    drawOperator(p,line.code,87,h/2,72)
-    text(p,route.operator,393,63,63,dark,403,'center',760)
-    text(p,route.operatorEn,393,128,32,dark,404,'center',580,true)
-    for(const px of [10,w-10])for(const py of [10,h-10]){
-      p.fillStyle='#788088';p.beginPath();p.arc(px,py,4,0,Math.PI*2);p.fill()
-    }
-  },.73)
-  return {name,pole,platform,exit,map,led,stop,car,operator,refreshLanguage,dispose:()=>kit.remove(keys)}
+  // Car-stop marker for the head of the train.
+  const stop=make('stop',256,256,(p,w,h)=>{
+    p.fillStyle=white;p.fillRect(0,0,w,h)
+    p.fillStyle=black;p.fillRect(10,10,w-20,h-20)
+    text(p,String(line.train.count),w/2,h*.47,150,white,w-40,'center',800)
+    text(p,'CAR',w/2,h*.83,34,white,w-40,'center',600)
+  },.85)
+  // Small name plate fixed to the columns.
+  const plate=make('plate',640,174,(p,w,h)=>{
+    blackSign(p,w,h)
+    text(p,st.stop.en||st.stop.name,w/2,h*.58,76,white,w-40)
+  },.78)
+  return {name,tablet,pole,platform,exit,map,led,stop,plate,refreshLanguage:()=>{},dispose:()=>kit.remove(keys)}
 }

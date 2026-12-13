@@ -93,7 +93,7 @@ function bogie(m:CoachMesh,f:TrainSpec,z:number){
     }
   }
 }
-/** Low-floor 12-600: two independent cheek mouldings and an exposed,
+/** Low-floor cars: two independent cheek mouldings and an exposed,
  * unpainted drawhead. The nose tip and rail clearances retain their envelope. */
 function oedoGear(m:CoachMesh,f:TrainSpec,g:CarSpace){
   const z=-f.length/2,base=f.floor-.225,y=base-.066
@@ -179,7 +179,8 @@ function endGear(m:CoachMesh,f:TrainSpec,g:CarSpace){
   if(f.code==='E'){oedoGear(m,f,g);return}
   const base=f.floor-.225,front=-f.length/2,y=base-.107
   m.box(trim,dark,[0,y+.013,front+.321],[1.574,.26,.521])
-  if(!'GME'.includes(f.code))m.box(rubber,0x090e13,[0,y-.186,front+.528],[1.841,.59,.128])
+  // Third-rail cars (every NYC car) carry no lifeguard skirt under the cab.
+  if(f.wire!==0&&!'GME'.includes(f.code))m.box(rubber,0x090e13,[0,y-.186,front+.528],[1.841,.59,.128])
   m.box(trim,frame,[0,y,front+.066],[.417,.302,.241])
   m.box(trim,0x777d7c,[0,y,front-.025],[.332,.265,.231])
   const near=front-.15
@@ -195,7 +196,7 @@ function endGear(m:CoachMesh,f:TrainSpec,g:CarSpace){
     m.box(trim,steel,[d*.455,y+.036,front+.23],[.14,.188,.12])
     m.tube(trim,0x555e5e,[[d*.423,y+.112,front+.232],[d*.435,y-.133,front+.198],[d*.404,y-.166,front+.187],[d*.344,y-.17,front+.184]],.021,7)
     m.box(enamel,0x848b87,[d*.791,y-.023,front+.209],[.219,.197,.164])
-    if(f.code==='G'||f.code==='M'){
+    if(f.wire===0||f.code==='G'||f.code==='M'){
       m.box(trim,frame,[d*(width-.168),base-.147,front+.397],[.241,.226,.212])
       m.box(enamel,0x737c81,[d*(width-.168),base-.185,front+.304],[.186,.13,.064])
       if(f.code==='M'){

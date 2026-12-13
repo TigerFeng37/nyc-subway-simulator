@@ -84,7 +84,7 @@ const textureLayer=`
       float motif=0.0;
       if(railCloth<.5){
         float tuft=texture2D(railNoise,seatUV*vec2(.12,.22)).r;
-        // Ginza's warm flecked pile uses short, multidirectional yarns.
+        // Warm flecked pile: short, multidirectional yarns.
         motif=.28*(tuft-.5)+.19*(weave+fleck);
         diffuseColor.g*=.73+.29*tuft;
         diffuseColor.b*=.88;

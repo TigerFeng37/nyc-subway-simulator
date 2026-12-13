@@ -3,14 +3,22 @@ import { getTrainSpec, type TrainSpec } from './fleet'
 import { CoachMesh, clamp } from './geometry'
 import { makeCoatings } from './coatings'
 import { printing, type StopLabel, type RunLabels } from './printing'
-import { carSpace, roof, sidesAndDoors } from './shell'
+import { bellows, carSpace, roof, sidesAndDoors } from './shell'
 import { passengerSpace } from './interior'
 import { nose } from './nose'
 import { cabPosition, driverCab, masterHandle, masterPosition } from './cab'
 import { equipment, pantograph } from './equipment'
 
 export { getTrainSpec, type TrainSpec } from './fleet'
-export { preloadTrainAds } from './printing'
+import { preloadTrainAds as preloadAds } from './printing'
+import { authoredCar, hasAuthored, preloadTrainModels } from './models'
+import { styleOf } from './classes'
+export { classSpec, classOf, carClasses, type CarClass } from './classes'
+/** Advertising sheet and any authored car models; resolves once both are settled. */
+export const preloadTrainAds=async()=>{
+  const [ads]=await Promise.allSettled([preloadAds(),preloadTrainModels()])
+  if(ads.status==='rejected')throw ads.reason
+}
 export type { RunLabels, StopLabel } from './printing'
 
 export interface Train {
@@ -39,11 +47,12 @@ export interface Train {
 export function makeTrain(code:string|TrainSpec,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels,route?:string):Train {
   const f=typeof code==='string'?getTrainSpec(code):{...code,doors:code.doors.slice()}
   // route: the service key (A, A_2, 7X) used for signs and colours; defaults to the fleet code.
-  const prints=printing(f,destination,service,stops,run,route??f.code)
-  // Rotate complete print slots by line and coach. Keep the choice stable
-  // across camera changes and the ordinary / photo identity switch.
-  const rotation:Record<string,number>={G:1,M:7,Mb:4,H:2,T:6,C:3,Y:4,Z:5,N:2,F:6,A:7,I:1,S:3,E:0}
-  const firstCard=rotation[f.code]??0
+  const key=route??f.code
+  const prints=printing(f,destination,service,stops,run,key)
+  // Rotate complete print slots by route and coach. Keep the choice stable
+  // across camera changes.
+  let firstCard=0
+  for(const ch of key)firstCard=(firstCard*31+ch.charCodeAt(0))%8
   const materials=makeCoatings(f,prints.atlas,prints.display)
   const distant=run?.lowDetail===true
   const geometry=new Set<BufferGeometry>()
@@ -57,12 +66,18 @@ export function makeTrain(code:string|TrainSpec,destination:string,service:strin
     return group
   }
   type CarType='lead'|'coach'|'rear'
+  const style=styleOf(f)
+  const authored:NonNullable<ReturnType<typeof authoredCar>>[]=[]
   function buildCoach(type:CarType,detailed=false) {
+    // An authored model of this class replaces the built-in car entirely.
+    const a=distant?undefined:authoredCar(f,style.id,type==='coach'?'coach':'cab',prints.atlas,prints.display,type==='rear')
+    if(a){authored.push(a);return a.model}
     const m=new CoachMesh(detailed,distant,type==='rear')
     const cab=type!=='coach'
     const g=carSpace(f,cab)
     sidesAndDoors(m,f,g,cab,type==='rear')
     roof(m,f,g)
+    bellows(m,f,g,cab)
     passengerSpace(m,f,g,cab)
     equipment(m,f,g,cab)
     if(cab){
@@ -94,7 +109,7 @@ export function makeTrain(code:string|TrainSpec,destination:string,service:strin
   for(let i=0;i<f.count;i++){
     const anchor=new Group()
     anchor.name=f.series+' / '+(i+1)
-    const model=role(i)==='coach'?remember(middle.clone()):buildCoach(role(i))
+    const model=role(i)==='coach'&&!(hasAuthored(style.id,'coach')&&!distant)?remember(middle.clone()):buildCoach(role(i))
     base.push(model)
     anchor.add(model)
     if(collector&&i%3===1&&i<f.count-1)anchor.add(collector.clone())
@@ -138,6 +153,7 @@ export function makeTrain(code:string|TrainSpec,destination:string,service:strin
     update(speed,notch,left,right,time,next,atStation,lineSpeed){
       const l=clamp(left),r=clamp(right)
       materials.doors.set(l,r)
+      for(const a of authored)a.setDoors(l,r)
       const dt=clamp(time-(lastTime??time),0,.25)
       materials.bays.w=(materials.bays.w+speed*dt/3.6)%240
       const wind=dt>.0001?clamp((speed-lastSpeed)/(3.6*dt),-1.5,1.1):0
@@ -158,6 +174,7 @@ export function makeTrain(code:string|TrainSpec,destination:string,service:strin
       saloons.clear()
       base.length=0
       materials.dispose()
+      for(const a of authored)a.dispose()
     }
   }
 }

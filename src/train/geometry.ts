@@ -137,24 +137,6 @@ export class CoachMesh {
     return group
   }
 
-  /** Indexed Blender mesh. Local X spans one seat, Y points from the window
-   * towards the aisle, Z is measured from the floor. Reflecting the left/right
-   * bench changes the sign of the determinant, hence the swapped winding. */
-  upholsteredPad(data:readonly [number[],number[]],color:number,side:number,half:number,
-                 floor:number,start:number,end:number) {
-    const [vertices,faces]=data,pack=this.data.body
-    const offset=pack.pos.length/3,mid=(start+end)*.5,pitch=end-start
-    const normalScale=.45725/pitch
-    for(let i=0;i<vertices.length;i+=7) {
-      const p:V=[side*(half-vertices[i+1]*.0005),floor+vertices[i+2]*.0005,mid+pitch*vertices[i]/2048]
-      const n=unit([-side*vertices[i+4],vertices[i+5],normalScale*vertices[i+3]])
-      pack.vertex(p,n,blankUV,color,upholstery,this.slide,vertices[i+6]/255)
-    }
-    for(let i=0;i<faces.length;i+=3){
-      const b=faces[i+1],c=faces[i+2]
-      pack.index.push(offset+faces[i],offset+(side>0?c:b),offset+(side>0?b:c))
-    }
-  }
   quad(f:Finish,c:number,a:V,b:V,d:V,e:V,tex?:UV[],normals?:V[],weights=vertexWeights) {
     if(this.reversed&&f===loop)f=reverseLoop
     if(this.reversed&&f===strap)f=reverseStrap

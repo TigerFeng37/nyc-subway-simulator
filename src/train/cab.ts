@@ -7,7 +7,7 @@ import {
 import {placard,screen} from './printing'
 import {drivingSide} from './nose'
 import {cabFittings} from './fittings'
-import type {CarSpace} from './shell'
+import {carSpace,type CarSpace} from './shell'
 
 const dark=0x171e24
 const rubberBlack=0x191b1c
@@ -17,7 +17,9 @@ const ivory=0xd4ceb8
 const bolt=0xbcbcb2
 
 export function cabPosition(f:TrainSpec){
-  return new Vector3(-f.width*.215*drivingSide(f),f.floor+1.357,-f.length/2+1.631)
+  // Short NYC cabs: never put the eye behind the cab back wall.
+  const z=Math.min(-f.length/2+1.631,carSpace(f,true).cabBack-.1)
+  return new Vector3(-f.width*.215*drivingSide(f),f.floor+1.357,z)
 }
 export function masterPosition(f:TrainSpec){
   return new Vector3(cabPosition(f).x-.022,f.floor+.704,-f.length/2+.896)
@@ -157,7 +159,7 @@ export function driverCab(m:CoachMesh,f:TrainSpec,g:CarSpace,unoccupied=false){
   m.sticker(board,placard.driver,sideAt(left+d*.029),intercomZ-.009,b+1.329,-d*.211,.086)
   m.ring(trim,0x5d5f5c,sideAt(left+d*.029),intercomZ-.009,b+1.329,.218,.092,.002,.002)
   // Breaker panel mounted above the handset. Each legend belongs to the
-  // physical toggle directly above it, with the bank mirrored in the Oedo cab.
+  // physical toggle directly above it, with the bank mirrored for a left-hand cab.
   m.housing(desk,0xb3af9c,[left,b+1.596,intercomZ],[.051,.257,.37],.014,'x')
   m.housing(trim,0x757671,[left+d*.025,b+1.596,intercomZ],[.012,.216,.309],.009,'x')
   m.sticker(board,placard.breakers,sideAt(left+d*.032),intercomZ,b+1.596,-d*.286,.194)
