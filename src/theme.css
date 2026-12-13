@@ -44,7 +44,7 @@
   & nav button.current:after{background:#fff;border-radius:0;height:3px}
   & nav button.current .ico{color:#fff}
   & #online{font-family:var(--sign-font);color:#bdbdbd}
-  & .tokyo-time{font-weight:700}
+  & .ny-time{font-weight:700}
   & .languages{background:#000;border-color:#ffffff33;border-radius:4px}
   & .languages button{color:#a3a3a3;border-radius:2px}
   & .languages button[aria-pressed=true]{background:#fff;color:#000;box-shadow:none}

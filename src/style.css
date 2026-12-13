@@ -17,7 +17,7 @@ svg.ico{flex-shrink:0;pointer-events:none}
 .ib:hover,.ib:focus-visible{color:white;background:#ffffff11}
 .glass{background:var(--panel);border:1px solid var(--stroke);box-shadow:0 12px 40px #01060c4a,0 3px 10px #0003;backdrop-filter:blur(18px);border-radius:16px}
 #topbar{display:flex;align-items:center;height:var(--top);padding:0 var(--pad);gap:clamp(24px,3.6vw,79px);position:relative;z-index:6;background:#0e131b;border-bottom:1px solid #ffffff18;box-shadow:0 2px 18px #0002}
-.brand,.tools,.toolset,nav,.tokyo-time,nav button,#online,.status,.btn,.actions,#map-flags,#railbar,.line-buttons,.line-menu,#expand{display:flex;align-items:center}
+.brand,.tools,.toolset,nav,.ny-time,nav button,#online,.status,.btn,.actions,#map-flags,#railbar,.line-buttons,.line-menu,#expand{display:flex;align-items:center}
 .brand{height:100%;gap:12px;flex-shrink:0;line-height:1.1}
 .brand b{font-size:17px;letter-spacing:.018em;display:block;font-weight:860}
 .brand span{font-size:9.6px;color:#a1adba;display:block;letter-spacing:.315em;font-weight:650;margin-top:4px}
@@ -32,9 +32,9 @@ nav button.current .ico{color:var(--amber)}
 #online.live{color:#52e4ad}
 #online i,.status i{background:currentColor;border-radius:100%;width:6px;height:6px;box-shadow:0 0 8px currentColor}
 #online i{width:7px;height:7px}
-.tokyo-time{gap:8px;font-variant-numeric:tabular-nums;align-items:baseline;font-size:18px;font-weight:650}
-.tokyo-time small{font-size:.88em}
-.tokyo-time span{font-size:10px;color:var(--muted);letter-spacing:.06em}
+.ny-time{gap:8px;font-variant-numeric:tabular-nums;align-items:baseline;font-size:18px;font-weight:650}
+.ny-time small{font-size:.88em}
+.ny-time span{font-size:10px;color:var(--muted);letter-spacing:.06em}
 .toolset{padding-left:15px;gap:3px;position:relative}
 .toolset:before{content:"";position:absolute;width:1px;left:0;height:22px;background:var(--stroke)}
 #geography{position:absolute;inset:var(--top) 0 0;overflow:hidden;isolation:isolate}
@@ -147,13 +147,13 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:23px
 @keyframes travel{to{transform:translateX(164%)}}
 #toast{position:absolute;bottom:122px;left:50%;transform:translateX(-50%);max-width:80vw;background:#101720ed;border-radius:10px;padding:13px 18px;pointer-events:none;text-align:center;z-index:110;box-shadow:0 5px 26px #0007;font-weight:540;font-size:13px}
 @media (min-width:1650px){:root{--top:78px;--side:23px}.line-buttons button{width:42px;height:42px}.line-buttons button .badge{--size:35px}#railbar{height:74px;bottom:41px;padding:12px 19px}.card-heading{height:94px}.choose{height:57px}.choices{padding-top:13px}.actions .btn{height:52px;font-size:15px}}
-@media(max-width:1160px){#topbar{gap:28px}.tools{gap:14px}.toolset{padding-left:9px;gap:0}nav{gap:20px}.line-buttons{gap:5px}.brand b{font-size:15px}#railbar{bottom:33px}.line-menu span{display:none}.tokyo-time>span{display:none}}
+@media(max-width:1160px){#topbar{gap:28px}.tools{gap:14px}.toolset{padding-left:9px;gap:0}nav{gap:20px}.line-buttons{gap:5px}.brand b{font-size:15px}#railbar{bottom:33px}.line-menu span{display:none}.ny-time>span{display:none}}
 @media(max-width:975px){:root{--top:62px;--panel-w:305px;--side:15px}nav button{font-size:12px}#topbar{gap:20px}nav{gap:14px}.tools{gap:10px}.toolset .full,.toolset:before,.brand span{display:none}.brand b{width:78px;font-size:14px}.brand{gap:8px}.toolset{padding-left:0}.toolset .ib{width:32px}#online span{font-size:10px}.card-heading{height:72px}.art-label{gap:7px}.art-label strong{font-size:18px}.switch-model{right:10px}.journey{column-gap:6px}.choose{gap:7px;height:45px}#choose-line{gap:8px}#choose-line strong{font-size:19px}#choose-line small{font-size:11px}#choose-line .badge{--size:39px}.card-heading{gap:5px}#railbar{gap:8px;padding:7px 10px;height:56px;bottom:37px}.line-buttons button{width:33px;height:33px}.line-buttons button .badge{--size:28px}#map-key{bottom:12px;font-size:10px}#map-footer{font-size:9px;bottom:10px}#map-zoom{bottom:82px}}
 @media (max-height:790px) and (min-width:740px){:root{--top:62px;--pad:18px;--panel-w:325px;--side:17px}.card-heading{height:72px}.art{height:clamp(113px,22.8vh,176px)}#panel-anchor{gap:10px}#search{height:43px}.choose{height:43px}.actions .btn{height:43px}.journey{margin-bottom:8px}.choices{padding-top:6px}#railbar{height:57px;bottom:29px}.line-buttons{gap:5px}.line-buttons button .badge{--size:29px}.line-buttons button{height:34px;width:34px}#map-zoom{bottom:65px}#map-key{bottom:9px}#map-footer{bottom:6px}}
 @media (max-height:662px) and (min-width:740px){:root{--top:53px;--pad:12px;--panel-w:295px;--side:13px}#panel-anchor{gap:7px}#search{height:34px}.card-heading{height:58px}.choose{height:37px}#choose-line strong{font-size:18px}#choose-line .badge{--size:36px}.art{height:clamp(90px,20vh,145px)}.choices{padding-top:3px}.journey-source{height:28px}.art-label strong{font-size:17px}.btn{min-height:35px;font-size:13px}.actions .btn{height:37px}.art-label span{font-size:11px}.switch-model{right:8px;font-size:10px}.actions,.journey{gap:6px;row-gap:0}.line-buttons button{height:30px;width:30px}.line-buttons button .badge{--size:26px}#railbar{height:48px;bottom:27px}.journey{margin-bottom:6px}#map-key{font-size:10px}#card{max-height:calc(100dvh - 193px);overflow:auto}}
 @media (max-width:739px){
   :root{--pad:12px;--top:56px;--panel-w:100%;--side:14px}
-  #topbar{gap:8px;padding:0 13px}.brand{gap:8px}.brand img{width:31px;height:31px}.brand b{font-size:12px;letter-spacing:.02em;width:69px}.tools{gap:6px}.toolset .ib{width:32px}.toolset .full,.toolset button[data-do=help],nav button.current,nav span,nav button.current:after,.tokyo-time>span{display:none}.tokyo-time{font-size:14px}.tokyo-time small{display:none}
+  #topbar{gap:8px;padding:0 13px}.brand{gap:8px}.brand img{width:31px;height:31px}.brand b{font-size:12px;letter-spacing:.02em;width:69px}.tools{gap:6px}.toolset .ib{width:32px}.toolset .full,.toolset button[data-do=help],nav button.current,nav span,nav button.current:after,.ny-time>span{display:none}.ny-time{font-size:14px}.ny-time small{display:none}
   nav{gap:4px;margin-left:auto}.tools{margin:0}nav button{padding:0 5px}#online{gap:5px}#online span{font-size:9px}#online i{width:5px;height:5px}
   #panel-anchor{inset:0;pointer-events:none;width:100%;display:block}
   #search{position:absolute;top:var(--pad);left:var(--pad);width:calc(100vw - 166px);height:40px;gap:7px;font-size:12px;padding:0 11px}
@@ -188,7 +188,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:23px
 #continue strong{display:none}
 #continue:not([hidden])~[data-do=map-home]{display:none}
 @media(max-width:1000px){#continue{height:31px;padding:0 8px;font-size:12px}}
-@media(max-width:739px){#topbar:has(#continue:not([hidden])) .tokyo-time{display:none}#continue{height:29px;padding:0 7px;font-size:11px}#topbar:has(#continue:not([hidden])) #online span{display:none}}
+@media(max-width:739px){#topbar:has(#continue:not([hidden])) .ny-time{display:none}#continue{height:29px;padding:0 7px;font-size:11px}#topbar:has(#continue:not([hidden])) #online span{display:none}}
 
 /* Keep the independent-production notice with the title, outside the map. */
 .identity-notice{display:flex;align-items:center;white-space:nowrap;gap:9px;letter-spacing:.025em;line-height:1.2;font-size:10.5px;color:#a4b1c2}
@@ -224,8 +224,8 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:23px
 @media(max-width:870px) and (min-width:740px){
   #topbar{gap:13px}.tools{gap:6px}nav{gap:12px}
   .brand .identity-notice{padding-left:6px;font-size:9px}
-  .tokyo-time{font-size:15px}.toolset .ib{width:29px}
-  #topbar:has(#continue:not([hidden])) .tokyo-time small{display:none}
+  .ny-time{font-size:15px}.toolset .ib{width:29px}
+  #topbar:has(#continue:not([hidden])) .ny-time small{display:none}
 }
 @media(max-width:739px){
   #topbar{gap:6px;padding:0 11px}

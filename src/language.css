@@ -41,7 +41,7 @@ html:lang(en) .loader span{font-size:13px;text-align:center}
   #topbar .toolset{padding-left:0}
   #topbar .toolset:before{display:none}
   .languages button{height:25px;padding:0 7px}
-  #topbar .tokyo-time{font-size:15px}
+  #topbar .ny-time{font-size:15px}
   html:lang(en) nav button{font-size:12px}
 }
 @media (max-width:975px){
@@ -54,7 +54,7 @@ html:lang(en) .loader span{font-size:13px;text-align:center}
   #topbar .brand .identity-notice{padding-left:6px;margin:0;font-size:9px}
   #topbar .toolset .ib{width:28px}
   html:lang(en) nav button{font-size:11.5px;gap:5px}
-  #topbar .tokyo-time small{display:none}
+  #topbar .ny-time small{display:none}
 }
 @media (min-width:740px) and (max-width:814px){
   #topbar nav button.current{display:none}
@@ -67,7 +67,7 @@ html:lang(en) .loader span{font-size:13px;text-align:center}
 }
 @media (max-width:739px){
   #topbar .tools{gap:6px}
-  #topbar .tokyo-time{font-size:13px}
+  #topbar .ny-time{font-size:13px}
   .languages{border-radius:8px;padding:2px}
   .languages button{height:26px;min-width:30px;font-size:10.5px;padding:0 6px}
   html:lang(en) .brand .identity-notice small{max-width:57px}
@@ -117,11 +117,11 @@ html:lang(en) .loader span{font-size:13px;text-align:center}
   html:lang(ja) #topbar .brand .identity-notice small{max-width:39px}
   .languages button{padding-inline:4px}
 }
-@media (max-width:389px){#topbar .tokyo-time{display:none}}
+@media (max-width:389px){#topbar .ny-time{display:none}}
 @media (min-width:390px) and (max-width:405px){#topbar #online{display:none}}
 @media (min-width:436px) and (max-width:482px){#topbar:has(#continue:not([hidden])) .brand b{display:none}}
 @media (max-width:352px){
-  #topbar .tokyo-time{display:none}
+  #topbar .ny-time{display:none}
   #topbar .toolset .ib{width:27px}
   #topbar:has(#continue:not([hidden])) .brand img{display:none}
   html:lang(en) #choose-line>.ico{display:none}
