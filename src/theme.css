@@ -30,10 +30,8 @@
   /* Sign panels */
   & .glass{background:var(--sign);border:0;border-radius:4px;box-shadow:0 10px 34px #0009,0 0 0 1px #ffffff14;backdrop-filter:none}
   & #card,& dialog.glass,& .menu-board,& .route-board,& #railbar,& .trip,& .console,& #toast{background:var(--sign-rule),var(--sign)}
-  & #card,& dialog.glass,& .menu-board,& .route-board{padding-top:0}
-  & #card{border-top:6px solid var(--sign);border-radius:4px}
-  & dialog.glass,& .menu-board,& .route-board{border-top:6px solid var(--sign)}
-  & .menu-board,& .route-board{padding-top:18px}
+  & #card,& dialog.glass{background:linear-gradient(#fff,#fff) 0 10px/100% 1.5px no-repeat,var(--sign)}
+  & .menu-board,& .route-board{padding-top:24px}
 
   /* Top bar: one long sign band */
   & #topbar{background:var(--sign-rule),#000;border-bottom:1px solid #ffffff1f;box-shadow:none}
