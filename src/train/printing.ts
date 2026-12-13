@@ -91,6 +91,10 @@ function matrix(c:Ctx,w:number,h:number){
   for(let i=0;i<h;i+=5)c.fillRect(0,i,w,1.2)
   for(let i=0;i<w;i+=5)c.fillRect(i,0,1.1,h)
 }
+// New York services register their colours with the network loader.
+const routeColors=new Map<string,string>()
+export const registerRouteColor=(code:string,color:string)=>routeColors.set(code,color)
+const routeColor=(code:string)=>routeColors.get(code)??'#a5b6c6'
 const linePalette:Record<string,string>={G:'#ff9c19',M:'#ea1634',H:'#a5b6c6',T:'#009bd7',C:'#00a870',Y:'#c8a556',F:'#9e5b30',Z:'#8f77b8',N:'#00a6a0',A:'#e85a65',I:'#1681c8',S:'#75b73d',E:'#c42e6c'}
 const adsPath='/art/car-ads.png'
 let ads:HTMLImageElement|undefined
@@ -122,7 +126,7 @@ function carriageAds(ctx:Ctx,texture:CanvasTexture){
 function decals(spec:TrainSpec,destination:string,service:string,stops:readonly StopLabel[],run:RunLabels|undefined,code:string) {
   const {ctx:c,texture}=sheet(2048,3328,run?.lowDetail?.5:1)
   const st=stops.find(s=>s.name===destination)
-  const line=linePalette[spec.code], route=displayLine(code), name=route.name
+  const line=(linePalette[spec.code]??routeColor(code)), route=displayLine(code), name=route.name
   draw(c,A.destination,'#070b11',(w,h)=>{
     const old=spec.code==='S'
     badge(c,st?.code||code,99,96,78,line,true)
@@ -222,7 +226,7 @@ function decals(spec:TrainSpec,destination:string,service:string,stops:readonly 
 }
 
 function cabPrints(c:Ctx,spec:TrainSpec,destination:string,service:string,stops:readonly StopLabel[],run:RunLabels|undefined,code:string){
-  const en=isEnglish(),line=linePalette[spec.code],route=displayLine(code)
+  const en=isEnglish(),line=(linePalette[spec.code]??routeColor(code)),route=displayLine(code)
   draw(c,A.cabStrip,'#262e31',()=>{
     const labels=en?['HEADLIGHTS','LIGHTS','FAN','COOL','HEAT','PA','BUZZER','HORN']:
       ['前照灯','室内灯','送 風','冷 房','暖 房','放 送','合 図','警 笛']
@@ -430,7 +434,7 @@ export function printing(spec:TrainSpec,destination:string,service:string,stops:
       })
     })
     draw(c,D.travel,'#f9faf5',(w,h)=>{
-      const color=linePalette[spec.code]
+      const color=(linePalette[spec.code]??routeColor(code))
       block(c,0,0,172,h,color)
       text(c,atStation?'ただいま':'つぎは',86,63,33)
       text(c,atStation?'Now':'Next',86,111,27)

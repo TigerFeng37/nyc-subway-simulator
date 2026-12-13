@@ -50,7 +50,7 @@ export class Traffic {
   private buildTrain(){
     const line=this.c.line, reverse=this.c.stations.slice().reverse().map(s=>s.stop)
     const run={calls:reverse,type:'各駅停車',lowDetail:true}
-    const train=makeTrain(line.code,reverse.at(-1)!.name,'34',line.stops,run)
+    const train=makeTrain(line.train,reverse.at(-1)!.name,'34',line.stops,run,line.code)
     for(const car of train.cars){car.visible=false;this.scene.add(car)}
     return train
   }

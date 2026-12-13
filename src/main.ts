@@ -3,7 +3,7 @@ import '@fontsource-variable/noto-sans-jp'
 import '@fontsource/barlow-condensed/600.css'
 import './style.css'
 import './language.css'
-import {lines,loadNetwork,mainCode,home,jst,optionsAt,terminal,routeName,destName,destIndex,progressAt,type Feed,type Journey,type Vehicle,type Dir,type Line} from './lines.ts'
+import {lines,branches,loadNetwork,stationKey,mainCode,home,jst,optionsAt,terminal,routeName,destName,destIndex,progressAt,type Feed,type Journey,type Vehicle,type Dir,type Line} from './lines.ts'
 import {RailMap,type Pick} from './map.ts'
 import {icon,$,all,action,badge,jstatus,prefs,savePrefs,toast,showError,escape,basis,rowText,volumeIcon,clockText,operatorLabel,type Preferences} from './ui.ts'
 import {displayCode,displayLine,displayText} from './identity.ts'
@@ -219,7 +219,7 @@ async function init(){
   }
   function clickStation(p:Pick){
     const name=p.line.stops[p.index].name
-    const choices=optionsAt(net,name)
+    const choices=optionsAt(net,stationKey(p.line.stops[p.index]))
     if(choices.length===1||map.solo){chooseStation(p.line,p.index);return}
     modal(tr(name+'駅',place(name)+' Station'),`<h3>${tr('乗車する路線','Choose a line')}</h3>${choices.map(({line,index,st})=>
       `<button class="list-row" data-stop="${line.code},${index}">${badge(line,st.code,'num')}
@@ -341,7 +341,7 @@ async function init(){
       case 'cancel-load':back();break
     }
   }
-  function branchesSorted(){const a=[...lines];a.splice(2,0,'Mb');return a}
+  function branchesSorted(){return [...branches]}
   app.addEventListener('click',ev=>{
     const el=ev.target as HTMLElement
     if(el===dlg){const b=dlg.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)close();return}

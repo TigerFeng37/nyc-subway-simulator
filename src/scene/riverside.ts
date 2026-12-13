@@ -16,7 +16,7 @@ export function riverData(){
   return decoded??=unzip('/data/riverside.bin').then(buffer=>JSON.parse(new TextDecoder().decode(buffer)))
 }
 export function arakawa(c:Course,d:number){
-  return c.line.code==='T'&&Math.abs(c.frame(d).x-8800)<590
+  return c.line.style==='T'&&Math.abs(c.frame(d).x-8800)<590
 }
 
 // Projected centres from OSM. Road gradients, piers and cable spacing are

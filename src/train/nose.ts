@@ -96,7 +96,7 @@ function oedoPocket(m:CoachMesh,S:(depth?:number)=>Surface,side:number,
  * layer conforms to the bodyshell, including the lights, LED masks and wipers. */
 export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   const {code:c,body,band,accent,floor:b}=f
-  const style=styles[c],h=g.half,w=h*style.width,front=-f.length/2+.135
+  const style=styles[c]??styles.H,h=g.half,w=h*style.width,front=-f.length/2+.135
   const sign=drivingSide(f),base=b-.225,skin=painted(f)
   const face = (x:number,y:number) => {
     const n=Math.abs(x)/h

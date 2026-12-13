@@ -1,5 +1,5 @@
 import { Group, Mesh, Vector3, type BufferGeometry } from 'three'
-import { getTrainSpec } from './fleet'
+import { getTrainSpec, type TrainSpec } from './fleet'
 import { CoachMesh, clamp } from './geometry'
 import { makeCoatings } from './coatings'
 import { printing, type StopLabel, type RunLabels } from './printing'
@@ -36,13 +36,14 @@ export interface Train {
  * geometry and a correctly reversed trailing cab. Each array entry is an
  * independent local rail-level transform, ready to follow the sampled track.
  */
-export function makeTrain(code:string,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels):Train {
-  const f=getTrainSpec(code)
-  const prints=printing(f,destination,service,stops,run,code)
+export function makeTrain(code:string|TrainSpec,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels,route?:string):Train {
+  const f=typeof code==='string'?getTrainSpec(code):{...code,doors:code.doors.slice()}
+  // route: the service key (A, A_2, 7X) used for signs and colours; defaults to the fleet code.
+  const prints=printing(f,destination,service,stops,run,route??f.code)
   // Rotate complete print slots by line and coach. Keep the choice stable
   // across camera changes and the ordinary / photo identity switch.
   const rotation:Record<string,number>={G:1,M:7,Mb:4,H:2,T:6,C:3,Y:4,Z:5,N:2,F:6,A:7,I:1,S:3,E:0}
-  const firstCard=rotation[code]??0
+  const firstCard=rotation[f.code]??0
   const materials=makeCoatings(f,prints.atlas,prints.display)
   const distant=run?.lowDetail===true
   const geometry=new Set<BufferGeometry>()

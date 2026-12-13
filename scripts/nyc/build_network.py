@@ -318,7 +318,7 @@ def build_line(key, route, pat, r, stations, station_xy, ground, complex_of, sha
         for _ in range(50):
             for k in range(1, len(alt)):
                 span = max(1.0, tstops[k] - tstops[k-1]) - 106
-                lim = .035 * max(span, 20)
+                lim = .025 * max(span, 20)
                 if alt[k] - alt[k-1] > lim: alt[k] = alt[k-1] + lim
                 if alt[k-1] - alt[k] > lim: alt[k-1] = alt[k] + lim
         stops_out = [{'side': -1, 'src': 0, 'span': platform + 6, 'width': 8.0, 'layout': 'side',

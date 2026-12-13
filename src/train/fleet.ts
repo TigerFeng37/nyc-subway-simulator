@@ -51,6 +51,24 @@ car('I','6500','6510-8',8,20,2.78,3.63,1.13,1.067,4,1.30,silver,0x0068e8,0x124ea
 car('S','10-300','10-450',10,20,2.77,3.64,1.13,1.372,4,1.30,silver,0x7ebc31,0x285d93,0x467e77,0x519171,0x777c77,0xe9e8dd)
 car('E','12-600','12-691',8,16.5,2.49,3.138,.80,1.435,3,1.30,silver,0xb82c61,0xd87192,0x972b53,0xb63968,0x444b60,0xefede2)
 
+// New York. Approximate public dimensions: A division (numbered services) 51 ft
+// cars, 8 ft 9 in wide, three door pairs a side; B division 60 ft cars, 10 ft
+// wide, four door pairs; Staten Island Railway 75 ft cars. Standard gauge,
+// third rail (no overhead wire). Door positions are evenly spaced estimates.
+function nyc(code:string, series:string, number:string, length:number, width:number, doorCount:number, pitch:number, band:number) {
+  const doors=Array.from({length:doorCount},(_,i)=>(i-(doorCount-1)/2)*pitch)
+  fleet[code]={code,series,number,count:10,length,width,height:3.66,floor:1.13,gauge:1.435,wire:0,doors,doorWidth:1.27,
+    body:silver,band,accent:0x2b2f36,seat:0x3f6fb2,back:0x3f6fb2,deck:0x5d6166,grip:0xe8e8e4}
+}
+nyc('NA','R142','6301',15.62,2.69,3,4.6,0x1d1f24)
+nyc('NB','R160','8713',18.35,3.05,4,4.6,0x1d1f24)
+nyc('NS','R211S','6001',22.86,3.05,4,5.6,0x1f4b8f)
+
+export function nycTrain(division:'A'|'B'|'S', cars:number):TrainSpec {
+  const spec=fleet[division==='A'?'NA':division==='B'?'NB':'NS']
+  return {...spec,count:cars,doors:spec.doors.slice()}
+}
+
 export function getTrainSpec(code:string):TrainSpec {
   const spec=fleet[code==='Mb'?'M':code]
   if(!spec) throw new RangeError('Unknown metro line '+code)

@@ -65,14 +65,14 @@ export class Station {
     this.st=st;this.c=c;this.t=c.line.train
     this.a=st.d-st.half;this.z=st.d+st.half
     this.side=st.side
-    this.seed=st.i*23+c.line.code.charCodeAt(0)*31
-    this.palette=landmarks[st.stop.code]??themes[c.line.code]
+    this.seed=st.i*23+c.line.style.charCodeAt(0)*31
+    this.palette=landmarks[st.stop.code]??themes[c.line.style]
     this.stacked=st.layout==='stacked'
     this.luxury=['銀座','表参道','日本橋','三越前','六本木','日比谷','大手町','新宿三丁目','東京'].includes(st.stop.name)
     this.historic=['浅草','田原町','稲荷町','上野','門前仲町','浅草橋'].includes(st.stop.name)
     this.shibuya=st.stop.code==='G01'
     this.elevated=st.outside
-    this.metal=['H','M','Z','E','N','I'].includes(c.line.code)
+    this.metal=['H','M','Z','E','N','I'].includes(c.line.style)
     this.gap=gapAt(c,st.d)
     this.edge=st.edge
     this.floor=this.t.floor-.026
@@ -233,7 +233,7 @@ export class Station {
   }
   private platformDoors(){
     const {t,st,gap,edge,side,batch:b,floor:f}=this
-    const full=this.c.line.code==='N'&&st.i!==0
+    const full=this.c.line.style==='N'&&st.i!==0
     const width=Math.max(1.96,t.doorWidth+.44)
     const top=f+(full?2.57:1.32)
     const trainHalf=this.c.halfTrain
@@ -309,7 +309,7 @@ export class Station {
     const column=s>0?e+2.5:-(e+2.35)
     const theme=(this.seed%5+5)%5
     const ginza=st.stop.code==='G09',kyobashi=st.stop.code==='G10',tochomae=st.stop.code==='E28'
-    const round=!ginza&&!kyobashi&&(this.luxury||this.c.line.code==='E'||theme===1)
+    const round=!ginza&&!kyobashi&&(this.luxury||this.c.line.style==='E'||theme===1)
     const height=y-f
     const start=st.d-count*6.2
     const stairs=st.d-9.5

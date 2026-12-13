@@ -164,7 +164,7 @@ export class Rivers{
     }
   }
   async load(){
-    if(this.c.line.code!=='T')return
+    if(this.c.line.style!=='T')return
     const [data,atlas]=await Promise.all([riverData(),new T.TextureLoader().loadAsync('/art/riverside-trees.png')])
     if(this.disposed){atlas.dispose();return}
     this.mapped=new Riverside(this.c,this.kit,this.material,data,atlas)
