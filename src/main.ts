@@ -3,13 +3,14 @@ import '@fontsource-variable/noto-sans-jp'
 import '@fontsource/barlow-condensed/600.css'
 import './style.css'
 import './language.css'
+import './bullets.css'
 import {lines,branches,loadNetwork,stationKey,mainCode,home,jst,optionsAt,terminal,routeName,destName,destIndex,progressAt,type Feed,type Journey,type Vehicle,type Dir,type Line} from './lines.ts'
 import {RailMap,type Pick} from './map.ts'
 import {icon,$,all,action,badge,jstatus,prefs,savePrefs,toast,showError,escape,basis,rowText,volumeIcon,clockText,operatorLabel,type Preferences} from './ui.ts'
-import {displayCode,displayLine,displayText} from './identity.ts'
+import {displayCode,displayText} from './identity.ts'
 import {search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,directions,help,credits} from './dialogs.ts'
 import {shell,renderChrome} from './shell.ts'
-import {tr,isEnglish,applyDocumentLanguage,setLanguage,stationName,lineName,operatorName,place,modelName,type Language} from './i18n.ts'
+import {tr,isEnglish,applyDocumentLanguage,stationName,lineName,operatorName,place,modelName} from './i18n.ts'
 import type {Mode} from './simulation.ts'
 import type {Game} from './game.ts'
 
@@ -50,20 +51,6 @@ async function init(){
     })
     all('.full').forEach(el=>el.innerHTML=icon(document.fullscreenElement?'Minimize':'Fullscreen',19))
   }
-  function changeLanguage(code:Language){
-    setLanguage(code)
-    close()
-    $('#toast').hidden=true
-    renderChrome(!!active?.onMap)
-    renderCard()
-    layers()
-    map.refreshLanguage()
-    active?.refreshLanguage()
-    clock();sync();tools()
-    const control=$('[data-lang="'+code+'"]')
-    control.focus({preventScroll:true})
-    document.fonts.ready.then(()=>map.invalidate())
-  }
   function clock(){
     const now=jst(Date.now())
     $('#jst').innerHTML=clockText(now)
@@ -77,10 +64,7 @@ async function init(){
     online.className=connected?'live':''
     $('span',online).textContent=connected?hasPositions?'LIVE':tr('運行情報','Status'):tr('オフライン','Offline')
     online.setAttribute('aria-label',tr('運行状況','Service status')+' · '+$('span',online).textContent)
-    online.title=connected?tr(
-      `${displayLine('A').operator}の実位置 ${live}本 ・ 推定 ${feed!.estimates.length}本　最終照会 ${jst(feed!.now)}`,
-      `${displayLine('A').operatorEn} · ${live} tracked · ${feed!.estimates.length} estimated · Updated ${jst(feed!.now)} JST`
-    ):tr('リアルタイム情報なし','Live data unavailable')
+    online.title=connected?`${live} tracked · ${feed!.estimates.length} estimated · Updated ${jst(feed!.now)} New York time`:'Live data unavailable'
     $('#live-count').textContent=vehicles.length?String(vehicles.length):''
     $('#number-live').textContent=live+tr(' 本','')
     $('#number-model').textContent=(feed?.estimates.length??0)+tr(' 本','')
@@ -139,7 +123,6 @@ async function init(){
     const previous=scroller?.querySelector<HTMLElement>('[aria-pressed=true]')?.dataset.line
     const {line,start,train}=journey
     const code=mainCode(line.code),end=destIndex(journey)
-    const label=displayLine(line.code)
     const origin=line.stops[start],destination=line.stops[end]
     const model=modelName(line)
     const track=train?rowText(train,line):stationName(origin)
@@ -152,12 +135,12 @@ async function init(){
     const vehicleText=train?`<button data-do="trains" class="journey-source">${icon('Radio',15)}<b>${escape(train.number)}</b> <span>${basis(train)}${train.basis==='live'?'　'+jst(train.updatedAt):''}</span>${icon('ChevronRight',14)}</button>`:''
     $('#card').innerHTML=`<div class="card-heading">
         <button data-do="lines" id="choose-line">${badge(line,line.code)}
-          <span class="line-name"><span class="operator-name">${operatorLabel(line.code)}</span><strong>${title}</strong><small lang="${tr('en','ja')}">${tr(label.en,label.name)}</small></span>${icon('ChevronDown',16)}</button>
+          <span class="line-name"><span class="operator-name">${operatorLabel(line.code)}</span><strong>${title}</strong><small>${escape(stationName(line.stops[0]))} – ${escape(stationName(line.stops.at(-1)!))}</small></span>${icon('ChevronDown',16)}</button>
         <button data-do="status" id="line-status">${jstatus(feed?.lines[line.code])}</button>
         ${action('collapse','X',tr('車両パネルを閉じる','Collapse train panel'),17,'hide-card')}
       </div>
       <div class="art">
-        <img class="train-photo" src="${img}" alt="${operatorName(line.code)} ${model}${tr(' 車両イメージ',' train')}" fetchpriority="high">
+        <img class="train-photo" src="${img}" onerror="this.hidden=true" alt="${operatorName(line.code)} ${model}${tr(' 車両イメージ',' train')}" fetchpriority="high">
         <div class="art-label"><strong>${model}</strong><span>${line.train.count}${tr('両編成',' cars')}</span></div>
         <button class="switch-model" data-do="trains" title="${tr('運行中の列車を選択','Pick a train on this line')}">${icon('TrainFront',15)}${tr('列車選択','Pick train')}${icon('ChevronRight',13)}</button>
       </div>
@@ -185,7 +168,7 @@ async function init(){
     $('#selected-marker button').innerHTML=`<span class="mark-label">${train?icon('TrainFront',16):'<span>'+displayCode(origin.code)+'</span>'}<b>${train?escape(train.number):stationName(origin)}</b></span>`
     $('#selected-marker button').dataset.do=train?'trains':'stations'
     $('#railbar').innerHTML=`<button class="line-menu" data-do="lines">${icon('List',17)}<span>${tr('路線','Lines')}</span></button><div class="line-buttons">${lines.map(k=>
-      `<button data-line="${k}" title="${routeName(net[k])}" aria-label="${routeName(net[k])}" aria-pressed="${code===k}" class="${k==='A'?'toei':''}" style="--line:${net[k].color}">${badge(net[k],k)}</button>`).join('')}</div>`
+      `<button data-line="${k}" title="${routeName(net[k])}" aria-label="${routeName(net[k])}" aria-pressed="${code===k}" style="--line:${net[k].color}">${badge(net[k],k)}</button>`).join('')}</div>`
     $('#expand').innerHTML=badge(line)+title+icon('ChevronRight',16)
     const list=$('.line-buttons')
     if(list.scrollWidth>list.clientWidth){
@@ -223,7 +206,7 @@ async function init(){
     if(choices.length===1||map.solo){chooseStation(p.line,p.index);return}
     modal(tr(name+'駅',place(name)+' Station'),`<h3>${tr('乗車する路線','Choose a line')}</h3>${choices.map(({line,index,st})=>
       `<button class="list-row" data-stop="${line.code},${index}">${badge(line,st.code,'num')}
-      <span class="value"><strong>${routeName(line)}</strong><small>${line.code==='E'&&name==='都庁前'?index===0?tr('新宿西口方面','Toward Shinjuku-nishiguchi'):tr('新宿・光が丘方面','Toward Shinjuku and Hikarigaoka'):tr(displayLine(line.code).en,displayLine(line.code).operatorEn)}</small></span>${icon('ChevronRight',17)}</button>`).join('')}`,'transfer')
+      <span class="value"><strong>${routeName(line)}</strong><small>${operatorName(line.code)} · ${escape(stationName(line.stops[0]))} – ${escape(stationName(line.stops.at(-1)!))}</small></span>${icon('ChevronRight',17)}</button>`).join('')}`,'transfer')
   }
   map.onPick=p=>p.train?chooseTrain(p.train):clickStation(p)
   map.onStation=clickStation
@@ -349,8 +332,7 @@ async function init(){
     const button=el.closest<HTMLButtonElement>('button')
     if(!button||button.disabled)return
     const a=button.dataset
-    if(a.lang==='en'||a.lang==='ja')changeLanguage(a.lang)
-    else if(a.do)execute(a.do)
+    if(a.do)execute(a.do)
     else if(a.line)select(home(net[a.line]),'fit')
     else if(a.branch)stationDialog(net,home(net[a.branch]))
     else if(a.stop){

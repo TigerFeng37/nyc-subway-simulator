@@ -5,8 +5,8 @@ import {TrainFront,TrainFrontTunnel, TramFront, Map as MapIcon, Activity, Volume
  Camera, Navigation, PersonStanding, MapPin, Keyboard, CircleAlert, Ellipsis, Eye, EyeOff, Zap, Move, ChevronsUp, ChevronsDown,
  ListFilter, Route, MousePointer2, PanelLeftClose, PanelLeftOpen, Sun, Moon, Sunset, CircleCheck, ExternalLink} from 'lucide'
 import {type Line,type Feed,type Vehicle} from './lines.ts'
-import {displayCode,displayText,operatorSvg} from './identity.ts'
-import {tr,operatorName,stationName,isEnglish} from './i18n.ts'
+import {DISCLAIMER,displayCode,displayText,operatorSvg,isDiamond} from './identity.ts'
+import {tr,operatorName,stationName} from './i18n.ts'
 
 const icons={TrainFront,TrainFrontTunnel,TramFront,MapIcon,Activity,Volume2,VolumeOff,Fullscreen,Minimize,
  Settings2, Settings,CircleHelp,Compass,Layers,LocateFixed,Scan,Maximize,Plus,Minus,ChevronDown,ChevronUp,ArrowUpDown,
@@ -20,14 +20,16 @@ export const $=<T extends HTMLElement=HTMLElement>(selector:string,root:ParentNo
 export const all=<T extends HTMLElement=HTMLElement>(selector:string,root:ParentNode=document)=>[...root.querySelectorAll<T>(selector)]
 export const action=(name:string,ico:Icon,title:string,size=19,cls='')=>`<button type="button" data-do="${name}" title="${title}" aria-label="${title}" class="ib ${cls}">${icon(ico,size)}</button>`
 export const escape=(s:unknown)=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+/** Route bullet for a line key, or a station id tag in the line colour. */
 export function badge(line:Line, code=line.code, cls=''){
   const label = displayCode(code)
-  const pair = /^([A-Z]{2})(\d{2})$/.exec(label)
-  const content = pair ? `<b>${pair[1]}</b><i>${pair[2]}</i>` : escape(label)
-  return `<span class="badge ${cls}" style="--line:${line.color}" aria-label="${escape(label)}">${content}</span>`
+  const route = code===line.code || code.split('_')[0]===line.code.split('_')[0]
+  const shape = route ? 'bullet'+(isDiamond(code)?' diamond':'')+(label.length>1?' wide':'') : 'stop'
+  const name = route ? label+' '+(isDiamond(code)?'express ':'')+'train' : 'Station '+label
+  return `<span class="badge ${shape} ${cls}" style="--line:${line.color};--ink:${line.ink}" aria-label="${escape(name)}"><span>${escape(label)}</span></span>`
 }
 export const operatorLabel=(code:string)=>`${operatorSvg(code)}${operatorName(code)}`
-export const identityNotice=()=>`<small>${tr('非公式・個人制作','Unofficial fan project')}</small>`
+export const identityNotice=()=>`<small>${DISCLAIMER}</small>`
 export const jstatus=(src?:Feed['lines'][string])=>{
   const kind=!src||src.stale?'unknown':src.status
   const label=src?.stale?tr('更新停止','Stale'):kind==='normal'?tr('平常運転','Normal'):kind==='disrupted'?tr('運行情報あり','Alert'):src?.closed?tr('運転終了','Ended'):tr('未取得','No data')
@@ -51,5 +53,5 @@ export function toast(message:string,duration=3100){
 }
 export function showError(e:unknown){
   console.error(e)
-  toast(isEnglish()?'Unable to load the 3D scene. Check your connection and WebGL 2 support.':e instanceof Error?e.message:'読み込み中にエラーが発生しました',6500)
+  toast('Unable to load the 3D scene. Check your connection and WebGL 2 support.',6500)
 }

@@ -1,14 +1,7 @@
 import {getLive} from '../server/live.mjs'
 import shell from 'virtual:game-index'
-import {pageMeta} from '../src/page-meta.ts'
-
-// Link previews cannot depend on JavaScript, cookies or the player's preferences.
-const englishShell=shell.replace('lang="ja"','lang="en"')
-  .replaceAll(pageMeta.ja.title,pageMeta.en.title)
-  .replace(pageMeta.ja.description,pageMeta.en.description)
-  .replace(pageMeta.ja.social,pageMeta.en.social)
-  .replace(pageMeta.ja.locale,pageMeta.en.locale)
-  .replace('alt="読み込み中"','alt="Loading"')
+// index.html is English only and already carries the link-preview text from src/page-meta.ts.
+const englishShell=shell
 
 const headers={
   'X-Content-Type-Options':'nosniff',

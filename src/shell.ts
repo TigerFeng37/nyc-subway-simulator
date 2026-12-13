@@ -1,5 +1,5 @@
 import {$,action,icon,identityNotice} from './ui.ts'
-import {tr,isEnglish} from './i18n.ts'
+import {tr} from './i18n.ts'
 
 // Keep both map canvases, the running game, and any open audio context mounted.
 export const shell=`
@@ -37,10 +37,10 @@ export const shell=`
   <div id="toast" class="glass" role="status" hidden></div>`
 
 export function renderChrome(onMap=false){
-  $('#hub').setAttribute('aria-label',tr('東京の地下鉄 路線マップ','Tokyo subway network map'))
-  $('#markers').setAttribute('aria-label',tr('東京の地下鉄路線図。駅・列車をクリックして選択できます。','Tokyo subway map. Select a station or train.'))
+  $('#hub').setAttribute('aria-label','New York City subway map')
+  $('#markers').setAttribute('aria-label','New York City subway map. Select a station or train.')
   $('#topbar').innerHTML=`
-    <div class="brand"><img src="/mark.svg" width="37" height="37" alt=""><div><b>TOKYO SUBWAY</b><span>SIMULATOR</span></div>
+    <div class="brand"><img src="/mark.svg" width="37" height="37" alt=""><div><b>NYC SUBWAY</b><span>SIMULATOR</span></div>
       <div class="identity-notice">${identityNotice()}</div>
     </div>
     <nav aria-label="${tr('メイン','Main')}">
@@ -50,11 +50,7 @@ export function renderChrome(onMap=false){
     </nav>
     <div class="tools">
       <button id="online" data-do="status"><i></i><span>${tr('接続中','Connecting')}</span></button>
-      <div class="tokyo-time"><time id="jst"></time><span>JST</span></div>
-      <div class="languages" role="group" aria-label="${tr('表示言語','Language')}">
-        <button lang="ja" data-lang="ja" aria-label="日本語" aria-pressed="${!isEnglish()}">日本語</button>
-        <button lang="en" data-lang="en" aria-label="English" aria-pressed="${isEnglish()}">EN</button>
-      </div>
+      <div class="tokyo-time" title="New York time"><time id="jst"></time><span>NYC</span></div>
       <div class="toolset">
         ${action('sound','Volume2',tr('サウンド切り替え（M）','Toggle sound (M)'),19,'sound')}
         ${action('settings','Settings',tr('設定','Settings'),19)}

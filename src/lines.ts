@@ -63,7 +63,7 @@ export function networkFrom(data:RailData):Network {
     const d=data.lines[code]
     const train=nycTrain(d.division,d.cars)
     registerStops(d.stops)
-    registerLine(code,d.short,d.name)
+    registerLine(code,d.short,d.name,d.color,d.ink,d.express)
     registerRouteColor(code,d.color)
     const max=d.division==='S'?100:d.express?88:72
     return [code,{code,route:d.route,short:d.short,express:d.express,division:d.division,
