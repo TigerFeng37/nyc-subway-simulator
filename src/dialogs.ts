@@ -1,4 +1,4 @@
-import {lines,branches,isToei,mainCode,routeName,jp,jst,terminal,type Network,type Journey,type Vehicle,type Feed,type Dir} from './lines.ts'
+import {lines,branches,stationKey,isToei,mainCode,routeName,jp,jst,terminal,type Network,type Journey,type Vehicle,type Feed,type Dir} from './lines.ts'
 import {icon,$,action,badge,escape,dataBadge,rowText,jstatus,prefs,operatorLabel,type Preferences} from './ui.ts'
 import {displayLine,displayCode} from './identity.ts'
 import {tr,isEnglish,stationName,place,lineName,operatorName,modelName,serviceType,statusMessage} from './i18n.ts'
@@ -12,6 +12,15 @@ export function modal(title:string,body:string,kind='',focus=true){
   el.dataset.kind=kind
   if(!el.open)el.showModal()
   if(focus) $('button',el)?.focus({preventScroll:true})
+}
+// The stations served by the most lines, one row each.
+function majorStations(net:Network):[string,number][]{
+  const best=new Map<string,[string,number,number]>()
+  for(const code of lines)net[code].stops.forEach((st,i)=>{
+    const key=stationKey(st),count=lines.filter(k=>net[k].stops.some(s=>stationKey(s)===key)).length
+    if(!best.has(key))best.set(key,[code,i,count])
+  })
+  return [...best.values()].sort((a,b)=>b[2]-a[2]).slice(0,9).map(([code,i])=>[code,i])
 }
 export function lineList(net:Network,codes=branches,sel='',extra=false){
   const block=(display:string[])=>display.map(code=>{
@@ -33,7 +42,7 @@ export function stationRows(net:Network,code:string,indices:number[],current=-1)
   const l=net[code]
   return indices.map(i=>{
     const st=l.stops[i]
-    const links=lines.filter(k=>k!==mainCode(code)&&net[k].stops.some(s=>s.name===st.name))
+    const links=lines.filter(k=>k!==mainCode(code)&&net[k].stops.some(s=>stationKey(s)===stationKey(st)))
     const side=code==='E'&&st.code==='E28'?
       `<em>${i===0?tr('新宿西口側','via Shinjuku-nishiguchi'):tr('光が丘側','toward Hikarigaoka')}</em>`:''
     return `<button class="list-row station ${i===current?'here':''}" data-stop="${code},${i}">
@@ -57,7 +66,7 @@ export function search(net:Network,active:Journey){
   function results(){
     const q=searchKey(field.value)
     if(!q){
-      list.innerHTML=`<h3>${tr('主な駅','Major stations')}</h3>${[['G',8],['M',16],['G',0],['M',7],['G',15],['G',18],['M',24],['E',23],['Z',13]].map(([code,i])=>stationRows(net,String(code),[+i])).join('')}<h3>${tr('路線','Lines')}</h3>${lineList(net,branches,active.line.code,true)}`
+      list.innerHTML=`<h3>${tr('主な駅','Major stations')}</h3>${majorStations(net).map(([code,i])=>stationRows(net,code,[i])).join('')}<h3>${tr('路線','Lines')}</h3>${lineList(net,branches,active.line.code,true)}`
       return
     }
     const matching=branches.filter(code=>{
@@ -95,7 +104,7 @@ export function search(net:Network,active:Journey){
 }
 export function stationDialog(net:Network,plan:Journey){
   const line=plan.line
-  const switcher=line.code==='M'||line.code==='Mb'?`<div class="pills"><button data-branch="M" aria-pressed="${line.code==='M'}">${tr('荻窪 − 池袋','Ogikubo – Ikebukuro')}</button><button data-branch="Mb" aria-pressed="${line.code==='Mb'}">${lineName('Mb')}</button></div>`:''
+  const switcher=false?`<div class="pills"><button data-branch="M" aria-pressed="${line.code==='M'}">${tr('荻窪 − 池袋','Ogikubo – Ikebukuro')}</button><button data-branch="Mb" aria-pressed="${line.code==='Mb'}">${lineName('Mb')}</button></div>`:''
   modal(routeName(line)+tr(' の出発駅',' · Starting station'),switcher+stationRows(net,line.code,line.stops.map((_,i)=>i),plan.start),'stations')
   $('.here')?.scrollIntoView({block:'center',behavior:'instant'})
 }

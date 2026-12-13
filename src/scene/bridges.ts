@@ -10,7 +10,7 @@ export function spans(c:Course){
   }
   return merged.map(([a,b])=>{
     const length=b-a,mid=(a+b)/2
-    const truss=c.line.code==='T'&&length>490
+    const truss=c.line.style==='T'&&length>490
     const size=truss?1236:length+.24*Math.min(170,length)
     return {a:mid-size/2,b:mid+size/2,mid,truss}
   })

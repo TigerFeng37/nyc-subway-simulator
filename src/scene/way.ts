@@ -13,10 +13,10 @@ export function gapAt(c:Course,d:number){
   return 3.86+(width-.92)*(1-smoothstep(s.half,s.half+85,Math.abs(d-s.d)))
 }
 export function isTube(c:Course,d:number){
-  return ['E','Z','N','F','Y','I'].includes(c.line.code) || (c.line.code!=='G'&&Math.floor(c.before(d).d/1000)%4===2)
+  return ['E','Z','N','F','Y','I'].includes(c.line.style) || (c.line.style!=='G'&&Math.floor(c.before(d).d/1000)%4===2)
 }
 export function proportions(c:Course){
-  const small=c.line.code==='E',older=c.line.code==='G'
+  const small=c.line.style==='E',older=c.line.style==='G'
   return {roof:small?4.45:older?4.78:5.48,side:small?2.38:2.66,tubeR:small?2.44:2.83,cy:small?1.87:2.2}
 }
 const interval=(a:number,b:number,step:number,fn:(d:number,i:number)=>void,off=0)=>{
@@ -36,8 +36,8 @@ function rails(b:Batch,a:number,z:number,second:boolean){
   const g=(t.gauge+.067)/2
   const m=c.nearest((a+z)/2)
   const ground=!c.tunnel((a+z)*.5)
-  const bridge=ground&&c.line.code==='T'&&onTruss(c,(a+z)/2)
-  const stone=ground&&c.line.code!=='G'&&!bridge
+  const bridge=ground&&c.line.style==='T'&&onTruss(c,(a+z)/2)
+  const stone=ground&&c.line.style!=='G'&&!bridge
   const width=1.82
   const pat=(d:number)=>ground?1:.54+.12*Math.cos(d*.83)**2
   if(bridge){
@@ -59,7 +59,7 @@ function rails(b:Batch,a:number,z:number,second:boolean){
     b.sweep('chrome',a,z,[[x-.034,-.02,.55],[x-.032,-.004],[x-.02,0],[x+.022,0],[x+.033,-.004],[x+.034,-.02,.52]],0xeceef2,1,2,x0)
     b.sweep('rubber',a,z,[[x-.135,-.194,.25],[x,-.195,.06],[x+.135,-.194,.25]],0x392c22,1,2,x0)
   }
-  if(c.line.code==='E'){
+  if(c.line.style==='E'){
     b.sweep('steel',a,z,[[-.18,-.095],[-.145,-.074],[.145,-.074],[.18,-.095]],0xa9a8a1,1,2,x0)
   }
   const rng=random(Math.round(a*112))
@@ -189,7 +189,7 @@ function tunnel(b:Batch,a:number,z:number,tube:boolean){
 }
 function viaduct(b:Batch,a:number,z:number){
   const c=b.course
-  if(c.line.code==='T'&&onTruss(c,(a+z)/2)){
+  if(c.line.style==='T'&&onTruss(c,(a+z)/2)){
     const width=gapAt(c,(a+z)/2)
     for(const [x,s] of [[-2.42,-1],[width+2.42,1]]){
       b.sweep('steel',a,z,[[x-.52,-.24],[x-.52,-.14],[x+.52,-.14],[x+.52,-.24]],0x8c8984,1)
@@ -236,7 +236,7 @@ function viaduct(b:Batch,a:number,z:number){
     interval(a,z,2.4,d=>b.box('steel',d,x0(d)+edge,1.02,.05,.5,.05,0x6b7073))
   }
   interval(a,z,30,d=>{
-    if(c.line.code==='T'&&c.track.water?.some(([u,v])=>v-u>400&&Math.abs((u+v)*.5-d)<529))return
+    if(c.line.style==='T'&&c.track.water?.some(([u,v])=>v-u>400&&Math.abs((u+v)*.5-d)<529))return
     const h=6.5
     for(const x of [-2.29,gapAt(c,d)+2.29]){
       b.box('steel',d,x,h*.5,.18,h,.18,0x737778)
@@ -270,7 +270,7 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
   const b=new Batch(c,kit,'Track '+Math.round(a))
   const split:number[]=[a,z]
   const transitions:number[]=[]
-  if(c.line.code==='T')for(const span of spans(c))if(span.truss)for(const d of [span.a,span.b])if(d>a&&d<z)split.push(d)
+  if(c.line.style==='T')for(const span of spans(c))if(span.truss)for(const d of [span.a,span.b])if(d>a&&d<z)split.push(d)
   for(const st of c.stations){
     if(st.d-st.half>=z||st.d+st.half<=a)continue
     for(const d of [st.d-st.half,st.d+st.half])if(d>a&&d<z)split.push(d)

@@ -1,18 +1,19 @@
 import {City,type Viewport} from './city.ts'
 import {displayCode,drawMark} from './identity.ts'
 import {tr,place,lineName,stationName,isEnglish} from './i18n.ts'
-import {branches,clamp,mainCode,mix,pointAt,position,smoothstep,type Journey,type Line,type Network,type Stop,type Vehicle,type Dir} from './lines.ts'
+import {branches,stationKey,clamp,mainCode,mix,pointAt,position,smoothstep,type Journey,type Line,type Network,type Stop,type Vehicle,type Dir} from './lines.ts'
 
 export type Pick={line:Line;index:number;train?:Vehicle}
 type Hit=Pick&{x:number;y:number;r:number}
 type Box=[x:number,y:number,w:number,h:number]
 type Candidate={line:Line;stop:Stop;index:number;priority:number}
-const hubs=new Set('東京 新宿 渋谷 池袋 銀座 上野 浅草 北千住 大手町 日本橋 新橋 六本木 飯田橋 九段下 表参道 押上 目黒 中野 和光市 荻窪 西船橋 門前仲町 代々木上原 西高島平 光が丘 本八幡 西馬込 新木場 中目黒 赤羽岩淵'.split(' '))
+// Busy complexes get labels first. Keys are GTFS station ids (see stationKey).
+const hubs=new Set('127 631 R16 A27 635 D17 A32 R20 M20 418 A41 L01 R09 G14 F15 701 D24 G08'.split(' '))
 const landmarks:[string,string,number,number][]=[
-  ['皇居','Imperial Palace',70,-627],['新宿御苑','Shinjuku Gyoen',-3560,-566],
-  ['代々木公園','Yoyogi Park',-4700,895],['上野公園','Ueno Park',2080,-4060],
-  ['東京湾','Tokyo Bay',5400,7290],['明治神宮','Meiji Shrine',-4360,380],
-  ['浜離宮','Hama-rikyu Gardens',1300,2240],['隅田川','Sumida River',4520,-1670],
+  ['Central Park','Central Park',-2160,-6972],['Prospect Park','Prospect Park',-2447,6654],
+  ['Flushing Meadows','Flushing Meadows',8378,-2227],['East River','East River',-2531,-1113],
+  ['Hudson River','Hudson River',-6328,-4454],['Jamaica Bay','Jamaica Bay',9281,11679],
+  ['Upper New York Bay','Upper New York Bay',-8859,6120],['Van Cortlandt Park','Van Cortlandt Park',4556,-19730],
 ]
 const collision=(a:Box,b:Box,space=0)=>a[0]<b[0]+b[2]+space&&a[0]+a[2]+space>b[0]&&a[1]<b[1]+b[3]+space&&a[1]+a[3]+space>b[1]
 const inBox=(b:Box,x:number,y:number)=>x>b[0]&&x<b[0]+b[2]&&y>b[1]&&y<b[1]+b[3]
@@ -76,11 +77,11 @@ export class RailMap {
       const line=network[code],p=new Path2D()
       for(const [x,y] of line.path)p.lineTo(x,y)
       this.lines.set(line,p)
-      for(const st of line.stops)this.countNames.set(st.name,(this.countNames.get(st.name)||0)+1)
+      for(const st of line.stops)this.countNames.set(stationKey(st),(this.countNames.get(stationKey(st))||0)+1)
     }
     for(const line of this.lines.keys())line.stops.forEach((stop,index)=>{
-      const count=this.countNames.get(stop.name)!
-      const priority=(hubs.has(stop.name)?12:0)+count+(index===0||index===line.stops.length-1?4:0)
+      const count=this.countNames.get(stationKey(stop))!
+      const priority=(hubs.has(stationKey(stop))?12:0)+count+(index===0||index===line.stops.length-1?4:0)
       this.candidates.push({line,stop,index,priority})
     })
     new ResizeObserver(()=>this.resize()).observe(host)
@@ -136,8 +137,8 @@ export class RailMap {
   }
   home(animate=true){
     const {w,h}=this.v
-    const z=w<740?clamp(w/8350,.043,.072):clamp(Math.min((w-322)/12950,h/9440),.059,.141)
-    this.goto(-170,140,z,animate)
+    const z=w<740?clamp(w/16000,.022,.05):clamp(Math.min((w-322)/24000,h/18000),.03,.1)
+    this.goto(-3700,-3000,z,animate)
   }
   private goto(x:number,y:number,z:number,animate=true){
     const v=this.v
@@ -168,7 +169,7 @@ export class RailMap {
     this.bound();this.invalidate()
   }
   private bound(){
-    this.v.x=clamp(this.v.x,-24700,22300);this.v.y=clamp(this.v.y,-21000,18000)
+    this.v.x=clamp(this.v.x,-30000,20000);this.v.y=clamp(this.v.y,-24000,28000)
   }
   private input(){
     const canvas=this.overlay
@@ -295,7 +296,7 @@ export class RailMap {
         const {x,y}=this.xy(s)
         if(!this.inView(x,y))return
         this.hits.push({x,y,line,index,r:9})
-        const big=(this.countNames.get(s.name)!>1||hubs.has(s.name)||index===0||index===line.stops.length-1)
+        const big=(this.countNames.get(stationKey(s))!>1||hubs.has(stationKey(s))||index===0||index===line.stops.length-1)
         if(!big&&z<.029&&!isFocus(line))return
         const focus=isFocus(line)
         const size=(big?4.95:3.55)*clamp(thickness,.7,1.4)+(focus?1:0)
@@ -325,7 +326,7 @@ export class RailMap {
     if(this.labels){
       for(const {line,stop,index,priority} of sorted){
         if(this.solo&&!isFocus(line))continue
-        if(seen.has(stop.name))continue
+        if(seen.has(stationKey(stop)))continue
         const {x,y}=this.xy(stop)
         if(!this.inView(x,y,10))continue
         const focus=line===active,big=priority>=10,med=priority>=2
@@ -347,7 +348,7 @@ export class RailMap {
         c.strokeText(caption,box[0]+1,box[1]+h/2+.5)
         c.fillStyle=big?'#f5f7fa':focus?'#ffdfa0':med?'#cdd6de':'#a3b0bd'
         c.fillText(caption,box[0]+1,box[1]+h/2+.5)
-        seen.add(stop.name)
+        seen.add(stationKey(stop))
         this.texts.push(Object.assign(box,{hit:{line,index}}))
       }
       for(const [name,en,wx,wy] of landmarks){

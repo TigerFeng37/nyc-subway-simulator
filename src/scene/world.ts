@@ -106,7 +106,7 @@ export class RailWorld {
     progress(tr('軌道とマテリアルを読み込み中','Loading track and materials'))
     const sim=this.sim
     await Promise.all([
-      this.kit.load(v=>{if(!this.closed)progress(tr('照明とマテリアル　','Lighting and materials · ')+Math.round(v*100)+'%')},this.course.line.code==='G'),
+      this.kit.load(v=>{if(!this.closed)progress(tr('照明とマテリアル　','Lighting and materials · ')+Math.round(v*100)+'%')},this.course.line.style==='G'),
       this.city.load(),this.rivers.load(),preloadTrainAds(),
       document.fonts.load('700 45px "Noto Sans JP Variable"',sim.course.line.stops.map(s=>s.name).join('')+'出口停先発各駅停車方面号車優先席'),
       document.fonts.load('700 45px "Inter Variable"','1234567890 TOKYO SUBWAY'),
@@ -143,8 +143,8 @@ export class RailWorld {
   }
   private buildTrain(){
     const sim=this.sim
-    this.train=makeTrain(this.course.line.code,sim.destination,sim.plan.train?.number??'21S',this.course.line.stops,
-      {calls:sim.calls.map(st=>st.stop),type:sim.plan.train?.type})
+    this.train=makeTrain(this.course.line.train,sim.destination,sim.plan.train?.number??'21S',this.course.line.stops,
+      {calls:sim.calls.map(st=>st.stop),type:sim.plan.train?.type},this.course.line.code)
     this.train.setInteriorCar(this.listenerCar)
     this.scene.add(...this.train.cars)
     for(const car of this.train.cars)car.traverse(o=>{
