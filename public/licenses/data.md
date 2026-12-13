@@ -1,64 +1,71 @@
-# 東京地下鉄シミュレーターの地理データ
+# New York City subway simulator: geographic data
 
-2026年12月12日のゲームに使用した資料と加工方法です。路線図と3Dの走行経路は別のデータから作りました。
+Sources and processing for the network, tracks and scenery. The map and the 3D tracks come from different data. This project is not affiliated with the MTA and is non-commercial.
 
-## 路線と距離
+## Lines and distances
 
-| 路線 | 区間 | 停車地点 | 営業キロ | 3D順方向 km | 3D逆方向 km |
-| --- | --- | ---: | ---: | ---: | ---: |
-| G 銀座線 | 渋谷～浅草 | 19 | 14.2 | 14.18 | 14.19 |
-| M 丸ノ内線 | 荻窪～池袋 | 25 | 24.2 | 24.25 | 24.26 |
-| Mb 方南町支線 | 方南町～中野坂上 | 4 | 3.2 | 3.22 | 3.22 |
-| H 日比谷線 | 中目黒～北千住 | 22 | 20.3 | 20.24 | 20.25 |
-| T 東西線 | 中野～西船橋 | 23 | 30.8 | 30.80 | 30.80 |
-| C 千代田線 | 代々木上原～北綾瀬 | 20 | 24.0 | 24.12 | 24.12 |
-| Y 有楽町線 | 和光市～新木場 | 24 | 28.3 | 28.39 | 28.39 |
-| Z 半蔵門線 | 渋谷～押上 | 14 | 16.8 | 16.74 | 16.76 |
-| N 南北線 | 目黒～赤羽岩淵 | 19 | 21.3 | 21.37 | 21.36 |
-| F 副都心線 | 和光市～渋谷 | 16 | 20.2 | 20.33 | 20.31 |
-| A 浅草線 | 西馬込～押上 | 20 | 18.3 | 18.36 | 18.34 |
-| I 三田線 | 目黒～西高島平 | 27 | 26.5 | 26.49 | 26.48 |
-| S 新宿線 | 新宿～本八幡 | 21 | 23.5 | 23.57 | 23.58 |
-| E 大江戸線 | 都庁前～飯田橋～大門～都庁前～光が丘 | 39 | 40.7 | 40.67 | 40.63 |
+One game line is one stopping pattern of one service. Branches such as the A to Far Rockaway get their own pattern.
 
-「順方向」は表の左の駅から右の駅へ進む方向です。大江戸線は外回りを順方向とします。区間別の合計は293停車地点、291種類の駅番号、同じ名前をまとめると216駅名です。中野坂上と都庁前が複数回現れます。これらは鉄道事業者が発表する駅数と集計方法が異なります。
+| Bullet | Service | Between | Stops | 3D forward km | 3D reverse km | Open track km |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Broadway - 7 Avenue Local | South Ferry – Van Cortlandt Park-242 St | 38 | 23.57 | 23.57 | 5.2 |
+| 2 | 7 Avenue Express | Flatbush Av-Brooklyn College – Wakefield-241 St | 49 | 40.95 | 40.96 | 12.5 |
+| 3 | 7 Avenue Express | New Lots Av – Harlem-148 St | 34 | 29.26 | 29.26 | 3.9 |
+| 4 | Lexington Avenue Express | Crown Hts-Utica Av – Woodlawn | 28 | 32.31 | 32.32 | 8.1 |
+| 5 | Lexington Avenue Express | Flatbush Av-Brooklyn College – Eastchester-Dyre Av | 36 | 38.83 | 38.84 | 10.5 |
+| 6 | Lexington Avenue Local | Brooklyn Bridge-City Hall – Pelham Bay Park | 38 | 24.15 | 24.15 | 6.4 |
+| 6 | Pelham Express | Brooklyn Bridge-City Hall – Pelham Bay Park | 29 | 24.15 | 24.15 | 6.4 |
+| 7 | Flushing Local | 34 St-Hudson Yards – Flushing-Main St | 22 | 16.57 | 16.57 | 10.8 |
+| 7 | Flushing Express | 34 St-Hudson Yards – Flushing-Main St | 15 | 16.57 | 16.57 | 10.8 |
+| A | 8 Avenue Express | Ozone Park-Lefferts Blvd – Inwood-207 St | 30 | 37.93 | 37.95 | 3.4 |
+| A | 8 Avenue Express | Far Rockaway-Mott Av – Inwood-207 St | 36 | 51.86 | 51.87 | 17.3 |
+| C | 8 Avenue Local | Euclid Av – 168 St | 40 | 29.96 | 29.96 | 0.0 |
+| E | 8 Avenue Local | World Trade Center – Jamaica Center-York College | 20 | 24.92 | 24.93 | 0.0 |
+| B | 6 Avenue Express | Brighton Beach – Bedford Park Blvd | 37 | 38.88 | 38.87 | 11.0 |
+| D | 6 Avenue Express | Coney Island-Stillwell Av – Norwood-205 St | 36 | 41.31 | 41.32 | 10.7 |
+| F | Queens Blvd Express/6 Av Local | Coney Island-Stillwell Av – Jamaica-179 St | 45 | 43.50 | 43.49 | 9.3 |
+| F | Culver Express | Coney Island-Stillwell Av – Jamaica-179 St | 39 | 43.30 | 43.29 | 9.3 |
+| M | Queens Blvd Local/6 Av Local | Middle Village-Metropolitan Av – Forest Hills-71 Av | 36 | 29.61 | 29.63 | 9.3 |
+| G | Brooklyn-Queens Crosstown | Church Av – Court Sq | 21 | 16.91 | 16.91 | 1.5 |
+| J | Nassau St Local | Broad St – Jamaica Center-York College | 30 | 21.42 | 21.42 | 16.6 |
+| Z | Nassau St Express | Broad St – Jamaica Center-York College | 21 | 21.42 | 21.42 | 16.6 |
+| L | 14 St-Canarsie Local | Canarsie-Rockaway Pkwy – 8 Av | 24 | 16.31 | 16.30 | 4.5 |
+| N | Broadway Local | Coney Island-Stillwell Av – Astoria-Ditmars Blvd | 28 | 32.65 | 32.65 | 14.5 |
+| Q | Broadway Express | Coney Island-Stillwell Av – 96 St | 29 | 28.82 | 28.81 | 12.7 |
+| R | Broadway Local | Bay Ridge-95 St – Forest Hills-71 Av | 45 | 34.79 | 34.80 | 0.2 |
+| W | Broadway Local | Whitehall St-South Ferry – Astoria-Ditmars Blvd | 23 | 15.63 | 15.63 | 4.5 |
+| S | 42 St Shuttle | Grand Central-42 St – Times Sq-42 St | 2 | 0.70 | 0.70 | 0.0 |
+| S | Franklin Av Shuttle | Prospect Park – Franklin Av | 4 | 2.19 | 2.19 | 1.7 |
+| S | Rockaway Park Shuttle | Rockaway Park-Beach 116 St – Broad Channel | 5 | 4.54 | 4.53 | 4.5 |
+| SIR | Staten Island Railway | Tottenville – St George | 21 | 23.03 | 23.03 | 22.7 |
+| A | 8 Avenue Express | Far Rockaway-Mott Av – Inwood-207 St | 37 | 51.86 | 51.87 | 17.3 |
 
-営業キロを運行経路ごとに足した値は312.3 kmです。共用区間を含み、重複のない線路延長とは異なります。和光市～小竹向原は有楽町線と副都心線、目黒～白金高輪は南北線と三田線が共用します。方南町支線と綾瀬～北綾瀬も走れます。直通先の他社線、回送・入出庫、分岐器の切替や進路制御は対象外です。
+"Forward" follows GTFS direction 0 (stop ids ending in N). Open track is forward-direction track outside tunnels: viaducts, bridges, embankments, open cuts and at-grade sections.
 
-## 平面位置と縮尺
+## Plan position and scale
 
-- 地図の路線と駅中心は[国土交通省・国土数値情報「鉄道データ」2025年度版](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html)を加工しました。データ基準日は2025年12月31日です。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) に基づき、東京地下鉄および東京都の地下鉄線を抽出し、線分を接続、駅中心を投影して `rail.json` にしました。都営線の駅順と英語名には[東京都交通局・公共交通オープンデータ協議会の路線系統情報](https://ckan.odpt.org/dataset/r_route-toei)も使っています。
-- 駅同士の営業キロは路線別の公開資料を照合しました。[東京メトロの営業状況](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/transportation/lines/index.html)、[旅客営業規程の営業キロ程表](https://www.tokyometro.jp/ticket/terms/pdf/ryokyaku_eigyo_260614.pdf#page=43)、[都営地下鉄の概要](https://www.kotsu.metro.tokyo.jp/about/service/subway.html)、[東京都交通局の統計資料](https://www.kotsu.metro.tokyo.jp/about/information/statistics/pdf/statistics_2024_08.pdf#page=11)を参照しています。
-- 走行軌道は [OpenStreetMap](https://www.openstreetmap.org/copyright) の旅客列車の経路を方向ごとにつないだものです。使用した関東データは [Geofabrik](https://download.geofabrik.de/asia/japan/kanto.html) の2026年12月10日版、MD5 `c04106acbe9bfc9d28d867fc14fb3390`。方向別の28本の経路を作り、停車点・地上地下・タグがある区間の速度を対応づけました。詳細な座標がない渡り線や隣接軌道は簡略化しています。自列車が走る軌道は選択方向の形状を使い、対向列車が見える区間の隣接軌道はホーム幅を考慮して横に移した形状です。
-- 東京中心部の東経139.75度、北緯35.68度を原点に、基準緯度の縮尺を補正した局所メルカトル座標を使っています。東が +X、北が −Z、上が +Y です。3D空間の1単位を1 m、通常再生の1秒をシミュレーションの1秒とし、走行距離を縮めていません。水平経路を2 mごとに補間し、地図の折れ点に伴う急旋回を緩和します。実際の測量図との一致を保証する精度ではありません。
-- 地図の駅と走行位置は駅間ごとの進行率で対応付けます。運賃計算等に用いる営業キロ、国土数値情報の駅中心、OSMの停車位置に由来する距離はそれぞれ異なります。たとえば銀座～京橋の順方向は営業キロ0.7 km、3Dで約733 mです。
+- Lines, stops and stop order come from the public static subway GTFS feed (`rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip`). The busiest weekday pattern of each route is kept, with branches that reach other terminals, plus patterns needed so every one of the 496 stations can be boarded. Station complexes come from GTFS transfers. See `scripts/nyc/build_network.py`.
+- The 3D track of each direction is the GTFS shape, clipped to the first and last stop, resampled and offset 1.93 m to the right of travel (3.86 m between track centres).
+- Coordinates are a local Mercator projection around lon -73.94, lat 40.72, scaled for that latitude. East is +X, north is −Z, up is +Y. One unit is one metre and one second of normal playback is one simulated second. Distances are not shortened.
 
-## 高さ・駅・トンネル
+## Heights, stations and tunnels
 
-- 地表は[国土地理院ウェブサイトの標高タイル（DEM10B）](https://maps.gsi.go.jp/development/demtile.html)から駅付近・トンネル出入口の値を抽出し、近傍中央値を取って加工しました。利用条件は[国土地理院コンテンツ利用規約](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)を参照してください。ゲーム内の推定レール高さ・勾配は制作者による計算です。
-- 都営106駅は[東京都交通局『都営交通のあらまし2025』12–13頁](https://www.kotsu.metro.tokyo.jp/about/service/aramashi2025/?pNo=14)のホーム形式と深さを参照しました。[東京都オープンデータ「都営地下鉄駅基本情報」](https://spec.api.metro.tokyo.lg.jp/spec/t000018d0000000053-d333e2c6d937e9d00e5020df88165d56-0)（CC BY 4.0）も方向別の照合に使いました。白金台・白金高輪・東中野で旧CSVと冊子の数値に差があり、新しい冊子を採用しました。三田駅は西高島平方面23.8 m、目黒方面17.6 m、六本木駅は外回り32.8 m、内回り42.3 mです。
-- 東京メトロは共用区間や一部の[公表深度](https://tokyo-trip.org/spot/visiting/tk1623/)を使い、その他は[小川ほかの資料・表4](https://www.jstage.jst.go.jp/article/radioisotopes/57/5/57_5_313/_pdf#page=6)にある路線別平均深さとOSMの階層を基に推定しました。資料の対象外の副都心線と地上・高架区間には独自の推定値を使いました。
-- 駅間の勾配はホーム上をおおむね水平とし、ポータルや橋の高さを加味しながら最大約34‰に収めるモデルです。隣接条件によって高さを調整した場所もあります。ゲームの停車駅一覧に表示する都営の深さは資料の値で、縦断図は高低差を強調した推定値です。
-- 扉の開く側はOSMのホームと軌道の相対位置、都営のホーム形式、[らくらくおでかけネット](https://www.ecomo-rakuraku.jp/ja/)のホーム形状、[降り口ナビ](https://origuchi.webtool-japan.com/stations/)の資料を照合しました。列車によって使用番線が変わる駅は代表的な側を設定しています。ホーム幅・長さは記録を参考に車両と干渉しないように加工しました。番線の多い駅は選択した列車が使う部分を主に描画します。
-- ホームの柱、内装、広告、改札への階段、ホームドア、信号機、トンネルの断面は独自の3D再構成です。実駅ごとの完全な建築模型ではありません。[銀座線の改装](https://www.tokyometro.jp/news/images_h/metroNews201016_72.pdf)、[荒川中川橋梁の構造](https://www.rail-travel.net/archives/1677)、[同橋の長さ](https://tokyo-trip.org/newstopics/arakawanakagawa-bridge/)などを参考にしました。橋の細部・橋脚・対岸の表現は簡略化しています。
-- 地上ではOSMの建物外形を矩形に近似し、周辺と遠景で描画範囲を変えています。建物の高さが不明な場合には面積などから推定します。実在する各棟の外装を撮影して貼り付けたものではありません。
+- Ground heights come from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (Terrarium encoding, zoom 12), which combine USGS 3DEP, SRTM and other public sources. Water reads as sea level.
+- Tunnel, bridge and open sections come from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) `railway=subway` centrelines (`railway=rail` for the Staten Island Railway) in [OpenFreeMap](https://openfreemap.org/) tiles. Every 10 m of track is matched to the nearest parallel centreline. The tiles keep `tunnel`, `bridge` and `layer`, but not `embankment` or `cutting`. See `scripts/nyc/structures.py`.
+- Rail heights are a model, not surveyed values: 9 m below ground in tunnels, about 20 m below sea level under rivers, 9 m or more above ground on viaducts, at ground level on open track, and rising towards mid-river on bridges. Platforms are level and grades are limited to 3 %.
+- Door sides come from the OSM platform beside the track. Underground platforms are mostly missing from the tiles, so stations where express and local services both stop get island platforms (locals open on the left, expresses on the right) and other stations side platforms. Platforms with more tracks are simplified to the two tracks of the chosen service.
+- Platforms, columns, stairs, signals and tunnel sections are generic 3D reconstructions, not architectural models of each station.
+- Near open track, OSM building footprints are approximated by rectangles, with heights from OSM `height` or `building:levels`. Tall buildings further away form the skyline. Facades are generic, not photographs of each building.
 
-## 写真・走行映像と照合した箇所
+## Map and data terms
 
-- 銀座の黒い軌道壁と白黒の街並み、天井端の照明と着色ガラスは[銀座線ホームの写真](https://home.ginza.kokosil.net/en/archives/78670)と[照明学会の銀座駅事例](https://www.ieij.or.jp/atarashii-shomei/2020/pg_19.html)を参照しました。街並みは本作用の架空の版画です。京橋の採光と柱は[改装後の京橋駅](https://s.response.jp/article/img/2020/10/17/339451/1570471.html)、都庁前の円柱とホーム端の照明は[駅の訪問写真](https://ameblo.jp/s-limited-express/entry-12602522407.html)と[東京都交通局の構内図](https://www.kotsu.metro.tokyo.jp/subway/stations/tochomae.html)を参考に再構成しました。
-- 銀座線の屋根や塗装、前面ガラスは[Nesnad 氏による走行映像](https://commons.wikimedia.org/wiki/File:Tokyo_Metro_Ginza_Line_Trains-2017-05-13.webm)と実車写真を見比べました。現在の駅施設を再現するための資料には当時の動画を使っていません。
-- 荒川・中川周辺には、地図から抽出した水際と道路線形、既存の近景・遠景に含まれない建物1,688件を追加しました。382件に高さ・階数のタグがあり、残る1,306件は建物の面積から高さを近似しています。清砂大橋と首都高速の相対位置、鉄道橋の明色のトラス、鋼製の横桁、架線と川面の見え方は[鉄道プレスネットの現地取材](https://news.railway-pressnet.com/archives/64033)と[清砂大橋の構成資料](https://www.douroweb.jp/region13025/c136d_development.html)で照合しました。各主塔の位置、道路の高さ、樹木、護岸の細部は景観用の近似で、走行計算の入力には使いません。
-- 参考写真・映像は観察用です。ゲーム素材や配布ファイルには収録していません。
+The map uses [OpenFreeMap](https://openfreemap.org/) vector tiles in the [OpenMapTiles](https://openmaptiles.org/) schema: streets, parks, water and building outlines, converted for the game's own drawing. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The OSM-derived databases `city11.bin`, `city13.bin`, `courses.json`, `buildings.bin`, `sky.bin` and `riverside.bin` are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). They are included in machine-readable form in `public/data` and in `dist/client/data` of a build. Each .bin is gzipped: buildings are JSON and map tiles are the little-endian 16-bit stream described in [the data format notes](../data/README.md).
 
-## 地図とデータの利用条件
+## Graphics and sound
 
-地図は [OpenFreeMap](https://openfreemap.org/) のベクトルタイル、[OpenMapTiles](https://openmaptiles.org/) の地物区分を利用。街路・公園・水域を抽出し、独自の表示用に変換しました。© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。OSMに由来する加工データベース `city11.bin`、`city13.bin`、`courses.json`、`buildings.bin`、`sky.bin`、`riverside.bin` は [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) で提供します。追加資料由来の値の出典・加工方法は上記に記載しています。配布用の `dist/client/data` とソース版の `public/data` に機械可読な形で収録しています。各 .bin はgzip圧縮です。建物・河畔データはJSON、地図タイルは `scripts/basemap.py` に記したリトルエンディアンの16ビット列です。変換手順については [地図のデータ形式](../data/README.md) を参照してください。
+Textures use [Poly Haven CC0 materials](https://polyhaven.com/license).
 
-## グラフィックと音
-
-質感には [Poly Haven の CC0 素材](https://polyhaven.com/license) を使用しました。
-
-| 素材 | 制作者 |
+| Material | Authors |
 | --- | --- |
 | [concrete_floor_03](https://polyhaven.com/a/concrete_floor_03) | Rob Tuytel, Matterfield |
 | [concrete_slab_wall_02](https://polyhaven.com/a/concrete_slab_wall_02) | Amal Kumar |
@@ -72,4 +79,4 @@
 | [metal_plate_02](https://polyhaven.com/a/metal_plate_02) | Rob Tuytel |
 | [qwantani_dusk_1_puresky](https://polyhaven.com/a/qwantani_dusk_1_puresky) | Greg Zaal, Jarod Guest |
 
-車両の立体形状・表示は独自制作です。[車両のデータと出典](trains.md)、[音響・録音クレジット](audio.md)、[運行データ](live.md)、[画像制作記録](art.md)に詳細があります。使用ライブラリとフォントのライセンスは [このフォルダ](./) に同梱しています。
+Train shapes and displays are original work. See [train data and sources](trains.md), [audio credits](audio.md), [service data](live.md) and [art notes](art.md). Library and font licences are included in [this folder](./).

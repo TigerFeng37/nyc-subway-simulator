@@ -1,19 +1,36 @@
 """Build the offline looking-glass map. OSM data under ODbL, OpenMapTiles schema."""
 from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
-import os, sys, struct, time, gzip, requests
+import os, sys, struct, time, gzip, json, math, requests
 from pathlib import Path
 import mapbox_vector_tile
 
-cache = Path(os.getenv('RAIL_CACHE', str(Path(__file__).resolve().parents[1]/'.cache'/'rail'))) / 'ofm'
+cache = Path(os.getenv('RAIL_CACHE', str(Path(__file__).resolve().parents[1]/'.cache'/'nyc'))) / 'ofm'
 cache.mkdir(parents=True, exist_ok=True)
 template = os.getenv('OFM_TILES') or requests.get('https://tiles.openfreemap.org/planet', timeout=30).json()['tiles'][0]
 root = Path(__file__).resolve().parents[1] / 'public' / 'data'
 root.mkdir(parents=True, exist_ok=True)
 
-# 4096 units per tile. The higher resolution tiles only cover greater Tokyo.
-tiles = [(13,x,y) for x in range(7272,7282) for y in range(3222,3230)]
-tiles += [(11,x,y) for x in range(1815,1824) for y in range(804,809)]
+# 4096 units per tile. Zoom 11 covers the region around the five boroughs and
+# zoom 13 the boroughs themselves, skipping open-water tiles far from any line.
+def tile_range(z, west, south, east, north):
+    n = 2 ** z
+    tx = lambda lon: int((lon + 180) / 360 * n)
+    ty = lambda lat: int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
+    return [(z, x, y) for x in range(tx(west), tx(east) + 1) for y in range(ty(north), ty(south) + 1)]
+def near_rail(t, rail_xy, margin=2500):
+    z, x, y = t
+    size = 2 * math.pi * SCALE / (1 << z)
+    x0, y0 = x * size - OX, y * size - OY
+    return any(x0 - margin < px < x0 + size + margin and y0 - margin < py < y0 + size + margin for px, py in rail_xy)
+# Keep the origin in sync with src/city.ts and scripts/nyc/osm.py.
+LON0, LAT0 = -73.94, 40.72
+SCALE = 6378137 * math.cos(math.radians(LAT0))
+OX = SCALE * (math.pi + math.radians(LON0))
+OY = SCALE * (math.pi - math.asinh(math.tan(math.radians(LAT0))))
+rail_xy = [tuple(p[:2]) for line in json.loads((root / 'rail.json').read_text())['lines'].values() for p in line['path'][::25]]
+tiles = [t for t in tile_range(13, -74.27, 40.48, -73.69, 40.93) if near_rail(t, rail_xy)]
+tiles += tile_range(11, -74.45, 40.38, -73.50, 41.05)
 def download(t):
     z,x,y = t
     name = cache / f'{z}_{x}_{y}.pbf'
