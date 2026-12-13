@@ -159,7 +159,7 @@ export function driverCab(m:CoachMesh,f:TrainSpec,g:CarSpace,unoccupied=false){
   m.sticker(board,placard.driver,sideAt(left+d*.029),intercomZ-.009,b+1.329,-d*.211,.086)
   m.ring(trim,0x5d5f5c,sideAt(left+d*.029),intercomZ-.009,b+1.329,.218,.092,.002,.002)
   // Breaker panel mounted above the handset. Each legend belongs to the
-  // physical toggle directly above it, with the bank mirrored in the Oedo cab.
+  // physical toggle directly above it, with the bank mirrored for a left-hand cab.
   m.housing(desk,0xb3af9c,[left,b+1.596,intercomZ],[.051,.257,.37],.014,'x')
   m.housing(trim,0x757671,[left+d*.025,b+1.596,intercomZ],[.012,.216,.309],.009,'x')
   m.sticker(board,placard.breakers,sideAt(left+d*.032),intercomZ,b+1.596,-d*.286,.194)

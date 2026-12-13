@@ -93,7 +93,7 @@ function bogie(m:CoachMesh,f:TrainSpec,z:number){
     }
   }
 }
-/** Low-floor 12-600: two independent cheek mouldings and an exposed,
+/** Low-floor cars: two independent cheek mouldings and an exposed,
  * unpainted drawhead. The nose tip and rail clearances retain their envelope. */
 function oedoGear(m:CoachMesh,f:TrainSpec,g:CarSpace){
   const z=-f.length/2,base=f.floor-.225,y=base-.066

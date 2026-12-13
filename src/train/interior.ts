@@ -66,7 +66,7 @@ function divider(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,z:number) {
     for(const k of sides)m.tube(rail,inox,lip.map(([x,y,z])=>[x,y,z+k*.009]),.0038,4,true)
   }
 }
-/** Individual contoured seats with a recessed seam between cushions. */
+/** Moulded bucket benches between two seat-end screens. */
 function bench(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,a:number,b:number) {
   const count=Math.max(1,Math.round((b-a)/.457)),step=(b-a)/count
   const x=(d:number)=>s*(g.half-d)
