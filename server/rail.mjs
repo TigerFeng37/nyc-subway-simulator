@@ -1,131 +1,64 @@
-// Generated from public/data/rail.json by scripts/prepare-feed.mjs.
-import stops from './data/stops.json' with { type: 'json' }
-export { stops }
-export const toei = { A: 'Asakusa', I: 'Mita', S: 'Shinjuku', E: 'Oedo' }
-export const metro = {
-  G: 'Ginza', M: 'Marunouchi', H: 'Hibiya', T: 'Tozai', C: 'Chiyoda',
-  Y: 'Yurakucho', Z: 'Hanzomon', N: 'Namboku', F: 'Fukutoshin',
-}
-export const toeiLine = new Map(Object.entries(toei).map(([line, name]) => ['odpt.Railway:Toei.' + name, line]))
-export const directions = new Map([
-  ['Northbound', 1], ['Southbound', -1], ['Eastbound', 1], ['Westbound', -1],
-  ['OuterLoop', 1], ['InnerLoop', -1],
-])
-export const tail = id => typeof id === 'string' ? id.split(/[:.]/).at(-1) : ''
-const key = text => tail(text).toLowerCase().replace(/[^a-z0-9]/g, '')
-const aliases = {
-  meijijingumaeharajuku: 'meijijingumae', nijubashimaemarunouchi: 'nijubashimae',
-  oshiageskytree: 'oshiage',
-}
-const ids = Object.fromEntries(Object.entries(stops).map(([line, list]) =>
-  [line, list.map(s => key(s.id || s.en))]))
+// Generated from public/data/rail.json and the static GTFS by scripts/prepare-feed.mjs.
+import data from './data/stops.json' with { type: 'json' }
 
-export function stationIndex(line, id) {
-  const slug = key(id)
-  return ids[line].indexOf(aliases[slug] || slug)
-}
+// KEY -> [{name, code, id, d}] in game order (GTFS direction 0, dir +1).
+export const stops = Object.fromEntries(Object.entries(data.stops).map(([key, line]) => [key, line.stops]))
+export const lineInfo = data.stops
+// Typical seconds between adjacent stations: travel[KEY][i] runs from i to i + 1.
+export const travel = data.travel
+// Parent stop id -> station name, for terminals that are not on a pattern.
+export const stationNames = data.names
 
-const typeNames = {
-  Local: '各駅停車', Express: '急行', LimitedExpress: '特急', Rapid: '快速',
-  AccessExpress: 'アクセス特急', RapidLimitedExpress: '快特',
-  AirportRapidLimitedExpress: 'エアポート快特', CommuterLimitedExpress: '通勤特急',
-  CommuterExpress: '通勤急行', CommuterRapid: '通勤快速', SemiExpress: '準急',
-  FLiner: 'Fライナー', THLiner: 'THライナー', STrain: 'S-TRAIN',
-}
-export function typeName(id) {
-  return Object.hasOwn(typeNames, tail(id)) ? typeNames[tail(id)] : '種別不明'
-}
+const codeIndex = Object.fromEntries(Object.entries(stops).map(([key, list]) =>
+  [key, new Map(list.map((s, i) => [s.code, i]))]))
+export const keysByRoute = {}
+for (const [key, line] of Object.entries(lineInfo)) (keysByRoute[line.route] ??= []).push(key)
 
-const offNetwork = {
-  Aoto: '青砥', KeiseiTakasago: '京成高砂', KeiseiSakura: '京成佐倉', KeiseiNarita: '京成成田',
-  NaritaAirportTerminal1: '成田空港', HanedaAirportTerminal1and2: '羽田空港第1・第2ターミナル',
-  InzaiMakinohara: '印西牧の原', ImbaNihonIdai: '印旛日本医大', ShibayamaChiyoda: '芝山千代田',
-  Sogosando: '宗吾参道', Shinagawa: '品川', KanagawaShimmachi: '神奈川新町',
-  KanazawaBunko: '金沢文庫', ZushiHayama: '逗子・葉山', Misakiguchi: '三崎口',
-  KeikyuKurihama: '京急久里浜', Miurakaigan: '三浦海岸', Sasazuka: '笹塚',
-  Hashimoto: '橋本', KeioTamaCenter: '京王多摩センター', Wakabadai: '若葉台',
-  Nishiya: '西谷', Ebina: '海老名', Hiyoshi: '日吉', ShinYokohama: '新横浜',
-  Shonandai: '湘南台', MusashiKosugi: '武蔵小杉', Yamato: '大和',
+// Realtime groups and the routes each one carries.
+export const groups = {
+  '1234567S': { path: 'nyct%2Fgtfs', routes: ['1', '2', '3', '4', '5', '5X', '6', '6X', '7', '7X', 'GS'] },
+  ACE: { path: 'nyct%2Fgtfs-ace', routes: ['A', 'C', 'E', 'H', 'FS'] },
+  BDFM: { path: 'nyct%2Fgtfs-bdfm', routes: ['B', 'D', 'F', 'FX', 'M', 'FS'] },
+  G: { path: 'nyct%2Fgtfs-g', routes: ['G'] },
+  JZ: { path: 'nyct%2Fgtfs-jz', routes: ['J', 'Z'] },
+  NQRW: { path: 'nyct%2Fgtfs-nqrw', routes: ['N', 'Q', 'R', 'W'] },
+  L: { path: 'nyct%2Fgtfs-l', routes: ['L'] },
+  SIR: { path: 'nyct%2Fgtfs-si', routes: ['SI', 'SS'] },
+}
+// Feed route ids that differ from the static GTFS route of a pattern.
+const routeAliases = { '5X': '5', SS: 'SI', S: 'GS' }
+
+export const parentCode = stopId => typeof stopId === 'string' ? stopId.replace(/[NS]$/, '') : ''
+export const stopDir = stopId => /N$/.test(stopId) ? 1 : /S$/.test(stopId) ? -1 : 0
+
+export function stationIndex(key, code) {
+  return codeIndex[key]?.get(code) ?? -1
 }
 
-export function destinationName(line, id, end) {
-  const name = tail(id)
-  if (Object.hasOwn(offNetwork, name)) return offNetwork[name]
-  const index = stationIndex(line, id)
-  return stops[line][index < 0 ? end : index].name
-}
-
-// The Asakusa line branches into Keikyu at Sengakuji, not Nishi-magome.
-export function lineExit(line, dir, id) {
-  const index = stationIndex(line, id)
-  if (index >= 0) return index
-  if (line === 'A' && dir < 0 && typeof id === 'string' && id.startsWith('odpt.Station:Keikyu.')) return 6
-  return dir > 0 ? stops[line].length - 1 : 0
-}
-
-export function serviceTime(text) {
-  const parts = typeof text === 'string' && /^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/.exec(text)
-  if (!parts || +parts[1] > 26) return null
-  const hour = +parts[1]
-  return (hour < 3 ? hour + 24 : hour) * 3600 + +parts[2] * 60 + +(parts[3] || 0)
-}
-
-// Project minute-resolution timetable events onto increasing times with a
-// minimum stop and running time. Equal arrival/departure minutes are common.
-export function fitTimes(line, calls) {
-  const elapsed = []
-  const groups = []
-  let minimum = 0
-  function event(time, gap) {
-    minimum += gap
-    const start = elapsed.length
-    elapsed.push(minimum)
-    const g = { start, sum: time - minimum, n: 1 }
-    while (groups.length && groups.at(-1).sum / groups.at(-1).n > g.sum / g.n) {
-      const prev = groups.pop()
-      g.sum += prev.sum
-      g.n += prev.n
-      g.start = prev.start
-    }
-    groups.push(g)
+// Pick the pattern of a route that serves the most of these stations.
+// Prefer the previous choice for the same trip on a tie, then the shorter
+// pattern so that a short-turn train does not claim a longer branch.
+export function matchLine(route, codes, previous) {
+  const keys = keysByRoute[route] ?? keysByRoute[routeAliases[route]] ?? []
+  let best = null
+  for (const key of keys) {
+    const index = codeIndex[key]
+    let hits = 0
+    for (const c of codes) if (index.has(c)) hits++
+    const score = hits * 1000 - stops[key].length + (key === previous ? 500 : 0)
+    if (hits && (!best || score > best.score)) best = { key, score }
   }
-  calls.forEach(({ index, a, d }, i) => {
-    const distance = i ? Math.abs(stops[line][index].d - stops[line][calls[i - 1].index].d) : 0
-    const travel = i ? Math.ceil(distance / 24 + 12) : 0
-    event(a == null ? d - 12 : a + (a === d ? 16 : 40), travel)
-    event(d == null ? a + 65 : d + (a === d ? 39 : 12), 18)
-  })
-  for (const g of groups) {
-    for (let i = g.start; i < g.start + g.n; i++) elapsed[i] += Math.round(g.sum / g.n)
-  }
-  return elapsed
+  return best?.key ?? null
 }
 
-export function odptTrip(line, row) {
-  if (!Array.isArray(row?.['odpt:trainTimetableObject'])) return null
-  const calls = []
-  for (const call of row['odpt:trainTimetableObject']) {
-    const index = stationIndex(line, call?.['odpt:departureStation'] || call?.['odpt:arrivalStation'])
-    if (index < 0) continue
-    const a = serviceTime(call['odpt:arrivalTime'])
-    const d = serviceTime(call['odpt:departureTime'])
-    if (a != null || d != null) calls.push({ index, a, d })
-  }
-  if (calls.length < 2) return null
-  if (line === 'E') {
-    calls.forEach((call, i) => {
-      if (call.index === 0 && (calls[i - 1] || calls[i + 1]).index > 1) call.index = 28
-    })
-  }
-  const indices = calls.map(c => c.index)
-  const end = indices.at(-1)
-  const dir = Math.sign(end - indices[0])
-  if (!dir || indices.some((n, i) => i && (n - indices[i - 1]) * dir <= 0)) return null
-  const number = row['odpt:trainNumber']
-  if (typeof number !== 'string' || !/^[a-z0-9_-]{1,24}$/i.test(number)) return null
-  return {
-    number, indices, times: fitTimes(line, calls),
-    type: typeName(row['odpt:trainType']),
-    destination: destinationName(line, row['odpt:destinationStation']?.[0], end),
-  }
+// Seconds between two stations of one pattern, summing the adjacent runs.
+export function runSeconds(key, from, to) {
+  const lo = Math.min(from, to), hi = Math.max(from, to)
+  let total = 0
+  for (let i = lo; i < hi; i++) total += travel[key][i] ?? 90
+  return total
+}
+
+export function stationName(code) {
+  return Object.hasOwn(stationNames, code) ? stationNames[code] : ''
 }
