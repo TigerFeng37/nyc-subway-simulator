@@ -22,4 +22,4 @@ createServer(async (req,res)=>{
     if(reply.body&&req.method!=='HEAD')Readable.fromWeb(reply.body).pipe(res)
     else res.end()
   }catch{res.writeHead(500);res.end()}
-}).listen(port,'127.0.0.1',()=>console.log('Tokyo Subway Simulator http://127.0.0.1:'+port+'/'))
+}).listen(port,'127.0.0.1',()=>console.log('NYC Subway Simulator http://127.0.0.1:'+port+'/'))

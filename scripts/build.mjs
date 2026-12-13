@@ -19,6 +19,10 @@ await build({...common,publicDir:false,plugins:[{
 const code=await readFile('dist/server/index.js','utf8')
 if(code.includes('node:fs')||code.includes('node:zlib')||code.includes('process.env.')||code.includes('__vite-browser-external'))
   throw Error('Server build contains local-only runtime dependencies')
-await writeFile('dist/server/wrangler.json',JSON.stringify({name:'tokyo-railways',main:'index.js',
- compatibility_date:'2026-05-01',assets:{directory:'../client',binding:'ASSETS',run_worker_first:['/','/index.html']}}))
+// Wrangler config for `wrangler deploy --config dist/server/wrangler.json`.
+// WORKER_NAME renames the Worker. CUSTOM_DOMAIN (comma separated) attaches hostnames in a Cloudflare zone you own.
+const domains=(process.env.CUSTOM_DOMAIN||'').split(',').map(d=>d.trim()).filter(Boolean)
+await writeFile('dist/server/wrangler.json',JSON.stringify({name:process.env.WORKER_NAME||'nyc-subway-simulator',main:'index.js',
+ compatibility_date:'2026-05-01',workers_dev:true,...(domains.length?{routes:domains.map(pattern=>({pattern,custom_domain:true}))}:{}),
+ assets:{directory:'../client',binding:'ASSETS',run_worker_first:['/','/index.html']}},null,1))
 console.log('Client and Worker ready. Worker bytes',Buffer.byteLength(code))
