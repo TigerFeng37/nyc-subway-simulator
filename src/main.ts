@@ -60,7 +60,7 @@ async function init(){
     const online=$('#online')
     const freshData=!!feed&&Date.now()-feed.now<90000
     const connected=freshData&&Object.values(feed!.feeds).some(x=>x.state==='ok')
-    const hasPositions=feed?.feeds.toeiTrains?.state==='ok'
+    const hasPositions=feed?.feeds.trains?.state==='ok'
     online.className=connected?'live':''
     $('span',online).textContent=connected?hasPositions?'LIVE':tr('運行情報','Status'):tr('オフライン','Offline')
     online.setAttribute('aria-label',tr('運行状況','Service status')+' · '+$('span',online).textContent)

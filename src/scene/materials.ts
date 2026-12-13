@@ -16,12 +16,15 @@ export function canvasMap(w:number,h:number,draw:(ctx:CanvasRenderingContext2D,w
 const names={cement:'concrete_wall_009',liner:'concrete_slab_wall_02',bed:'concrete_floor_03',stone:'gravel_floor',granite:'granite_tile_03',tile:'long_white_tiles',porcelain:'interior_tiles',grime:'metal_plate_02'}
 const dim={cement:1.82,liner:2.1,bed:2.5,stone:1.7,granite:1.8,tile:1.27,porcelain:1.9,grime:2}
 export type LightMode='day'|'dusk'|'night'
+const nyParts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',month:'numeric',hour:'numeric',minute:'numeric'})
 export function lightingMode(choice:Preferences['light']):LightMode{
   if(choice!=='real')return choice
-  const date=new Date(Date.now()+32400000)
-  const hour=date.getUTCHours()+date.getUTCMinutes()/60
-  const k=Math.cos((date.getUTCMonth()-.12)*Math.PI/6)
-  const dawn=5.4+1.15*k,dusk=17.6-1.11*k
+  // New York wall clock, including daylight saving time. Sunrise is about
+  // 7:20 in January and 5:25 in June; sunset about 16:40 and 20:30.
+  const parts=Object.fromEntries(nyParts.formatToParts(Date.now()).map(p=>[p.type,p.value]))
+  const hour=Number(parts.hour)%24+Number(parts.minute)/60
+  const k=Math.cos((Number(parts.month)-1.12)*Math.PI/6)
+  const dawn=6.35+.85*k,dusk=18.55-1.95*k
   return hour<dawn-.55||hour>dusk+.58?'night':hour<dawn+.52||hour>dusk-.64?'dusk':'day'
 }
 type Mat=T.MeshStandardMaterial|T.MeshBasicMaterial

@@ -1,7 +1,7 @@
 /** Local, prefiltered OpenFreeMap vector tiles. See public/data/README.md for licences. */
 export async function unzip(file:string){
   const res=await fetch(file)
-  if(!res.ok||!res.body)throw new Error('地図を読み込めませんでした')
+  if(!res.ok||!res.body)throw new Error('Could not load the map')
   return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 type Tile={x:number;y:number;size:number;paths:Map<number,Path2D>}

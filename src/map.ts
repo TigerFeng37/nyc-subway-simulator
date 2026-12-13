@@ -359,7 +359,7 @@ export class RailMap {
         const bx:Box=[x-width/2,y-7,width,14]
         if(z<.063||this.texts.some(o=>collision(o,bx,4))||dotBoxes.some(o=>collision(o,bx,3)))continue
         c.textAlign='center';c.textBaseline='middle'
-        c.fillStyle=name.includes('湾')||name.includes('川')?'#6484a5':'#5f887f';c.fillText(caption,x,y)
+        c.fillStyle=/Bay|River|Creek|Harbor|Kill|Channel|Inlet|Sound|湾|川/.test(name)?'#6484a5':'#5f887f';c.fillText(caption,x,y)
         this.texts.push(bx)
       }
     }

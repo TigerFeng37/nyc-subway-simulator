@@ -32,6 +32,9 @@ const landmarks:Record<string,number[]>={
   T09:[0xcdd7d9,0x1f94c1,0x475667,0x848890],
   A18:[0xe8d6c8,0xa73b36,0x46201b,0x785c51]
 }
+// The Tokyo landmark stations (Ginza, Kyobashi, Tochomae, ...) are switched off:
+// New York stop ids such as G09 or E23 name unrelated stations.
+const tokyoCode=(_st:Platform)=>''
 export class Station {
   batch:Batch
   slideA:Batch
@@ -66,11 +69,11 @@ export class Station {
     this.a=st.d-st.half;this.z=st.d+st.half
     this.side=st.side
     this.seed=st.i*23+c.line.style.charCodeAt(0)*31
-    this.palette=landmarks[st.stop.code]??themes[c.line.style]
+    this.palette=landmarks[tokyoCode(st)]??themes[c.line.style]
     this.stacked=st.layout==='stacked'
     this.luxury=['銀座','表参道','日本橋','三越前','六本木','日比谷','大手町','新宿三丁目','東京'].includes(st.stop.name)
     this.historic=['浅草','田原町','稲荷町','上野','門前仲町','浅草橋'].includes(st.stop.name)
-    this.shibuya=st.stop.code==='G01'
+    this.shibuya=tokyoCode(st)==='G01'
     this.elevated=st.outside
     this.metal=['H','M','Z','E','N','I'].includes(c.line.style)
     this.gap=gapAt(c,st.d)
@@ -91,7 +94,7 @@ export class Station {
         for(const source of [finish.map,finish.normalMap,finish.roughnessMap])
           if(source)this.jobs.push(()=>renderer.initTexture(source))
       }
-      const decorative=st.stop.code==='G09'?['street-print','jade-post']:st.stop.code==='G10'?['ochre-post']:[]
+      const decorative=tokyoCode(st)==='G09'?['street-print','jade-post']:tokyoCode(st)==='G10'?['ochre-post']:[]
       for(const key of decorative)this.jobs.push(()=>renderer.initTexture(kit.material(key).map!))
     }
     const sheets:(()=>string)[]=[]
@@ -126,7 +129,7 @@ export class Station {
     const luminous=(d:number)=>{
       const pool=Math.cos((d-st.d)*Math.PI/5.8)**2
       const sideLight=.35+.5*pool
-      return (.91+sideLight*.39)*(['G09','G10','E28'].includes(st.stop.code)?1.25:1)
+      return (.91+sideLight*.39)*(['G09','G10','E28'].includes(tokyoCode(st))?1.25:1)
     }
     const apron=(left:number,right:number)=>{
       b.sweep('cement',a,z,[[left,-.39,.17],[left,.37,.38],[left+.135,f-.15,.54],[right-.135,f-.15,.54],[right,.37,.38],[right,-.39,.17]],0xa4a39d,2)
@@ -157,11 +160,11 @@ export class Station {
     if(side>0)apron(e,gap-e)
     else {apron(wall,-e);if(!this.stacked)apron(gap+e,farWall)}
     b.sweep('bed',a,z,[[wall,-.41],[farWall,-.41]],0x4f4e4c,2.8)
-    const ginza=st.stop.code==='G09',kyobashi=st.stop.code==='G10'
+    const ginza=tokyoCode(st)==='G09',kyobashi=tokyoCode(st)==='G10'
     const wallMat=this.wallFinish()
     for(const [x,sign] of [[wall,1],[farWall,-1]]){
       const high=this.elevated?(this.shibuya?1.68:f+1.63):y
-      const finish=landmarks[st.stop.code]?tiles:this.luxury?0xb8c1ce:tiles
+      const finish=landmarks[tokyoCode(st)]?tiles:this.luxury?0xb8c1ce:tiles
       b.sweep(wallMat,a,z,[[x,-.36,.19],[x,.86,.52],[x,1.36,.83],[x,2.7,1.19],[x,high,.53]],finish,b.kit.tile[wallMat],1.6,undefined,luminous)
       const bands=ginza?[[.89,.2,dark],[3.91,.255,trim],[3.73,.052,0x908a7c]]:
         kyobashi?[[f+.11,.22,dark],[3.53,.17,0x795d41],[3.76,.27,0xb6a28a]]:[[f+.11,.22,dark],[f+.48,.056,trim],[3.34,.11,trim],[3.5,.03,dark]]
@@ -308,7 +311,7 @@ export class Station {
     const center=s>0?gap/2:(this.wall-e)/2
     const column=s>0?e+2.5:-(e+2.35)
     const theme=(this.seed%5+5)%5
-    const ginza=st.stop.code==='G09',kyobashi=st.stop.code==='G10',tochomae=st.stop.code==='E28'
+    const ginza=tokyoCode(st)==='G09',kyobashi=tokyoCode(st)==='G10',tochomae=tokyoCode(st)==='E28'
     const round=!ginza&&!kyobashi&&(this.luxury||this.c.line.style==='E'||theme===1)
     const height=y-f
     const start=st.d-count*6.2
@@ -321,7 +324,7 @@ export class Station {
         if(s>0&&Math.abs(x-column)<1&&x!==column)continue
         if(s>0&&nearStair&&Math.abs(x-center)<1.25)continue
         const radius=tochomae?.39:.274+(theme===3?.07:0)
-        const paint=st.stop.code==='E23'?0x2c2b30:this.luxury?0xc1bab1:this.historic?0x963d2b:tiles
+        const paint=tokyoCode(st)==='E23'?0x2c2b30:this.luxury?0xc1bab1:this.historic?0x963d2b:tiles
         const delta=x===column?-s:s
         const pole=(h:number,thick:number,extra:number,mat:string,color:number)=>{
           if(round)b.pole(mat,d,x,h,radius+extra,thick,color)
@@ -443,7 +446,7 @@ export class Station {
     const ceiling=this.palette[3]
     const widths=farWall-wall
     const open=this.elevated&&!this.shibuya
-    const ginza=st.stop.code==='G09',kyobashi=st.stop.code==='G10',tochomae=st.stop.code==='E28'
+    const ginza=tokyoCode(st)==='G09',kyobashi=tokyoCode(st)==='G10',tochomae=tokyoCode(st)==='E28'
     if(!this.shibuya){
       const roofMin=open?Math.max(wall,-4.6):wall-.24,roofMax=open?Math.min(farWall,gap+4.6):farWall+.24
       b.sweep('cement',a,z,[[roofMin,y+.24,.48],[(roofMin+roofMax)/2,y+.24,1],[roofMax,y+.24,.48]],ceiling,2.3)

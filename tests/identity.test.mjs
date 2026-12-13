@@ -1,76 +1,73 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { branches, home, networkFrom, optionsAt, routeName } from '../src/lines.ts'
-import { displayCode, displayLine, displayText } from '../src/identity.ts'
-import { badge } from '../src/ui.ts'
+import { branches, lines, home, networkFrom, optionsAt, routeName, stationKey } from '../src/lines.ts'
+import { DISCLAIMER, displayCode, displayLine, displayText, isDiamond, serviceKind } from '../src/identity.ts'
+import { badge, identityNotice } from '../src/ui.ts'
 import { lineList, stationRows, trainRows } from '../src/dialogs.ts'
+import { pageMeta } from '../src/page-meta.ts'
 
-const labels = {
-  G:['AY','青山線'], M:['AK','赤坂線'], Mb:['HN','方南町支線'], H:['EB','恵比寿線'],
-  T:['FK','深川線'], C:['YY','代々木線'], Y:['TY','豊洲線'], Z:['ST','水天宮線'],
-  N:['SK','白金線'], F:['MJ','明治通り線'], A:['NH','日本橋線'], I:['HK','白山線'],
-  S:['YS','靖国通り線'], E:['TK','都心環状線'],
-}
-const net = networkFrom(JSON.parse(readFileSync(new URL('../public/data/rail.json',import.meta.url))))
+const data = JSON.parse(readFileSync(new URL('../public/data/rail.json',import.meta.url)))
+const net = networkFrom(data)
 const before = JSON.stringify(net)
+const src = path => readFileSync(new URL('../'+path,import.meta.url),'utf8')
 
-test('the hosted build has no real-name switch or URL override', async () => {
-  const api = await import('../src/identity.ts')
-  assert.equal('setPhotoMode' in api, false)
-  assert.equal('photoMode' in api, false)
-  const source = ['identity.ts','dialogs.ts','main.ts','ui.ts'].map(path => readFileSync(new URL('../src/'+path,import.meta.url),'utf8')).join('\n')
-  assert.doesNotMatch(source, /ts:photo:v1|photo-toggle|normal-toggle|setPhotoMode|data-do="photo"|通常表示|撮影用表示/)
-  assert.equal(displayCode('Mb04'),'HN04')
-  assert.equal(routeName(net.Mb),'方南町支線')
-  assert.equal(net.G.name,'銀座線')
-  assert.equal(net.G.operator,'東京メトロ')
-  assert.equal(net.I.operator,'都営地下鉄')
-})
-
-test('fictional presentation preserves station names, track order and feed keys', () => {
-  assert.equal(new Set(branches.map(displayCode)).size,14)
+test('route bullets use GTFS short names, express variants are diamonds', () => {
   for (const code of branches) {
-    const line = net[code], [symbol, name] = labels[code]
-    assert.equal(displayCode(code), symbol)
-    assert.equal(displayLine(code).name, name)
-    assert.equal(routeName(line), name)
-    assert.equal(displayLine(code).operator, 'AISE'.includes(code) ? '武蔵都市交通' : '都心高速鉄道')
-    assert.equal(home(line).line.code, code)
-    assert.ok(badge(line).includes('>'+symbol+'<'))
-    for (const stop of line.stops) {
-      const key = stop.code.slice(0,-2)
-      assert.equal(displayCode(stop.code), labels[key][0]+stop.code.slice(-2))
-      assert.equal(displayLine(stop.code).name, labels[key][1])
-    }
+    const d = data.lines[code]
+    assert.equal(displayCode(code), d.short)
+    assert.equal(displayLine(code).en, d.name)
+    assert.equal(routeName(net[code]), d.name)
+    assert.equal(serviceKind(code), d.express ? 'Express' : 'Local')
+    assert.equal(home(net[code]).line.code, code)
+    assert.ok(badge(net[code]).includes('>'+d.short+'<'))
   }
-  assert.equal(displayCode(net.Mb.stops.at(-1).code), 'AK06')
-  assert.equal(displayCode('E28'), 'TK28')
-  assert.equal(displayCode('G-09'), 'AY-09')
-  assert.equal(displayCode('AY09'), 'AY09')
-  assert.deepEqual(optionsAt(net,'銀座').map(p => p.line.code),['G','M','H'])
-  assert.equal(optionsAt(net,'都庁前').filter(p => p.line.code==='E').length,2)
-  assert.equal(JSON.stringify(net),before)
+  for (const code of ['6X','7X','FX']) {
+    assert.ok(isDiamond(code), code)
+    assert.match(badge(net[code]), /bullet diamond/)
+  }
+  for (const code of ['6','7','F','A','A_2','GS','SI']) assert.equal(isDiamond(code), false, code)
+  assert.equal(displayCode('GS'), 'S')
+  assert.equal(displayCode('SI'), 'SIR')
+  assert.equal(displayCode('A_2'), 'A')
+  // Station ids are shown as they are, and the station tag is not a bullet.
+  assert.equal(displayCode('G09'), 'G09')
+  assert.match(badge(net.A, 'A65', 'num'), /class="badge stop num"/)
+  assert.equal(displayText('Delays · A C E'), 'Delays · A C E')
+  assert.equal(JSON.stringify(net), before)
 })
 
-test('alerts, transfers and services use aliases, untouched credits stay available', () => {
-  const text = '東京メトロ銀座線 G09 銀座・都営浅草線 A11 東銀座、Ginza Line'
-  assert.equal(displayText(text),'都心高速鉄道青山線 AY09 銀座・武蔵都市交通日本橋線 NH11 東銀座、Aoyama Line')
-  assert.equal(displayText('列車 810T・E123・1000系・10-300形'),'列車 810T・E123・1000系・10-300形')
-  assert.equal(displayText('Fライナー・THライナー・S-TRAIN'),'直通急行・座席指定特急・座席指定急行')
+test('stations shared by several services are matched by complex, not by name', () => {
+  // Several stations are called 86 St; they are different places.
+  const named = Object.values(net).flatMap(l => l.stops).filter(s => s.name === '86 St')
+  assert.ok(new Set(named.map(stationKey)).size > 3)
+  const times = net['1'].stops.find(s => s.name.startsWith('Times Sq'))
+  const here = optionsAt(net, stationKey(times)).map(p => p.line.code)
+  for (const code of ['1','2','3','7','N','Q','R','W','GS']) assert.ok(here.includes(code), code)
+  const rows = stationRows(net,'1',[net['1'].stops.indexOf(times)])
+  assert.ok(rows.includes('>7<') && rows.includes('>Q<'))
+})
+
+test('lists group numbered, lettered and shuttle services and show the disclaimer', () => {
   const all = lineList(net)
-  for (const code of branches) {
-    if (code!=='Mb') assert.ok(!all.includes(net[code].name))
-    assert.ok(all.includes(labels[code][1]))
-    assert.ok(all.includes('data-line="'+code+'"'))
-  }
-  const station = stationRows(net,'G',[8])
-  assert.ok(station.includes('>AK<') && station.includes('>EB<') && station.includes('AY09'))
-  const vehicle = { id:'live-A-810T', line:'A', number:'810T', type:'アクセス特急', basis:'live',
-    destination:'成田空港', from:8,to:9,destinationIndex:19,delay:180 }
+  assert.ok(all.indexOf('Numbered lines') < all.indexOf('Lettered lines'))
+  assert.ok(all.indexOf('Lettered lines') < all.indexOf('Shuttles and Staten Island Railway'))
+  for (const code of branches) assert.ok(all.includes('data-line="'+code+'"'), code)
+  assert.equal(DISCLAIMER, 'Not affiliated with the MTA. Non-commercial.')
+  assert.ok(identityNotice().includes(DISCLAIMER))
+  assert.equal(lines.length, 29)
+  const vehicle = { id:'live-A-1', line:'A', number:'01 0006 242/SFT', type:'Express', basis:'live',
+    destination:'Inwood-207 St', from:8, to:9, destinationIndex:net.A.stops.length-1, delay:null, dir:1 }
   const html = trainRows(net,[vehicle])
-  assert.match(html,/空港特急/)
-  assert.match(html,/data-vehicle="live-A-810T"/)
-  assert.match(html,/成田空港/)
-  assert.equal(vehicle.type,'アクセス特急')
+  assert.match(html, /To Inwood-207 St <em>Express<\/em>/)
+  assert.match(html, /data-vehicle="live-A-1"/)
+})
+
+test('the agency is named only in the disclaimer, never in previews or the Tokyo brands', () => {
+  const agency = /\bMTA\b|Metropolitan Transportation|New York City Transit/i
+  for (const text of Object.values(pageMeta.en)) assert.doesNotMatch(text, agency)
+  assert.doesNotMatch(src('index.html'), agency)
+  const code = ['src/identity.ts','src/ui.ts','src/main.ts','src/shell.ts','src/dialogs.ts','src/i18n.ts'].map(src).join('\n')
+  assert.equal(code.match(/\bMTA\b/g).length, 1)
+  assert.doesNotMatch(code, /Tokyo Metro|Toei|Aoyama|Toshin|Musashi|武蔵|都心高速/)
 })

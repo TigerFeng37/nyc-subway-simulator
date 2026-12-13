@@ -54,7 +54,7 @@ export class RailAudio {
   get ready() { return !!this.connected }
   init():Promise<void> {
     return this.pending ??= this.start().catch(error => {
-      if (!this.abort.signal.aborted) console.warn('列車の音声を初期化できませんでした', error)
+      if (!this.abort.signal.aborted) console.warn('Could not start train audio', error)
     })
   }
   private async start() {
@@ -90,7 +90,7 @@ export class RailAudio {
         this.post = msg => node.port.postMessage(msg)
       } catch (error) {
         if (signal.aborted) return
-        console.warn('AudioWorklet を使用できないため互換モードに切り替えます', error)
+        console.warn('AudioWorklet unavailable, using compatibility mode', error)
       }
     }
     if (!this.connected) {

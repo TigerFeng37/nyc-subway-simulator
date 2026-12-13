@@ -1,7 +1,7 @@
-import {lines,branches,stationKey,isToei,mainCode,routeName,jp,jst,terminal,type Network,type Journey,type Vehicle,type Feed,type Dir} from './lines.ts'
-import {icon,$,action,badge,escape,dataBadge,rowText,jstatus,prefs,operatorLabel,type Preferences} from './ui.ts'
-import {displayLine,displayCode} from './identity.ts'
-import {tr,isEnglish,stationName,place,lineName,operatorName,modelName,serviceType,statusMessage} from './i18n.ts'
+import {lines,branches,stationKey,mainCode,routeName,jp,jst,terminal,type Line,type Network,type Journey,type Vehicle,type Feed,type Dir} from './lines.ts'
+import {icon,$,action,badge,escape,dataBadge,rowText,jstatus,prefs,type Preferences} from './ui.ts'
+import {DISCLAIMER,displayLine,displayCode} from './identity.ts'
+import {tr,isEnglish,stationName,place,lineName,modelName,serviceType,statusMessage} from './i18n.ts'
 
 const d=$<HTMLDialogElement>
 export function modal(title:string,body:string,kind='',focus=true){
@@ -25,28 +25,32 @@ function majorStations(net:Network):[string,number][]{
 export function lineList(net:Network,codes=branches,sel='',extra=false){
   const block=(display:string[])=>display.map(code=>{
     const l=net[code],label=displayLine(code)
-    const subtitle=extra?tr(label.en,label.name):stationName(l.stops[0])+' − '+stationName(l.stops.at(-1)!)
+    const ends=stationName(l.stops[0])+' – '+stationName(l.stops.at(-1)!)
+    const subtitle=extra?label.operatorEn+' · '+ends:ends
     return `<button class="list-row" data-line="${code}">${badge(l,l.code)}
     <span class="value"><strong>${routeName(l)}</strong><small>${subtitle}</small></span>
     <span class="sub">${modelName(l)}</span>${code===sel?icon('Check',18):icon('ChevronRight',15)}</button>`
   }).join('')
-  const head=codes.filter(c=>!isToei(c)),tail=codes.filter(c=>isToei(c))
-  return (head.length?operatorHeading('G')+block(head.sort((a,b)=>branches.indexOf(mainCode(a))-branches.indexOf(mainCode(b)))):'')+
-    (tail.length?operatorHeading('A')+block(tail):'')
+  return groups.map(([title,test])=>{
+    const part=codes.filter(c=>test(net[c])).sort((a,b)=>branches.indexOf(mainCode(a))-branches.indexOf(mainCode(b)))
+    return part.length?heading(title)+block(part):''
+  }).join('')
 }
-function operatorHeading(code:string){
-  const label=displayLine(code)
-  return `<h3 class="operator-heading">${operatorLabel(code)}<small>${tr(label.operatorEn,label.operator)}</small></h3>`
-}
+/** Numbered (A division) lines, lettered (B division) lines, then shuttles and the Staten Island Railway. */
+const shuttle=(l:Line)=>l.short==='S'||l.division==='S'
+const groups:[string,(l:Line)=>boolean][]=[
+  ['Numbered lines',l=>l.division==='A'&&!shuttle(l)],
+  ['Lettered lines',l=>l.division==='B'&&!shuttle(l)],
+  ['Shuttles and Staten Island Railway',shuttle],
+]
+const heading=(title:string)=>`<h3 class="operator-heading">${title}</h3>`
 export function stationRows(net:Network,code:string,indices:number[],current=-1){
   const l=net[code]
   return indices.map(i=>{
     const st=l.stops[i]
     const links=lines.filter(k=>k!==mainCode(code)&&net[k].stops.some(s=>stationKey(s)===stationKey(st)))
-    const side=code==='E'&&st.code==='E28'?
-      `<em>${i===0?tr('新宿西口側','via Shinjuku-nishiguchi'):tr('光が丘側','toward Hikarigaoka')}</em>`:''
     return `<button class="list-row station ${i===current?'here':''}" data-stop="${code},${i}">
-    ${badge(l,st.code,'num')}<span class="value"><strong>${stationName(st)}${side}</strong><small lang="${tr('en','ja')}">${tr(st.en,st.name)}</small></span>
+    ${badge(l,st.code,'num')}<span class="value"><strong>${stationName(st)}</strong><small>${escape(st.code)}</small></span>
     <span class="transfers">${links.map(id=>badge(net[id],id,'mini')).join('')}</span>
     ${i===current?icon('Check',18):icon('ChevronRight',15)}</button>`
   }).join('')
@@ -59,7 +63,7 @@ function searchKey(value:string){
 }
 export function search(net:Network,active:Journey){
   const title=tr('駅・路線を検索','Search stations and lines')
-  const hint=tr(`例　銀座、${displayCode('G09')}、Shibuya`,`Ginza, ${displayCode('G09')}, Shibuya`)
+  const hint='Times Sq, 14 St, A, 7'
   modal(title,`<div class="searchbox">${icon('Search',19)}<input id="query" type="search" autocomplete="off" spellcheck="false" placeholder="${hint}" aria-label="${tr('駅・路線の検索',title)}"></div><div id="matches"></div>`,'search',false)
   const field=$<HTMLInputElement>('#query')
   const list=$('#matches')
@@ -104,8 +108,7 @@ export function search(net:Network,active:Journey){
 }
 export function stationDialog(net:Network,plan:Journey){
   const line=plan.line
-  const switcher=false?`<div class="pills"><button data-branch="M" aria-pressed="${line.code==='M'}">${tr('荻窪 − 池袋','Ogikubo – Ikebukuro')}</button><button data-branch="Mb" aria-pressed="${line.code==='Mb'}">${lineName('Mb')}</button></div>`:''
-  modal(routeName(line)+tr(' の出発駅',' · Starting station'),switcher+stationRows(net,line.code,line.stops.map((_,i)=>i),plan.start),'stations')
+  modal(routeName(line)+' · Starting station',stationRows(net,line.code,line.stops.map((_,i)=>i),plan.start),'stations')
   $('.here')?.scrollIntoView({block:'center',behavior:'instant'})
 }
 export function directions(plan:Journey){
@@ -134,11 +137,11 @@ export function serviceDialog(net:Network,feed?:Feed){
     <small>${escape(statusMessage(status))}${escape(source)}</small></span>
     <span class="aside">${jstatus(status)}<small>${positions}</small></span>${icon('ChevronRight',14)}</button>`
   }).join('')
-  const checked=feed?tr('最終照会　','Last checked ')+jst(feed.now)+' JST':tr('接続を確認しています','Checking connection…')
+  const checked=feed?'Last checked '+jst(feed.now)+' New York time':tr('接続を確認しています','Checking connection…')
   const refresh=tr('再取得','Refresh')
   modal(tr('運行状況','Service status'),`<div class="caption">${icon('Radio',16)}<span>${checked}</span><button data-do="refresh" title="${refresh}" aria-label="${refresh}">${icon('RefreshCw',16)}</button></div>
-    ${operatorHeading('G')}${part(lines.filter(k=>!isToei(k)))}${operatorHeading('A')}${part(lines.filter(isToei))}
-    <p class="note">${tr('事業者名と路線名は架空です。運行状況と列車位置は別の情報です。遅れや運休の範囲は公式発表をご確認ください。','Operator and line names are fictional. Service updates and train positions come from separate feeds. Check official notices for delays and suspensions.')}</p>
+    ${groups.map(([title,test])=>{const codes=lines.filter(k=>test(net[k]));return codes.length?heading(title)+part(codes):''}).join('')}
+    <p class="note">${DISCLAIMER} Service updates and train positions come from separate feeds. Check official notices for delays and suspensions.</p>
     <button class="link-row" data-do="credits">${icon('Info',17)}${tr('配信元・推定方法','Data sources and estimates')}</button>`,'status')
 }
 function trainCount(n:number){
@@ -167,7 +170,7 @@ export function trainDialog(net:Network,plan:Journey,ts:Vehicle[],filter?:string
       (mixed?tr(lineName(code)+'の一部に時刻表推定を含みます。',' Some positions on the '+lineName(code)+' are timetable estimates.'):''):
     source==='timetable'?tr('公開時刻表の停車時刻から推定した列車です。','Train positions are estimated from published timetables.'):
     tr('公表本数や過去の運行統計から推定した列車です。実際の列車番号・位置とは異なります。','Estimates use service frequencies and historical statistics. Train numbers and positions differ from actual services.')
-  const live=tr(operatorName('A')+' 4 路線　実データのみ','Live · '+operatorName('A')+' (4 lines)')
+  const live='Live trains only'
   modal(tr('列車を選択','Train list'),`<div class="select-line"><select id="train-filter" aria-label="${tr('列車を路線で絞り込み','Filter trains by line')}">
     <option value="live">${live}</option>${branches.map(k=>`<option value="${k}" ${code===k?'selected':''}>${displayCode(k)}${tr('　',' · ')}${routeName(net[k])}</option>`).join('')}
     </select>${icon('ChevronDown',15)}<span>${trainCount(list.length)}</span></div>
@@ -182,7 +185,7 @@ export function settings(){
   modal(tr('設定','Settings'),`
     <h3>${volume}</h3><div class="slider">${action('sound','Volume2',tr('サウンド','Sound'),20,'sound')}<input type="range" aria-label="${volume}" data-range="volume" min="0" max="100" value="${Math.round(prefs.volume*100)}"><span id="vol-val">${Math.round(prefs.volume*100)}%</span></div>
     <h3>${tr('グラフィック','Graphics')}</h3>${pills('quality',[['auto',tr('自動','Auto')],['high',tr('高画質','High')],['low',tr('軽量','Low')]])}
-    <h3>${tr('地上の光','Outdoor lighting')}</h3>${pills('light',[['real',tr('東京の時刻','Tokyo time')],['day',tr('昼','Day')],['dusk',tr('夕方','Dusk')],['night',tr('夜','Night')]])}
+    <h3>${tr('地上の光','Outdoor lighting')}</h3>${pills('light',[['real','New York time'],['day',tr('昼','Day')],['dusk',tr('夕方','Dusk')],['night',tr('夜','Night')]])}
     <h3>${tr('走行時の揺れ','Camera shake')}</h3>${pills('shake',toggle)}
     <h3>${tr('手動運転のブレーキ補助','Brake assist in Drive mode')}</h3>${pills('assist',toggle)}
     <p class="note">${tr('補助を有効にすると、カーブや駅の手前で自動的に減速します。発車・力行・ドアは手動です。','Brake assist slows the train before curves and stations. You still control departures, power and doors.')}</p>
@@ -202,7 +205,7 @@ export function help(){
       'When you ride a live train at 1× speed, position reports help the simulator adjust cruising speed and time at stations. If the feed drops out or the two positions drift too far apart, the ride continues independently.')}</p>
     <h3>${tr('撮影する','Take a screenshot')}</h3><p>${tr(
       '事業者名・路線名・記号は架空です。H キーか目のボタンで操作パネルを隠せます。右下の「非公式・個人制作」を押すと操作パネルが再表示されます。',
-      'Operator names, line names and symbols are fictional. Press H or select the eye icon to hide the controls. Select “Unofficial fan project” at the bottom right to bring them back.')}</p>
+      'Press H or select the eye icon to hide the controls. Select the notice at the bottom right to bring them back.')}</p>
     <h3>${tr('運転する','Drive')}</h3><p>${tr(
       'ドアを閉め、戸閉表示を確認してから力行します。速度を保つときは惰行へ。駅の手前では目安速度まで減速し、停止位置の前後 1.25 m 以内で停車してドアを開けます。',
       'Close the doors and wait for the cab display to read “Closed”. Apply power, then coast when you reach the target speed. Slow down as the target speed drops. Look for the black STOP sign with a colored stripe. The distance beside the station name counts down to your stopping point. Stop within 1.25 m of it, then open the doors.')}</p>
@@ -220,44 +223,21 @@ export function help(){
 }
 export function credits(){
   const link=(url:string,label:string)=>`<a target="_blank" rel="noreferrer" href="${url}">${label}</a>`
-  const metro=link('https://www.tokyometro.jp/unkou/',tr('東京メトロ公式','Tokyo Metro’s official service updates'))
-  const odpt=link('https://api-public.odpt.org/','ODPT')
-  const cc=link('https://creativecommons.org/licenses/by/4.0/deed.ja','CC BY 4.0')
-  const rail=link('https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html',tr('国土数値情報（鉄道データ）2025年度版','National Land Numerical Information railway data (2025)'))
+  const gtfs=link('https://new.mta.info/developers','static GTFS subway schedule')
   const osm=link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')
   const odbl=link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')
-  const dem=link('https://maps.gsi.go.jp/development/demtile.html',tr('国土地理院の標高タイル（DEM10B）','DEM10B elevation tiles'))
-  const toei=link('https://www.kotsu.metro.tokyo.jp/about/service/aramashi2025/?pNo=14','東京都交通局『都営交通のあらまし2025』')
   const polyHaven=link('https://polyhaven.com/','Poly Haven')
   const freesound=link('https://freesound.org/','Freesound')
-  modal(tr('データ出典・ライセンス','Data sources and licenses'),`<div class="guide">
-    <h3>${tr('非公式・個人制作','Unofficial fan project')}</h3>
-    <p>${tr(
-      '鉄道事業者とは関係のない個人制作のシミュレーターです。ゲーム内の事業者名・路線名・記号は架空です。駅名や経路は東京の地下鉄に基づいています。データ提供元と資料名は正式名称で記載しています。',
-      'This independent simulator has no affiliation with any railway operator. It uses fictional operators, line names and symbols. Station names and routes follow Tokyo’s subway network. These credits use the official names of data providers and sources.')}</p>
-    <h3>${tr('運行情報','Service information')}</h3>
-    <p>${tr(
-      `東京メトロの運行状態は${metro}の発表を参照。東京メトロの個別列車位置は配信を受けていません。通常は公表本数や過去の運行統計から推定しています。`,
-      `Service status comes from ${metro}. The simulator receives no individual train positions from Tokyo Metro. By default, it estimates them from service frequencies and historical statistics.`)}</p>
-    <p>${tr(
-      `都営の運行情報・位置は東京都交通局・公共交通オープンデータ協議会（${odpt}、${cc}、加工）。駅・駅間情報を補間し、非配信区間・欠測時は時刻表から推定します。`,
-      `Toei service and position data are adapted from the Tokyo Metropolitan Bureau of Transportation and the Association for Open Data of Public Transportation (${odpt}, ${cc}). The simulator interpolates reports at and between stations and uses timetables to fill gaps in coverage.`)}</p>
-    <h3>${tr('線路・駅・地図','Tracks, stations and maps')}</h3>
-    <p>${tr(
-      `国土交通省「${rail}」を加工（CC BY 4.0）。${osm}（${odbl}）。Geofabrik・OpenFreeMap・OpenMapTiles。`,
-      `Adapted from ${rail} by Japan’s Ministry of Land, Infrastructure, Transport and Tourism (CC BY 4.0). Map data ${osm} (${odbl}). Additional sources include Geofabrik, OpenFreeMap and OpenMapTiles.`)}</p>
-    <p>${tr(
-      `地表標高は${dem}を加工。都営の駅の深さ・ホーム形式は${toei}を参照。駅間勾配と東京メトロの大部分の深さは推定です。`,
-      `Ground elevations come from the Geospatial Information Authority of Japan’s ${dem}. Toei station depths and platform layouts follow the bureau’s 2025 guide, <span lang="ja">${toei}</span>. Gradients between stations and most Tokyo Metro station depths are estimates.`)}</p>
-    <p>${tr(
-      '上下線ごとの地図上の距離を走行に使い、経路案内には営業キロを使用。各駅の内装、ホーム形状、車両、音響等は公開資料を参考にした独自の再現です。行き先が他社線内の列車は地下鉄の境界駅までを走ります。号車は進行方向の先頭から数えます。',
-      'The simulation uses mapped track lengths for each direction. Route information uses official distances. Station interiors, platforms, trains and sounds are original recreations based on public sources. Through trains run as far as the subway boundary. Cars are numbered from the front in the direction of travel.')}</p>
-    <h3>${tr('素材','Art, audio and software')}</h3>
-    <p>${tr(
-      `マテリアル・HDR環境画像は${polyHaven}（CC0）。駅の広告や建物の外壁には生成したイメージを使っています。Inter、Noto Sans JP、Barlow Condensed、Lucide、Three.js を使用しています。`,
-      `Materials and HDR environments come from ${polyHaven} (CC0). Station ads and building façades use generated imagery. The simulator uses Inter, Noto Sans JP, Barlow Condensed, Lucide and Three.js.`)}</p>
-    <p>${tr(
-      `日比谷線などの環境録音は manuke、RutgerMuller、LamaMakesMusic による ${freesound} の CC0 素材を加工し、速度と操作に同期した合成音を重ねています。`,
-      `Ambient sounds from the Hibiya Line and other locations use edited CC0 recordings by manuke, RutgerMuller and LamaMakesMusic on ${freesound}. Synthesized sounds respond to train speed and your controls.`)}</p>
-    <p class="note">${tr('非公式のシミュレーターです。実際の乗り換えや運行判断には各社の公式案内をご確認ください。','This simulator is unofficial. For real journeys, check the operators’ travel and service information.')}</p></div>`,'credits')
+  modal('Data sources and licenses',`<div class="guide">
+    <h3>Unofficial fan project</h3>
+    <p>${DISCLAIMER} This independent simulator is made by a fan for fun. Route bullets, line colours and station names follow New York City’s subway so riders recognise them. It is not endorsed by any transit operator.</p>
+    <h3>Tracks, stations and schedules</h3>
+    <p>Lines, stop order, station names and route colours are adapted from the public ${gtfs}. Map data ${osm} (${odbl}). Additional map sources include Geofabrik, OpenFreeMap and OpenMapTiles.</p>
+    <p>Track geometry follows the published route shapes. Station depths, platform layouts, grades and curve speeds are estimates. Station interiors, trains and sounds are original recreations based on public photos and descriptions. Cars are numbered from the front in the direction of travel.</p>
+    <h3>Train positions</h3>
+    <p>Where a live feed is available, the simulator interpolates reported positions between stations. Otherwise it estimates trains from the published schedule and service frequencies. Estimated trains do not match real train numbers or positions.</p>
+    <h3>Art, audio and software</h3>
+    <p>Materials and HDR environments come from ${polyHaven} (CC0). Station ads and building façades use generated imagery. The simulator uses Inter, Barlow Condensed, Lucide and Three.js.</p>
+    <p>Ambient sounds use edited CC0 recordings by manuke, RutgerMuller and LamaMakesMusic on ${freesound}. Synthesized sounds respond to train speed and your controls.</p>
+    <p class="note">This simulator is unofficial. For real journeys, check official travel and service information.</p></div>`,'credits')
 }
