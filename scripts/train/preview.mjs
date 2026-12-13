@@ -17,18 +17,17 @@ const [{output}]=await build({
       export * as THREE from 'three'
       export {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
       export {makeTrain,preloadTrainAds} from './src/train/index.ts'
+      export {classSpec} from './src/train/classes.ts'
     `:null
   }],
   build:{write:false,lib:{entry:fixture,formats:['iife'],name:'trainFixture'}}
 })
 
-// Representative cars: 51 ft A division (numbered routes), 60 ft B division.
-const specs={
-  A:{code:'6',series:'R142-style',number:'7311',count:5,length:15.55,width:2.68,height:3.62,floor:1.1,gauge:1.435,wire:0,
-    doors:[-4.75,0,4.75],doorWidth:1.27,body:0xc8cfd3,band:0x009952,accent:0x16191c,seat:0x4d6b93,back:0x4d6b93,deck:0x6e6a66,grip:0xd8dcdc},
-  B:{code:'N',series:'R160-style',number:'8713',count:5,length:18.35,width:3.05,height:3.7,floor:1.1,gauge:1.435,wire:0,
-    doors:[-6.6,-2.2,2.2,6.6],doorWidth:1.27,body:0xc8cfd3,band:0xf6bc26,accent:0x16191c,seat:0x6b7b8c,back:0x6b7b8c,deck:0x77716b,grip:0xd8dcdc},
-}
+// One short consist per car class, on a route it runs on.
+// node scripts/train/preview.mjs out [R68,R211T] [front,side,...]
+const routes={R62:'3',R62A:'6',R68:'B',R142:'2',R142A:'4',R143:'L',R160:'N',R188:'7',R211A:'A',R211T:'G',R211S:'SI'}
+const only=process.argv[3]?process.argv[3].split(','):Object.keys(routes)
+const views=process.argv[4]?process.argv[4].split(','):['front','side','rear','interior','cab']
 const stops=['Pelham Bay Park','Buhre Av','Middletown Rd','Westchester Sq-E Tremont Av','Zerega Av','Castle Hill Av','Parkchester','St Lawrence Av','Morrison Av-Soundview','Elder Av','Whitlock Av','Hunts Point Av','Longwood Av','E 149 St','E 143 St-St Mary\'s St','Cypress Av','Brook Av','3 Av-138 St','125 St','116 St','110 St','103 St','96 St','86 St','77 St','68 St-Hunter College','59 St','51 St','Grand Central-42 St','33 St','28 St','23 St','14 St-Union Sq','Astor Pl','Bleecker St','Spring St','Canal St','Brooklyn Bridge-City Hall']
   .map((name,i)=>({name,en:name,code:String(600+i),d:i*900}))
 
@@ -47,8 +46,8 @@ try{
   await page.goto('http://127.0.0.1/')
   await page.addStyleTag({content:output.find(file=>file.type==='asset')?.source??''})
   await page.addScriptTag({content:output.find(file=>file.type==='chunk').code})
-  await page.evaluate(async({specs,stops})=>{
-    const {THREE:T,RoomEnvironment,makeTrain,preloadTrainAds}=window.trainFixture
+  await page.evaluate(async({only,routes,stops})=>{
+    const {THREE:T,RoomEnvironment,makeTrain,preloadTrainAds,classSpec}=window.trainFixture
     await Promise.all([preloadTrainAds().catch(()=>{}),document.fonts.load('700 40px "Inter Variable"','ABC 123')])
     const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
     renderer.setSize(1280,720)
@@ -68,8 +67,10 @@ try{
     }
     const camera=new T.PerspectiveCamera(50,1280/720,.05,500)
     const trains={}
-    for(const [key,spec] of Object.entries(specs)){
-      const train=makeTrain(spec,'Pelham Bay Park','6123',stops,{type:key==='B'?'Express':'Local'},spec.code)
+    for(const key of only){
+      const route=routes[key]
+      const spec=classSpec(route,'B',3,key)
+      const train=makeTrain(spec,'Pelham Bay Park','6123',stops,{type:'Local'},route)
       const group=new T.Group()
       train.cars.forEach((car,i)=>{car.position.z=i*spec.length;group.add(car)})
       group.visible=false
@@ -91,8 +92,8 @@ try{
       camera.updateProjectionMatrix()
       renderer.render(scene,camera)
     }
-  },{specs,stops})
-  for(const key of ['A','B'])for(const name of ['front','side','rear','interior','cab']){
+  },{only,routes,stops})
+  for(const key of only)for(const name of views){
     await page.evaluate(([k,n])=>window.view(k,n,n==='side'?1:0),[key,name])
     await page.screenshot({path:`${out}/${key}-${name}.png`})
   }

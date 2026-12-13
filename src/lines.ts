@@ -1,4 +1,5 @@
-import { nycTrain, type TrainSpec } from './train/fleet.ts'
+import { type TrainSpec } from './train/fleet.ts'
+import { classSpec } from './train/classes.ts'
 import { registerRouteColor } from './train/printing.ts'
 import { registerLine } from './identity.ts'
 import { lineName, registerStops } from './i18n.ts'
@@ -61,7 +62,7 @@ export function networkFrom(data:RailData):Network {
   for(const code of Object.keys(data.lines)){branches.push(code); if(!code.includes('_'))lines.push(code)}
   return Object.fromEntries(branches.map(code=>{
     const d=data.lines[code]
-    const train=nycTrain(d.division,d.cars)
+    const train=classSpec(code,d.division,d.cars)
     registerStops(d.stops)
     registerLine(code,d.short,d.name)
     registerRouteColor(code,d.color)

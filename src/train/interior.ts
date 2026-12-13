@@ -5,6 +5,7 @@ import {
 } from './geometry'
 import {placard,screen} from './printing'
 import type {CarSpace} from './shell'
+import {styleOf} from './classes.ts'
 
 const inox=0xe0e3e1
 const dark=0x24282c
@@ -66,8 +67,24 @@ function divider(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,z:number) {
     for(const k of sides)m.tube(rail,inox,lip.map(([x,y,z])=>[x,y,z+k*.009]),.0038,4,true)
   }
 }
+/** A two-seat fibreglass cross seat against the side wall, facing along the car. */
+function crossSeat(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,z:number,dir:number,color:number){
+  const x0=s*(g.half-.12),x1=s*(g.half-1.0),xc=(x0+x1)/2,b=f.floor
+  m.box(lining,0x756f68,[xc,b+.2,z+dir*.3],[.88,.4,.42])
+  m.box(control,color,[xc,b+.43,z+dir*.3],[.88,.07,.46])
+  m.box(control,color,[xc,b+.8,z+dir*.05],[.88,.7,.06])
+  if(m.detailed)m.rod(rail,inox,[x1-s*.02,b+1.18,z+dir*.03],[x0,b+1.18,z+dir*.03],.014,8)
+}
 /** Moulded bucket benches between two seat-end screens. */
-function bench(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,a:number,b:number) {
+function bench(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,a:number,b:number,bay=1) {
+  const style=styleOf(f)
+  if(style.seats==='lshape'&&b-a>2.6){
+    // L-shaped seating: a pair of cross seats at each end of the bay, back to
+    // back with the seat-end screens, then a shorter longitudinal bench.
+    crossSeat(m,f,g,s,a+.06,1,style.seat2)
+    crossSeat(m,f,g,s,b-.06,-1,style.seat)
+    a+=.82;b-=.82
+  }
   const count=Math.max(1,Math.round((b-a)/.457)),step=(b-a)/count
   const x=(d:number)=>s*(g.half-d)
   const floor=f.floor
@@ -77,10 +94,13 @@ function bench(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,a:number,b:number) {
   const back:UV[]=[[.209,.401],[.247,.446],[.246,.507],[.202,.705],[.184,.773],[.157,.811],[.12,.807],[.116,.777],[.116,.409]]
   // Moulded fibreglass bucket seats, one shell per rider with a small gap
   // between shells. The detailed and distant cars share the same profile.
-  const gap=m.detailed?.012:0
+  const gap=m.detailed&&style.seats!=='bench'?.012:0
   for(let j=0;j<count;j++){
     const z0=mix(a,b,j/count)+gap,z1=mix(a,b,(j+1)/count)-gap
-    for(const [profile,color] of [[seat,f.seat],[back,f.back]] as const){
+    // Bucket seats alternate two colours; R211 flip seats are yellow.
+    let tone=style.seats==='bench'?f.seat:j%2?style.seat2:style.seat
+    if(style.flip&&bay===0&&s>0&&j<2)tone=style.flip
+    for(const [profile,color] of [[seat,tone],[back,style.seats==='bench'&&!(style.flip&&bay===0&&s>0&&j<2)?f.back:tone]] as const){
       const row=(z:number,dip:number)=>profile.map(([d,y]):V=>[x(d),floor+y-dip*(d>.3&&y<.46?.018:0),z])
       if(m.detailed){
         const mid=(z0+z1)/2
@@ -94,7 +114,17 @@ function bench(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,a:number,b:number) {
   // Straight floor-to-ceiling stanchions in front of the bench.
   const poles=count>5?[a+step*2,b-step*2]:count>=3?[(a+b)/2]:[]
   for(const z of poles) {
-    m.rod(rail,inox,[x(.66),floor,z],[x(.66),g.ceiling-.02,z],.019,10)
+    if(style.looped){
+      // Looped stanchion: the pole splits into two arms between hip and head height.
+      const lo=floor+.95,hi=floor+1.75,px=x(.66)
+      m.rod(rail,inox,[px,floor,z],[px,lo,z],.019,10)
+      m.rod(rail,inox,[px,hi,z],[px,g.ceiling-.02,z],.019,10)
+      for(const k of sides){
+        const arm:V[]=[]
+        for(let q=0;q<=8;q++){const t=q/8;arm.push([px,mix(lo,hi,t),z+k*.16*Math.sin(Math.PI*t)])}
+        m.tube(rail,inox,arm,.016,8)
+      }
+    }else m.rod(rail,inox,[x(.66),floor,z],[x(.66),g.ceiling-.02,z],.019,10)
     m.rod(rail,0xa9aeb0,[x(.66),floor,z],[x(.66),floor+.03,z],.04,10)
     m.rod(rail,0xa9aeb0,[x(.66),g.ceiling-.05,z],[x(.66),g.ceiling-.02,z],.035,10)
   }
@@ -128,7 +158,7 @@ function overhead(m:CoachMesh,f:TrainSpec,g:CarSpace) {
     m.box(rail,0xa3a39b,[x,t,mid],[.192,.044,len-.104])
     for(let i=0;i<interval;i++) {
       const a=mix(lead,end,i/interval)+.038,v=mix(lead,end,(i+1)/interval)-.038
-      const col=f.code==='G'?0xffeee0:0xf6f8fd
+      const col=styleOf(f).lamp
       m.box(light,col,[x,t-.025,(a+v)/2],[.139,.023,v-a])
       if(m.detailed){
         for(const q of sides){
@@ -166,7 +196,18 @@ function overhead(m:CoachMesh,f:TrainSpec,g:CarSpace) {
 function endWall(m:CoachMesh,f:TrainSpec,g:CarSpace,z:number,cab:boolean,side:number){
   const S=flatAt(z)
   const b=f.floor,w=g.half-.112,hi=g.ceiling
-  const shade=cab?0xe4e2d9:0xe2e2df
+  const style=styleOf(f)
+  const shade=cab?0xe4e2d9:style.wall
+  if(!cab&&style.gangway){
+    // Open gangway: a wide portal into the next car instead of an end door.
+    const pw=.82,ph=b+2.02
+    m.sheet(lining,shade,S,-w,b,-pw,hi)
+    m.sheet(lining,shade,S,pw,b,w,hi)
+    m.sheet(lining,shade,S,-pw,ph,pw,hi)
+    m.box(rubber,0x2a2d30,[0,ph-.02,z+side*.05],[2*pw,.06,.12])
+    for(const k of sides)m.box(rubber,0x2a2d30,[k*pw,(b+ph)/2,z+side*.05],[.06,ph-b,.12])
+    return
+  }
   const y=b+1.317,lo=y-.428,up=y+.428
   m.sheet(lining,shade,S,-w,b,w,lo)
   m.sheet(lining,shade,S,-w,up,w,hi)
@@ -230,7 +271,7 @@ export function passengerSpace(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
     }
     for(let i=0;i<f.doors.length-1;i++) {
       const a=f.doors[i]+f.doorWidth/2+.111,v=f.doors[i+1]-f.doorWidth/2-.111
-      bench(m,f,g,s,a,v)
+      bench(m,f,g,s,a,v,i)
     }
     const last=f.doors.at(-1)!+f.doorWidth/2+.111
     if(s>0&&back-.17-last>.37)bench(m,f,g,s,last,back-.17)

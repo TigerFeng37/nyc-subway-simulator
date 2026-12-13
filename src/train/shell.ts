@@ -1,9 +1,10 @@
 import type { TrainSpec } from './fleet'
 import {
   CoachMesh, alloy, chrome, doorLamp, enamel, gel, glassNote, ink, lining, mix, monitor, rail, rearLamp,
-  rubber, sideAt, sides, sticker, tint, trim, window, type Finish, type Surface, type V
+  paint, rubber, sideAt, sides, sticker, tint, trim, window, type Finish, type Surface, type V
 } from './geometry'
 import {placard,screen} from './printing'
+import {styleOf} from './classes.ts'
 
 export interface CarSpace {
   front:number
@@ -27,7 +28,6 @@ export function carSpace(f:TrainSpec,cab:boolean):CarSpace{
 /** Unpainted stainless steel on every NYC car body. */
 export const painted=(_f:TrainSpec)=>alloy
 const gasket=0x182027
-const liner=0xe4e4de
 /** Stainless skin, a touch darker on the fluted panels below the windows. */
 const steel=(f:TrainSpec,k=1)=>tint(f.body,k)
 interface Bay {
@@ -81,12 +81,12 @@ function flutes(m:CoachMesh,f:TrainSpec,x:number,z0:number,z1:number,y0:number,y
   }
 }
 const windowY=(f:TrainSpec)=>f.floor+1.33
-const windowH=.86
-const fluteTop=(f:TrainSpec)=>windowY(f)-windowH/2-.07
+const windowH=(f:TrainSpec)=>styleOf(f).windowH
+const fluteTop=(f:TrainSpec)=>windowY(f)-windowH(f)/2-.07
 function carDoor(m:CoachMesh,f:TrainSpec,g:CarSpace,side:number,z:number,index:number,reverse:boolean){
   const {half,doorHeight:dh,eave}=g
   const D=f.doorWidth,o=side*half,i=side*(half-.115),b=f.floor,top=b+dh
-  const S=sideAt(o)
+  const S=sideAt(o),style=styleOf(f),liner=style.wall
   m.sheet(alloy,steel(f),S,z-D/2,top,z+D/2,eave)
   m.sheet(lining,liner,sideAt(i),z-D/2,top,z+D/2,eave)
   m.sheet(alloy,steel(f),S,z-D/2,b-.225,z+D/2,b)
@@ -107,8 +107,8 @@ function carDoor(m:CoachMesh,f:TrainSpec,g:CarSpace,side:number,z:number,index:n
     m.slide=(reverse?-side:side)<0?[d*w,0]:[0,d*w]
     const outer=o-side*.029,inner=i+side*.042
     const frameTop=b+dh-.004
-    // Tall, narrow door lights, set high as on the newer New York cars.
-    const ww=Math.min(.36,w-.2),wy=b+1.38,wh=.74
+    // Door lights: small on the older cars, tall on the newer ones.
+    const ww=Math.min(style.doorWindow.w,w-.2),wh=style.doorWindow.h,wy=b+1.38+(wh-.74)*.25
     panel(m,{z0:lo,z1:hi,bottom:b+.013,top:frameTop,wy,ww,wh,radius:.035,outer,inner,skin:alloy,color:steel(f,.97),inside:0xd8d9d4})
     m.box(rubber,0x161d1b,[side*(half-.055),b+dh/2,a],[.047,dh-.007,.012])
     m.box(trim,0xb2b9bf,[side*(half-.055),b+dh/2,h],[.044,dh-.007,.012])
@@ -125,8 +125,15 @@ function carDoor(m:CoachMesh,f:TrainSpec,g:CarSpace,side:number,z:number,index:n
   // Route and next-stop display above every doorway, facing the aisle.
   const ledY=b+dh+.116
   const boardW=Math.min(D-.07,1.14)
-  m.box(enamel,0x1c2225,[i-side*.024,ledY,z],[.049,.214,boardW+.029])
-  if(!m.distant)m.sticker(monitor,screen.travel,sideAt(i-side*.05),z,ledY,side*boardW,.186)
+  if(style.info==='paper'){
+    // Older cars: a printed strip map in a frame over the doorway.
+    m.box(trim,0x9aa0a2,[i-side*.012,ledY,z],[.024,.2,boardW+.03])
+    if(!m.distant)m.sticker(sticker,placard.map,sideAt(i-side*.026),z,ledY,side*boardW,.17)
+  }else{
+    const wide=style.info==='screens'?1.25:1
+    m.box(enamel,0x1c2225,[i-side*.024,ledY,z],[.049,.214*wide,boardW+.029])
+    if(!m.distant)m.sticker(monitor,screen.travel,sideAt(i-side*.05),z,ledY,side*boardW,.186*wide)
+  }
   m.box(reverse?rearLamp:doorLamp,0xff7724,[i-side*.056,top+.006,z],[.012,.012,.28])
   if(m.detailed) {
     const metal=sideAt(i-side*.014)
@@ -167,20 +174,20 @@ function crewSide(m:CoachMesh,f:TrainSpec,g:CarSpace,side:number){
   const {front,cabBack,eave,half}=g
   const b=f.floor,o=side*half,i=side*(half-.115)
   const ww=Math.min(.72,cabBack-front-.42)
-  panel(m,{z0:front,z1:cabBack,bottom:b-.225,top:eave,wy:windowY(f),wz:front+.2+ww/2,ww,wh:windowH,
+  panel(m,{z0:front,z1:cabBack,bottom:b-.225,top:eave,wy:windowY(f),wz:front+.2+ww/2,ww,wh:windowH(f),
     radius:.03,outer:o,inner:i,skin:alloy,color:steel(f),inside:0xb9b8ae})
   flutes(m,f,o,front+.02,cabBack-.02,b-.2,fluteTop(f))
   if(m.detailed){
     // Sliding sash and grab iron used by the crew at platforms.
     const z=front+.2+ww/2
-    m.box(trim,0x3a4044,[o+side*.004,windowY(f),z+.02],[.008,windowH-.08,.016])
+    m.box(trim,0x3a4044,[o+side*.004,windowY(f),z+.02],[.008,windowH(f)-.08,.016])
     m.tube(chrome,0xe2e6e7,[[o,b+.4,cabBack-.12],[o+side*.034,b+.43,cabBack-.12],[o+side*.034,b+1.25,cabBack-.12],[o,b+1.28,cabBack-.12]],.011)
   }
 }
 export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,reverse:boolean){
   const {front,back,cabBack,eave,half}=g
-  const D=f.doorWidth,b=f.floor
-  const wy=windowY(f),pocket=D/2+.07
+  const D=f.doorWidth,b=f.floor,style=styleOf(f),liner=style.wall
+  const wy=windowY(f),windowH=style.windowH,pocket=D/2+.07
   for(const side of sides){
     const o=side*half,i=side*(half-.115)
     if(cab)crewSide(m,f,g,side)
@@ -215,7 +222,18 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
           if(first||last)m.sticker(sticker,placard.access,sideAt(i-side*.006),center,wy+windowH/2+.12,side*.327,.171)
         }
       }
-      if(j===mid){
+      if(style.stripe&&len>.1){
+        // Window-sill stripe with gold pin lines (R211).
+        const y=wy-windowH/2-.1
+        m.box(paint,style.stripe.color,[o+side*.012,y,center],[.006,.15,len])
+        for(const k of sides)m.box(paint,style.stripe.pin,[o+side*.013,y+k*.088,center],[.006,.018,len])
+      }
+      if(style.sideSign==='roll'&&(first||last)&&usable>.4){
+        // Rollsign behind the glass of the window nearest each car end.
+        const z=first?lo+.42:hi-.42
+        m.sticker(ink,placard.destination,sideAt(o-side*.03),z,wy+windowH/2-.13,-side*.62,.155)
+      }
+      if(j===mid&&style.sideSign==='led'){
         // Exterior route sign: lit bullet and destination above the window line.
         const y=wy+windowH/2+.17,z=center
         m.box(rubber,0x172329,[o+side*.007,y,z],[.015,.2,.86])
@@ -233,6 +251,14 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
     // Letterboard rail above the windows.
     m.box(alloy,steel(f,.9),[o+side*.006,wy+windowH/2+.04,(front+back)/2],[.012,.018,back-front])
     for(const z of f.doors){
+      if(style.front==='r211'){
+        // Twelve lamps around each doorway, green while open, red while closing.
+        const lamp=reverse?rearLamp:doorLamp,top=b+g.doorHeight+.05
+        for(let k=0;k<4;k++)m.box(lamp,0x2fa34a,[o+side*.01,top,z+(k-1.5)*D/4],[.012,.03,.07])
+        for(const d of sides)for(let k=0;k<4;k++)m.box(lamp,0x2fa34a,[o+side*.01,b+.45+k*.45,z+d*(D/2+.06)],[.012,.07,.03])
+        continue
+      }
+      if(style.front==='irt'||style.front==='bonnet')continue
       // Exterior door indicator lamps at the cant rail.
       m.box(trim,0x55595c,[o+side*.009,eave-.12,z+D/2+.12],[.019,.09,.077])
       m.box(reverse?rearLamp:doorLamp,0x8c2424,[o+side*.025,eave-.12,z+D/2+.12],[.021,.05,.042])
@@ -240,6 +266,18 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
   }
 }
 
+/** Half of the rubber bellows between open-gangway cars; the next car adds the other half. */
+export function bellows(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
+  if(!styleOf(f).gangway)return
+  const ends:[number,number][]=[[g.back,f.length/2]]
+  if(!cab)ends.push([-f.length/2,g.front])
+  const w=g.half*2-.28,h=2.25,y=f.floor+h/2-.05
+  for(const [a,v] of ends){
+    const z=(a+v)/2,len=v-a+.01
+    for(let k=0;k<5;k++)m.box(rubber,k%2?0x1c1f22:0x2a2e31,[0,y,mix(a,v,(k+.5)/5)],[w+(k%2?0:.04),h+(k%2?0:.04),len/5])
+    m.box(rubber,0x16181a,[0,y,z],[w-.12,h-.12,len])
+  }
+}
 export function roof(m:CoachMesh,f:TrainSpec,g:CarSpace){
   const {eave,half,front,back,ceiling}=g
   const color=tint(f.body,.8)

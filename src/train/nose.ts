@@ -4,6 +4,7 @@ import {
 } from './geometry'
 import type { CarSpace } from './shell'
 import {placard} from './printing'
+import {styleOf} from './classes.ts'
 
 /** New York cabs sit on the right-hand side of the car, looking forward. */
 export const drivingSide=(_f:TrainSpec)=>-1
@@ -22,26 +23,37 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   // Depth > 0 moves outward, away from the car body.
   const S=(depth=0):Surface=>(x,y)=>[x,y,zf-depth]
   const face=S()
-  const steel=tint(f.body,.95)
-  const y0=b+.98,y1=b+1.78,maskLo=y0-.1
+  const style=styleOf(f)
+  // Cab end colours: stainless or fibreglass below, the black window surround
+  // (the full upper face on the New Technology Trains, a band on older cars).
+  const steel=style.front==='ntt'?tint(f.body,.95):style.face
+  const upper=style.front==='ntt'?mask:style.face
+  const dark=style.mask
+  const big=style.front==='r211'
+  const y0=b+(big?.9:.98),y1=b+(big?1.86:style.front==='ntt'?1.78:1.72),maskLo=y0-.1
   const doorHalf=.36,doorTop=b+1.93
   const cap=(x:number)=>g.eave+(f.height-g.eave)*Math.pow(Math.max(0,1-(x/h)**2),.29)
   const holes:[number,number][]=[[-(h-.17),-.5],[-.235,.235],[.5,h-.17]]
 
-  // Stainless lower end, black mask, then the roof cap following the car profile.
   m.sheet(alloy,steel,face,-h,base,h,maskLo)
-  m.sheet(paint,mask,face,-h,maskLo,h,y0)
-  m.sheet(paint,mask,face,-h,y1,h,g.eave)
+  m.sheet(paint,dark,face,-h,maskLo,h,y0)
+  if(style.front==='ntt'||big)m.sheet(paint,upper,face,-h,y1,h,g.eave)
+  else{
+    m.sheet(paint,dark,face,-h,y1,h,y1+.06)
+    m.sheet(paint,upper,face,-h,y1+.06,h,g.eave)
+  }
   let last=-h
   for(const [l,r] of holes){
-    m.sheet(paint,mask,face,last,y0,l,y1)
+    m.sheet(paint,dark,face,last,y0,l,y1)
     last=r
   }
-  m.sheet(paint,mask,face,last,y0,h,y1)
+  m.sheet(paint,dark,face,last,y0,h,y1)
   const n=m.detailed?24:10
-  m.patch(alloy,tint(f.body,.8),(u,v)=>{
+  // Roof cap; the R68 fibreglass bonnet bulges forward at the top.
+  const bulge=style.front==='bonnet'?.12:0
+  m.patch(style.front==='ntt'?alloy:paint,style.front==='ntt'?tint(f.body,.8):tint(style.face,.92),(u,v)=>{
     const x=mix(-h,h,u)
-    return [x,mix(g.eave,cap(x)-.002,v),zf]
+    return [x,mix(g.eave,cap(x)-.002,v),zf+bulge*Math.sin(v*Math.PI)*Math.max(0,1-(x/h)**4)]
   },n,2)
   // Bright trim along the top and bottom of the mask.
   m.box(chrome,0xc8cfd2,[0,maskLo,zf-.006],[2*h-.02,.02,.012])
@@ -84,9 +96,19 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     m.sticker(ink,rect,ledFace,cx,signY,-w,hh)
   }
   const sideW=h-.17-.5
-  card(placard.destination,-(h-.17+.5)/2,sideW,signH)
-  card(placard.emblem,0,signH*1.1,signH*1.1)
-  card(placard.service,(h-.17+.5)/2,Math.min(sideW,signH*2.2),signH)
+  if(style.front==='ntt'){
+    card(placard.destination,-(h-.17+.5)/2,sideW,signH)
+    card(placard.emblem,0,signH*1.1,signH*1.1)
+    card(placard.service,(h-.17+.5)/2,Math.min(sideW,signH*2.2),signH)
+  }else if(big){
+    // R211: destination over the storm door, a large route bullet screen to its left.
+    card(placard.destination,0,Math.min(1.1,2*h-1.4),signH)
+    card(placard.emblem,-(h-.17+.5)/2,signH*1.25,signH*1.25)
+  }else{
+    // Older cars: route sign over the storm door, destination over the left window.
+    card(placard.emblem,0,signH*1.15,signH*1.15)
+    if(style.front==='bonnet')card(placard.destination,-(h-.17+.5)/2,sideW,signH*.8)
+  }
 
   // Car number on the stainless below the left window.
   if(m.detailed)m.sticker(ink,placard.number,S(.004),-(h*.55),b+.62,-.36,.1)
