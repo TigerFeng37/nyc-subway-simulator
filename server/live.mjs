@@ -85,11 +85,15 @@ function observations(rows, schedule, now, history) {
   return [...result.values()]
 }
 
+const tokyoFeeds = false
 export function makeLive({ fetcher = (url, init) => globalThis.fetch(url, init), clock = Date.now, key = '' } = {}) {
   const sources = makeSources(fetcher, clock)
   const scheduleFor = registeredSchedule(key, async (url, limit) => (await requestJSON(fetcher, url, limit)).json)
   const history = new Map()
   return async function readLive() {
+    // New York: the Tokyo adapters below are disabled until the GTFS-realtime
+    // adapter replaces them. Their line codes would collide with NYC services.
+    if (!tokyoFeeds) return { now: clock(), lines: {}, trains: [], estimates: [], feeds: {} }
     const snapshot = await sources()
     const now = clock()
     const { day, seconds } = serviceClock(now)

@@ -1,5 +1,5 @@
 import type {Course,Platform} from '../course.ts'
-import {type Network,isToei,type Line,type Stop,mainCode} from '../lines.ts'
+import {type Network,isToei,type Line,type Stop,mainCode,stationKey} from '../lines.ts'
 import {canvasMap,font,latin,type Surfaces} from './materials.ts'
 import {displayLine,drawMark,drawOperator} from '../identity.ts'
 import {isEnglish} from '../i18n.ts'
@@ -25,7 +25,7 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
   const next=c.stations[st.index+1]?.stop
   const prev=c.stations[st.index-1]?.stop
   const last=c.stations.at(-1)!.stop
-  const links=Object.values(net).filter(l=>l.stops.some(s=>s.name===st.stop.name)&&l.code!==line.code&&l.code!=='Mb')
+  const links=Object.values(net).filter(l=>l.stops.some(s=>stationKey(s)===stationKey(st.stop))&&mainCode(l.code)!==mainCode(line.code))
   const make=(id:string,w:number,h:number,draw:(ctx:Ctx,w:number,h:number)=>void,brightness=.97)=>{
     const key=code+'_'+st.index+'_'+id
     keys.push(key)
@@ -112,7 +112,7 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
       const size=Math.min(31,143/item.stop.name.length)
       ;[...item.stop.name].forEach((a,k)=>text(p,a,x,138+k*size,size,hot?'#b72718':'#101923',delta-4))
       disc(p,line,x,331,Math.min(34,delta*.4),item.stop.code)
-      const options=Object.values(net).filter(l=>l.stops.some(s=>s.name===item.stop.name)&&l.code!==line.code&&l.code!=='Mb')
+      const options=Object.values(net).filter(l=>l.stops.some(s=>stationKey(s)===stationKey(item.stop))&&mainCode(l.code)!==mainCode(line.code))
       options.slice(0,3).forEach((l,k)=>disc(p,l,x,392+k*43,20,l.code))
     })
   },.79)

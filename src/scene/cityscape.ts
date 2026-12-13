@@ -114,7 +114,7 @@ export class Skyline{
     this.envelope=new Clearance(this.c)
     const [all,sky]=await Promise.all([cached??=parse(),unzip('/data/sky.bin')])
     this.all=all;this.distant=JSON.parse(new TextDecoder().decode(sky))
-    if(this.c.line.code==='T'){
+    if(this.c.line.style==='T'){
       const {buildings}=await riverData()
       const rng=random(3103)
       for(const [x,z,w,l,rotation,known] of buildings){

@@ -28,14 +28,20 @@ for (const [code, name, en, short, photoName, photoEn] of routes) {
 }
 
 const routeKey = (code:string) => code.replace(/-?\d{2}$/, '')
+const services = new Map<string, Label>()
+/** Called by the network loader for each New York line pattern (A, A_2, ...). */
+export function registerLine(code:string, short:string, name:string) {
+  services.set(code, { name, en:name, operator:'', operatorEn:'', short })
+}
 export function displayLine(code:string):Label {
-  return fictional.get(routeKey(code)) ??
+  return services.get(code) ?? services.get(code.split('_')[0]) ??
     { name:code, en:code, operator:'', operatorEn:'', short:code }
 }
 export function displayCode(code:string) {
-  const key = routeKey(code)
-  const label = fictional.get(key)
-  return label ? label.short + code.slice(key.length) : code
+  const service = services.get(code)
+  if (service) return service.short
+  // New York station ids (G35, 127) are shown as they are.
+  return code
 }
 
 // Operate on rendered notices, never on source records, stop names, licences
