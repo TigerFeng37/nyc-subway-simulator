@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type {Course,Frame} from '../course.ts'
+import {HAND,type Course,type Frame} from '../course.ts'
 import type {Surfaces} from './materials.ts'
 export const PI=Math.PI, HALF=PI/2
 export type Shade=string|number|T.Color
@@ -19,7 +19,9 @@ export function random(seed:number){
   return ()=>((n=(Math.imul(n,1664525)+1013904223)|0)>>>0)/4294967296
 }
 export const tint=(s:Shade,b:number)=>new T.Color(s).multiplyScalar(b)
+/** x is in the scene frame (see HAND in course.ts) and is mirrored here. */
 export function coord(p:Frame,x:number,y:number){
+  x*=HAND
   return new T.Vector3(p.x-p.dz*x,p.y+y,p.z+p.dx*x)
 }
 export class Batch{
@@ -46,9 +48,12 @@ export class Batch{
     return p
   }
   coord(d:number,x:number,y:number){return coord(this.frame(d),x,y)}
-  /** d = distance along track, x = right, y = railhead height. */
+  /** d = distance along track, x = right in the scene frame, y = railhead height.
+   * The mirror negates x, ry and rz. Shapes are symmetric, so a plane keeps
+   * readable text and still faces the mirrored direction. */
   place(shape:T.BufferGeometry,material:string,d:number,x:number,y:number,w:number,h:number,length:number,color:Shade=white,ry=0,rx=0,rz=0){
     const p=this.frame(d)
+    x*=HAND;ry*=HAND;rz*=HAND
     tmp.position.set(p.x-p.dz*x,p.y+y,p.z+p.dx*x)
     tmp.scale.set(w,h,length)
     tmp.rotation.set(rx,p.yaw+ry,rz,'YXZ')
@@ -100,14 +105,16 @@ export class Batch{
       const d=a+(b-a)*i/parts,p=this.frame(d),offset=shift?shift(d):0
       for(let j=0;j<span;j++){
         const [xx,y,k]=points[j]
-        const x=xx+offset
+        const sx=xx+offset,x=sx*HAND
         const index=buf.p.length/3
-        const brightness=(k??1)*(lum?lum(d,x,y):1)
+        const brightness=(k??1)*(lum?lum(d,sx,y):1)
         buf.p.push(p.x-p.dz*x,p.y+y,p.z+p.dx*x)
         buf.c.push(rgb.r*brightness,rgb.g*brightness,rgb.b*brightness)
         buf.uv.push(diffs[j]/tile,d/tile)
         // Vertical winding also works for the inside of arches with DoubleSide.
-        if(i&&j)buf.i.push(index-span-1,index-span,index,index-span-1,index,index-1)
+        // A mirrored frame reverses the winding to keep normals outward.
+        if(i&&j)HAND<0?buf.i.push(index-span-1,index,index-span,index-span-1,index-1,index)
+          :buf.i.push(index-span-1,index-span,index,index-span-1,index,index-1)
       }
     }
   }

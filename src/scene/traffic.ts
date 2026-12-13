@@ -111,7 +111,7 @@ export class Traffic {
     if(!seen)return
     this.distance=Math.abs(run.at-d)
     const nearest=c.nearest(run.at)
-    const side=nearest.side,door=clamp(Math.min(run.dwell-1,21-run.dwell)/1.9,0,1)
+    const side=nearest.door,door=clamp(Math.min(run.dwell-1,21-run.dwell)/1.9,0,1)
     this.other.update(run.v*3.6,0,side<0?door:0,side>0?door:0,elapsed,nearest.stop.name,run.dwell>0,c.limit(run.at))
     if(cars[0].visible){
       const head=run.at-c.halfTrain

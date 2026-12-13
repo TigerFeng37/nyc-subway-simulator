@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch,HALF,PI,tint,random,type ProfilePoint} from './geometry.ts'
-import {type Course,type Platform} from '../course.ts'
+import {HAND,type Course,type Platform} from '../course.ts'
 import {gapAt,gateOfTunnel,proportions} from './way.ts'
 import {type Network,clamp} from '../lines.ts'
 import type {Surfaces} from './materials.ts'
@@ -243,7 +243,7 @@ export class Station {
       for(const dz of t.doors){
         const d=centre-dz
         positions.push(d)
-        const sill=this.c.bodyEdge(centre,dz,side as 1|-1)
+        const sill=this.c.bodyEdge(centre,dz,side*HAND as 1|-1)
         if(edge-sill>.112){
           const pos=side*(sill+.745)
           this.steps.box('steel',d,pos,f-.014,t.doorWidth+.14,.035,.46,0xb7b6af,side*HALF)

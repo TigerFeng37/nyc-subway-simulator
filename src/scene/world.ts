@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {type Course} from '../course.ts'
+import {HAND,type Course} from '../course.ts'
 import type {CameraType} from '../game.ts'
 import {clamp, mix, smoothstep, type Network, type Vehicle} from '../lines.ts'
 import type {Simulation} from '../simulation.ts'
@@ -207,7 +207,7 @@ export class RailWorld {
     this.mode=mode;this.fov=0;this.rot={x:0,y:0};this.offset=0;this.seat=0
     this.train?.setInteriorCar(this.listenerCar)
     this.sitting=false
-    this.aimSide=(this.sim.stopped?this.sim.current:this.sim.target).side
+    this.aimSide=(this.sim.stopped?this.sim.current:this.sim.target).door
   }
   passengerChoice(index:number,sitting:boolean){
     this.car=clamp(index,0,this.train.cars.length-1)
@@ -300,7 +300,7 @@ export class RailWorld {
     const turn=this.rot.x
     const tilt=this.rot.y
     if(mode==='exterior'){
-      const {x:delta,d:pd,height}=exterior(c,front,face,turn,tilt,small)
+      const {x:delta,d:pd,height}=exterior(c,front,face,turn*HAND,tilt,small)
       this.eyeDistance=pd
       const p=c.place(pd,delta,height)
       this.point.set(p.x,p.y,p.z)

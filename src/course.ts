@@ -5,11 +5,20 @@ export interface TrackStop {
   layout?:'side'|'island'|'stacked'|'twin';platform?:string
   ground?:number;railZ?:number;platformDepth?:number;elevationSource?:'toei'|'shared'|'published'|'model'
 }
-export type Platform = TrackStop & {stop:Stop; index:number; half:number; outside:boolean; edge:number}
+/** `side` is in the scene frame (see HAND). `door` is the physical door side from the data, +1 = right of travel. */
+export type Platform = TrackStop & {stop:Stop; index:number; half:number; outside:boolean; edge:number; door:Dir}
 export type Track = {path:Point[];stops:TrackStop[];zones:[distance:number,tunnel:0|1,kmh:number][];profile:[d:number,altitude:number,half:number][];water?:[number,number][]}
 export type Tracks = Record<string,[Track,Track]>
 export type Frame = {x:number;y:number;z:number;dx:number;dz:number;yaw:number;pitch:number}
 export type Profile = {tunnel:boolean;limit:number;curve:number;grade:number}
+/**
+ * Lateral sign of the scene frame. The scenery code was written for Tokyo's
+ * left-hand running: the opposite track at +gap, outside platforms at side -1.
+ * New York runs on the right, so Course.place and Batch mirror every lateral
+ * offset and TrackStop.side (physical, +1 = right) is mirrored into the scene
+ * frame. Physical consumers (doors, audio, camera) use Platform.door.
+ */
+export const HAND=-1 as const
 const STEP=2
 const margin=500
 
@@ -100,7 +109,7 @@ export class Course {
     }
     this.stations=data.stops.map((s,index)=>{
       const half=clamp((s.span||0)/2,this.halfTrain+5,this.halfTrain+16)
-      return {...s,stop:line.stops[s.i],half,index,outside:!this.tunnel(s.d),edge:this.platformEdge(s,half)}
+      return {...s,side:s.side*HAND as Dir,door:s.side,stop:line.stops[s.i],half,index,outside:!this.tunnel(s.d),edge:this.platformEdge(s,half)}
     })
   }
   /** The wheelsets follow the track. A long rigid coach joins the two
@@ -113,7 +122,8 @@ export class Course {
       dx:dx/n,dz:dz/n,yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(b.y-a.y,n)}
   }
   /** Lateral extent of the coach at the longitudinal coordinate z in that
-   * coach's local frame. Used for clearance and retractable boarding plates. */
+   * coach's local frame. Used for clearance and retractable boarding plates.
+   * `side` is physical (+1 = right of travel). */
   bodyEdge(centre:number,z:number,side:Dir,body=this.coach(centre)){
     const p=this.frame(centre-z)
     const x=body.x-body.dx*z-body.dz*side*this.line.train.width*.5
@@ -158,8 +168,10 @@ export class Course {
     return {x:mix(this.x[i],this.x[i+1],f),y:mix(this.y[i],this.y[i+1],f),z:mix(this.z[i],this.z[i+1],f),
       dx:-Math.sin(yaw),dz:-Math.cos(yaw),yaw,pitch:Math.atan(this.grade(d))}
   }
+  /** `lateral` is in the scene frame and is mirrored by HAND. */
   place(d:number,lateral:number,height=0){
     const p=this.frame(d)
+    lateral*=HAND
     p.x-=p.dz*lateral;p.z+=p.dx*lateral;p.y+=height
     return p
   }

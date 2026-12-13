@@ -223,7 +223,7 @@ export class Hud {
     const state=$('#state-pill')
     const label=sim.phase==='driving'?
       (sim.autoBraking?tr('自動制動','Auto braking'):auto?tr('自動運転','Automatic'):tr('手動運転','Manual')):tr(...labels[sim.phase])
-    const side=sim.phase==='open'||sim.phase==='opening'?(sim.current.side>0?tr('右側 ',' · right'):tr('左側 ',' · left')):''
+    const side=sim.phase==='open'||sim.phase==='opening'?(sim.current.door>0?tr('右側 ',' · right'):tr('左側 ',' · left')):''
     $('span',state).textContent=isEnglish()?label+side:side+label
     state.classList.toggle('alarm',sim.phase==='missed'||sim.overLimit&&sim.phase==='driving')
     const ideal=Math.round(sim.reference)
