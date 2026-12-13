@@ -1,0 +1,55 @@
+name: Deploy to Cloudflare Workers
+
+# Deploys main to Cloudflare. Needs repository secrets CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID. Optional repository variables: WORKER_NAME, CUSTOM_DOMAIN.
+# See docs/deploy.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build client and Worker
+        run: npm run build
+        env:
+          WORKER_NAME: ${{ vars.WORKER_NAME }}
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+      - name: Skip deploy without Cloudflare secrets
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::warning::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set. Built but did not deploy."
+      - name: Deploy
+        id: deploy
+        if: env.HAS_TOKEN == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          command: deploy --config dist/server/wrangler.json
+      - name: Check the deployed site
+        if: env.HAS_TOKEN == 'true' && steps.deploy.outputs.deployment-url != ''
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          curl -fsS "$URL/" | grep -q '<html lang="en"'
+          curl -fsS -o /dev/null "$URL/data/rail.json"
+          echo "Deployed to $URL" >> "$GITHUB_STEP_SUMMARY"
