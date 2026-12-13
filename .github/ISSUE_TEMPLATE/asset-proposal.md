@@ -18,4 +18,4 @@ Who made the asset or dataset? Link to the source and its terms. Mention any att
 
 Include the units, orientation, stop identifiers or model dimensions that matter. Which details have you checked? Which are estimates?
 
-For examples see [Proposing another city](https://github.com/oneplus7profan-jpg/tokyo-subway-simulator/blob/main/docs/adding-a-city.md).
+For the data conventions see [How the network is built](../../docs/adding-a-city.md).
