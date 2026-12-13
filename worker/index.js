@@ -18,7 +18,7 @@ export default {
   async fetch(request,env){
     const {pathname,origin}=new URL(request.url)
     if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}})
-    if(pathname==='/api/health')return json({app:'Tokyo Subway Simulator',status:'ok'})
+    if(pathname==='/api/health')return json({app:'NYC Subway Simulator',status:'ok'})
     if(pathname==='/api/live'){
       try{
         return json(await getLive())

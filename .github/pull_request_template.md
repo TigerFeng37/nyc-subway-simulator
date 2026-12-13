@@ -1,10 +1,10 @@
 ## What changed?
 
-Describe one change and why it helps. English and Japanese are both welcome.
+Describe one change and why it helps.
 
 ## How to check it
 
-Include the line, direction, station and camera when relevant. List the tests you ran and any remaining limitations.
+Include the route, direction, station and camera when relevant. List the tests you ran and any remaining limitations.
 
 ## Assets and data, if applicable
 
