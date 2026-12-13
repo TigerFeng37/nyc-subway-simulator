@@ -1,68 +1,46 @@
-# 運行情報と列車位置
+# Service status and train positions
 
-このシミュレーターは非公式のローカル用ソフトウェアです。列車位置を表示する地図と、乗車後に進むシミュレーションは別々に動きます。実際の移動や乗り換えには、鉄道各社の公式案内をご確認ください。
+This simulator is an unofficial, non-commercial fan project with no affiliation with any transit agency. Train positions on the map and the ride simulation run separately. For real trips, check the operator's official information.
 
-## 地図の読み方
+## Reading the map
 
-| 表示 | 何が分かるか | どこまでが推定か |
+| Label | What it shows | What is estimated |
 | --- | --- | --- |
-| 実データ | 東京都交通局が配信した列車番号、駅または駅間、進行方向、行先、配信された遅延秒数 | 駅間の細かな位置と更新間の移動量は、駅間距離・時刻表・直前の配信を使った補間 |
-| 時刻表推定 | 時刻表上、その時刻に運行する列車と停車駅 | 駅間の位置と秒単位の着発時刻。運休や遅延は個別に反映できない |
-| パターン推定 | 曜日と時間帯に応じた運行本数、停車パターン | Pから始まる番号、発車時刻、位置をシミュレーターで生成 |
+| Live | Trains from the public real-time subway feeds: route, direction, the station the train is at or heading to, its remaining stops and destination | The exact position between two stations, interpolated from predicted arrival times and typical running times |
+| Timetable estimate | Trains the published schedule has running at this moment | Everything: delays, cancellations and service changes are not reflected |
 
-列車を選ぶと、そのときの位置や停車駅をもとに乗車・運転を開始します。乗車後の位置は自動運転やプレイヤーの操作で決まります。直通列車は地下鉄線内の接続駅までを扱います。車両はその路線の代表形式です。配信情報から個々の車両形式や編成番号までは特定できません。
+## Sources
 
-都営の配信列車を選んで等速で乗車すると、運転の進みすぎを抑えるため、補間した位置との差と停車状態を巡航速度や駅での待ち時間に反映します。実車が先発した場合は停車時間を短縮します。手動運転、倍速中、位置差が380 mを超えた場合、配信が古い場合には自動補正を休止します。自車の位置は連続的に動き、実車と到着時刻がずれることもあります。
+- **Real-time train positions and predictions:** the public New York City subway GTFS-realtime feeds, one per group of routes (1-7 and 42 St Shuttle; A C E, Rockaway Park Shuttle; B D F M, Franklin Av Shuttle; G; J Z; L; N Q R W; Staten Island Railway). They are open, need no key, and are used under the publisher's developer terms. This project is not endorsed by the publisher.
+- **Service status:** the public subway alerts feed. Only the category of each active alert (for example "Delays" or "Planned - Part Suspended") is shown, never the published wording. Station notices, boarding changes and extra service are not counted as disruptions.
+- **Timetable fallback:** the public static subway GTFS (`gtfs_subway.zip`), reduced to stopping patterns and departure times by `scripts/prepare-feed.mjs`. The bundled version is listed in `server/data/timetable.json` under `version`.
 
-複線の区間では、乗車時点の反対方向の列車間隔を基に対向列車を走らせます。位置情報がないときはフリー走行用の対向列車を使います。3D空間の対向車は簡略化した運行で、表示中の実列車の運用番号・形式と必ずしも一致しません。
+Route letters and numbers, colors and station names are factual descriptions of the services, not logos.
 
-## 都営地下鉄
+## How trains are placed
 
-東京都交通局・公共交通オープンデータ協議会の[列車ロケーション情報](https://ckan.odpt.org/dataset/r_train_location-toei)、[運行情報](https://ckan.odpt.org/dataset/r_train_status-toei)、[列車時刻表](https://ckan.odpt.org/dataset/r_train_timetable-toei)、[路線系統情報](https://ckan.odpt.org/dataset/r_route-toei)を加工しています。[クリエイティブ・コモンズ 表示 4.0 国際](https://creativecommons.org/licenses/by/4.0/deed.ja)の下で提供されるデータです。運行情報の「15分以上の遅延情報なし」は、小さな遅れが生じている可能性を含みます。
+Each realtime trip is matched to the game line (stopping pattern) of its route that serves the most of its remaining stations. Stops a trip makes that are not on that pattern, such as late-night local stops on an express pattern, are passed through, and the train is labelled Local. A train is shown:
 
-- 三田線の目黒〜白金高輪は列車位置の提供対象外です。時刻表から推定し、既に実データにある列車番号は重ねて表示しません。
-- 大江戸線では都庁前を通る順に合わせて出発点と周回後の位置を区別します。都庁前に停車中で直前の観測がない場合は、時刻表から推定します。列車番号の末尾の区別は配信元の表記に従います。
-- 浅草線から京急線に入る場合、シミュレーション上の終点は泉岳寺です。
+- at a station when the feed says it is stopped there;
+- between the previous and next station otherwise, moving at the typical scheduled running time for that block. A later, later-arriving prediction holds the train in place instead of moving it backwards;
+- at its origin platform from shortly before departure, when the trip has not started yet.
 
-同梱時刻表の取得日は2026年12月12日です。配信元の適用日と曜日区分ごとの列車数は以下の通りです。
+Trips not yet assigned to a train, trips with no remaining stops and trains not heard from for 15 minutes are left out.
 
-| 路線 | 平日 | 土曜・休日 |
-| --- | --- | --- |
-| 浅草線 | 2026年11月24日、650本 | 2026年11月21日、610本 |
-| 三田線 | 2026年3月16日、406本 | 2026年3月14日、352本 |
-| 新宿線 | 2025年3月17日、396本 | 2025年3月15日、359本 |
-| 大江戸線 | 2025年3月17日、452本 | 2025年3月15日、387本 |
+## Updates and gaps
 
-## 東京メトロ
+`GET /api/live` returns `trains` (live) and `estimates` (timetable). `basis` is `live` or `timetable`. `now` and `updatedAt` are Unix milliseconds. Station indices start at 0 in each line of `rail.json`, in GTFS direction 0 (northbound) order: `dir` 1 is northbound, -1 southbound. `to` is `null` while stopped. `stopIndices` lists the stations the train still calls at.
 
-9路線の運行状態は[東京メトロ公式サイト](https://www.tokyometro.jp/index.html)の一般向け運行情報を参照し、状態の区分を表示します。運転終了や全線運転見合わせを確認した場合は、その路線の推定列車を非表示にします。丸ノ内線の運行状態は方南町支線にも適用します。公式サイトの[情報配信基準](https://www.tokyometro.jp/news/2026/223726.html)では5分以上の遅れ、またはその見込みが対象です。路線ごとの発表時刻がないため、表示時刻は配信サーバーの応答日時です。
+Feeds are fetched only when a browser asks: positions at most every 30 seconds and alerts every 60 seconds, shared by every viewer of one server. A position feed older than 3 minutes, or one that fails, is treated as unavailable. When a route group has no usable feed, or a route has no live trains at all, its lines fall back to the timetable. `feeds` reports each group as `trains-<group>`, plus `trains` (all groups) and `alerts`: `ok`, `stale` or `unavailable`.
 
-2026年12月12日の確認では、[東京メトロのODPT配信一覧](https://ckan.odpt.org/organization/tokyometro)に個別列車の位置配信はなく、[GTFS Realtime](https://ckan.odpt.org/dataset/r_train_gtfs_rt-odpt_train-tokyometro)は運行アラートのみでした。[公式の運行情報ページ](https://www.tokyometro.jp/unkou/history/ginza.html)では、個別の走行位置の確認先として公式アプリを案内しています。
+Times follow New York, including daylight saving changes. The subway runs 24 hours a day: trains after midnight are read from both today's and yesterday's service day, as GTFS times past 24:00 require. Holidays follow the schedule's own calendar exceptions. A line with no train scheduled within 30 minutes is reported as having no service now.
 
-標準設定では[公式サイトの旧列車時刻表](https://www.tokyometro.jp/station/timetable.html?dr=b&dt=dk&h=11&ln=ginza&m=40&st=ginza)から、平日と土曜・休日、方向別、時間帯別の列車本数と平均的な停車パターンを集計しました。参照ファイルの更新年は2022〜2023年です。元の時刻表、列車番号、個別の発車時刻は同梱していません。[2026年3月改正](https://www.tokyometro.jp/news/images_h/metroNews251212_105.pdf)の東西線・千代田線と、[2026年9月改正](https://www.tokyometro.jp/news/images_h/metroNews260806_64.pdf)の銀座線・丸ノ内線について、一部時間帯の本数を公表値で補正しました。たとえば銀座線の日中は毎時20本、丸ノ内線の池袋〜中野坂上は毎時15本です。全時間帯の現行ダイヤや臨時列車とは一致しません。方南町支線と本線の運転は別々に推定します。
+## Commands
 
-GitHub版では、曜日・方向・時間帯別の本数と停車パターンを残し、個別便の所要時間を含む旧版のデータを除きました。`server/data/metro-service.json` では、運行本数が5本以上のパターンから方向別に平日・休日を通算し、駅間の走行秒数と各駅の停車秒数を加重平均しました。元の集計値は5秒単位で丸められており、再集計後の秒数は近似です。標本が不足する終点の停車時間は25秒と仮定します。速達列車は途中駅の停車時間を省き、通過駅ごとに加減速分を16秒短縮します。公開サイトでの推定位置とは差が出ることがあります。
+Use Node.js 24 from the project root.
 
-この配布版は認証キー不要です。登録制の時刻表は自動取得しません。
-
-## 更新と欠測
-
-`GET /api/live` の `trains` が実データ、`estimates` が推定です。`basis` はそれぞれ `live`、`timetable`、`pattern` を示します。`now` と `updatedAt` はUnix時刻のミリ秒単位です。実列車の `updatedAt` は配信元の生成時刻、推定列車では計算した時刻です。駅の添字は `rail.json` 内の路線ごとに0から始まります。停車中は `to` が `null` です。快速・急行の通過駅と停車駅は `stopIndices` で区別できます。
-
-ブラウザから照会があったときだけ、都営の列車位置は最短30秒、各社の運行情報は最短60秒間隔で取得します。複数のタブからの照会もサーバー内でまとめます。提供元の処理や配信キャッシュにより、画面に反映されるまで時間差があります。
-
-更新失敗時、実列車データが生成から2分経過した場合、または配信元の有効期限が切れた場合は、該当位置を実データとして扱いません。路線の位置情報が欠測した場合は推定を使います。運行情報が取得できないときは未取得と表示します。`feeds` の `ok` は照会成功、`unavailable` は未取得、`stale` は直近データ失効、`disabled` は未配信の項目です。
-
-日付は日本時間の午前3時で切り替えます。[内閣府の国民の祝日](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html)から2025〜2027年の休日を抽出しました。土日・祝日に加え、[東京メトロ](https://www.tokyometro.jp/info/225701.html?height=650)と[東京都交通局](https://www.kotsu.metro.tokyo.jp/pickup_information/news/toden/2026/tdn_i_2026113012915_h.html)の年末年始の案内に合わせて12月30日〜1月3日を休日扱いとしています。
-
-## 検証と更新コマンド
-
-プロジェクト直下でNode.js 24を使います。
-
-| コマンド | 目的 |
+| Command | Purpose |
 | --- | --- |
-| `node --test tests/live.test.mjs` | 外部通信なしで、休日・停車順・方向・再接続・期限切れ・任意キーの処理などを検証 |
-| `node scripts/live/check.mjs` | 公式配信に接続し、時刻、状態、路線ごとの実データ・推定件数を確認 |
-| `node scripts/live/toei.mjs` | 都営4路線の時刻表と祝日一覧を再取得して同梱データを更新 |
-
-データを更新した場合は列車番号・駅順を確認し、`node scripts/prepare-feed.mjs` でJSONを生成し直してからテスト、再ビルド、再起動を行います。外部公開や再配布を行う場合は、[東京メトロのサイト利用条件](https://www.tokyometro.jp/terms/index.html)と各データのライセンスを別途確認してください。鉄道会社にこのシミュレーターについて問い合わせることはお控えください。
+| `node --test tests/live.test.mjs` | Offline checks: New York time and DST, calendars, pattern matching, protobuf decoding, placement, fallback, alerts |
+| `node scripts/live/check.mjs` | Connects to the real feeds and prints feed states and live/timetable counts per line |
+| `node scripts/prepare-feed.mjs` | Downloads the static GTFS and regenerates `server/data/stops.json` and `timetable.json`. Run it after `public/data/rail.json` changes |

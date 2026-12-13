@@ -4,10 +4,10 @@ import { getLive } from '../../server/live.mjs'
 import { stops } from '../../server/rail.mjs'
 
 const result = await getLive()
-const jst = ms => ms ? new Date(ms).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) : '—'
-console.log('JST', jst(result.now))
+const ny = ms => ms ? new Date(ms).toLocaleString('en-US', { timeZone: 'America/New_York' }) : '-'
+console.log('New York', ny(result.now))
 console.table(Object.entries(result.feeds).map(([source, feed]) => ({
-  source, state: feed.state, fetched: jst(feed.fetchedAt), observed: jst(feed.sourceAt),
+  source, state: feed.state, fetched: ny(feed.fetchedAt), observed: ny(feed.sourceAt),
 })))
 const vehicles = [...result.trains, ...result.estimates]
 assert.equal(new Set(vehicles.map(t => t.id)).size, vehicles.length)
@@ -19,9 +19,9 @@ for (const t of vehicles) {
 }
 console.table(Object.entries(result.lines).map(([line, state]) => {
   const count = basis => vehicles.filter(t => t.line === line && t.basis === basis).length
-  return { line, status: state.status, live: count('live'), timetable: count('timetable'), pattern: count('pattern') }
+  return { line, status: state.status, text: state.text, live: count('live'), timetable: count('timetable') }
 }))
-if (['toeiTrains', 'toeiStatus', 'metroStatus'].some(key => result.feeds[key].state !== 'ok')) {
-  console.error('接続状況・配信時刻を確認してください。未取得の列車は推定に切り替わります。')
+if (Object.values(result.feeds).some(feed => feed.state !== 'ok')) {
+  console.error('Some feeds are not current. Lines without positions fall back to the timetable.')
   process.exitCode = 1
 }

@@ -1,251 +1,158 @@
-import holidays from './data/holidays.json' with { type: 'json' }
-import patterns from './data/metro-service.json' with { type: 'json' }
-import timetable from './data/toei.json' with { type: 'json' }
-import { metro, odptTrip, stops } from './rail.mjs'
+import timetable from './data/timetable.json' with { type: 'json' }
+import { lineInfo, stops } from './rail.mjs'
 
-const holidayDates = new Set(holidays)
-const HOUR = 3600_000
+const ZONE = 'America/New_York'
+const DAY = 86400
+const parts = new Intl.DateTimeFormat('en-US', {
+  timeZone: ZONE, hourCycle: 'h23',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+})
 
-// Tokyo does not observe DST. A 00:30 departure still uses yesterday's day type.
-export function serviceClock(ms) {
-  const local = new Date(ms + 9 * HOUR)
-  let seconds = (ms + 9 * HOUR) % (24 * HOUR) / 1000
-  if (seconds < 3 * 3600) {
-    local.setUTCDate(local.getUTCDate() - 1)
-    seconds += 24 * 3600
-  }
-  const date = local.toISOString().slice(0, 10)
-  const holiday = [0, 6].includes(local.getUTCDay()) || holidayDates.has(date)
-    || /-(12-3[01]|01-0[1-3])$/.test(date)
-  return { date, day: holiday ? 'SaturdayHoliday' : 'Weekday', seconds }
+// New York wall-clock fields for an instant, and the UTC offset in ms.
+export function localTime(ms) {
+  const p = Object.fromEntries(parts.formatToParts(new Date(ms)).map(x => [x.type, x.value]))
+  const wall = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second)
+  return { year: +p.year, month: +p.month, day: +p.day, offset: wall - Math.floor(ms / 1000) * 1000 }
 }
 
-// Estimate every trip from shared segment averages, including infrequent
-// stopping patterns. Travel is indexed by the origin in each direction.
-function offsetsFor(line, dir, anchor, indices) {
-  const { travel, dwell } = patterns.timings[line][dir]
-  const offsets = []
-  let elapsed = 0
-  for (let i = 0; i < indices.length; i++) {
-    const stop = indices[i]
-    if (i > 0) {
-      const prev = indices[i - 1]
-      const count = (stop - prev) * dir
-      if (!Number.isInteger(count) || count <= 0 || !stops[line][stop]) throw Error('Invalid stopping order for ' + line)
-      let run = 0
-      for (let k = prev; k !== stop; k += dir) run += travel[k]
-      // Skipping a stop avoids both dwell and part of the braking cycle.
-      const metres = Math.abs(stops[line][stop].d - stops[line][prev].d)
-      elapsed += Math.max(run - 16 * (count - 1), Math.ceil(metres / 24 + 12))
-    }
-    offsets.push(elapsed)
-    elapsed += dwell[stop]
-    offsets.push(elapsed)
-  }
-  const k = indices.findIndex(i => (i - anchor) * dir >= 0)
-  if (k < 0 || (k === 0 && indices[k] !== anchor)) throw Error('Invalid anchor for ' + line)
-  let origin = offsets[k * 2 + 1]
-  if (indices[k] !== anchor) {
-    const start = stops[line][indices[k - 1]].d
-    const ratio = (stops[line][anchor].d - start) / (stops[line][indices[k]].d - start)
-    const a = offsets[k * 2 - 1]
-    origin = Math.round(a + ratio * (offsets[k * 2] - a))
-  }
-  return offsets.map(t => t - origin)
+const pad = n => String(n).padStart(2, '0')
+const dateText = (y, m, d) => y + pad(m) + pad(d)
+
+// GTFS measures stop times from "noon minus 12 hours" of the service day,
+// which is midnight except on DST change days. Times past 24:00 belong to
+// the previous service day, so both days are checked: the subway runs 24/7.
+export function serviceStart(date) {
+  const y = +date.slice(0, 4), m = +date.slice(4, 6), d = +date.slice(6, 8)
+  const guess = Date.UTC(y, m - 1, d, 12)
+  // 17:00 UTC is noon or 1 PM in New York, clear of the 2 AM DST change.
+  const noon = guess - localTime(guess + 5 * 3600_000).offset
+  return noon - 12 * 3600_000
 }
 
-// Spread departures across each hour using historical counts. Running
-// times and train numbers are synthetic and stable across refreshes.
-function dispatch(line, groups, day) {
-  const trips = []
-  for (const { dir, first, last, anchor, patterns } of groups) {
-    const templates = patterns.map(p => ({ ...p, offsets: offsetsFor(line, dir, anchor, p.indices) }))
-    for (let i = 0; i < 22; i++) {
-      const hour = (i + 4) * 3600
-      const begin = Math.max(hour, first)
-      const end = Math.min(hour + 3600, last)
-      const order = []
-      for (const pattern of templates) {
-        const n = pattern.hours[i]
-        for (let j = 0; j < n; j++) order.push({ pattern, rank: (j + 0.5) / n })
-      }
-      order.sort((a, b) => a.rank - b.rank)
-      for (const [slot, { pattern }] of order.entries()) {
-        const t = Math.round(begin + (end - begin) * (slot + (dir > 0 ? 0.37 : 0.63)) / order.length)
-        const { indices, offsets, type } = pattern
-        trips.push({
-          indices, type, times: offsets.map(s => t + s),
-          destination: stops[line][indices.at(-1)].name,
-        })
-      }
-    }
-  }
-  applyPublishedFrequencies(trips, line, day === 'Weekday')
-  trips.sort((a, b) => a.times[0] - b.times[0])
-  const starts = new Map()
-  for (const trip of trips) {
-    // A frequency at a central station can otherwise synthesize departures
-    // well before opening on early services running only part of the line.
-    const start = trip.indices[0]
-    const key = start + ':' + Math.sign(trip.indices.at(-1) - start)
-    const first = line === 'T' && start === 13 ? 4 * 3600 + 58 * 60 : 5 * 3600
-    const earliest = Math.max(first, (starts.get(key) ?? 0) + 75)
-    if (trip.times[1] < earliest) {
-      const shift = earliest - trip.times[1]
-      trip.times = trip.times.map(time => time + shift)
-    }
-    starts.set(key, trip.times[1])
-  }
-  trips.forEach((trip, i) => { trip.number = 'P' + String(i + 1).padStart(3, '0') })
-  return trips
+export function serviceDays(ms) {
+  const { year, month, day } = localTime(ms)
+  const today = dateText(year, month, day)
+  const back = new Date(Date.UTC(year, month - 1, day - 1))
+  const yesterday = dateText(back.getUTCFullYear(), back.getUTCMonth() + 1, back.getUTCDate())
+  return [today, yesterday].map(date => ({ date, seconds: (ms - serviceStart(date)) / 1000 }))
 }
 
-// Departures per hour at the reference stations in Tokyo Metro's March
-// and September 2026 revisions. These are counts, not an exact timetable.
-function applyPublishedFrequencies(trips, line, weekday) {
-  function hourly(station, dir, start, counts, shortCounts) {
-    function departure(t) {
-      const k = t.indices.indexOf(station)
-      return k < 0 || Math.sign(t.indices.at(-1) - station) !== dir ? -1 : t.times[2 * k + 1]
-    }
-    for (const [offset, count] of counts.entries()) {
-      const hour = start + offset
-      const selected = trips.filter(t => Math.floor(departure(t) / 3600) === hour)
-      if (!selected.length) continue
-      selected.sort((a, b) => departure(a) - departure(b))
-      for (const t of selected) trips.splice(trips.indexOf(t), 1)
-      const shorts = selected.filter(t => !t.indices.includes(0))
-      const whole = selected.filter(t => t.indices.includes(0))
-      const target = shortCounts?.[offset]
-      for (let i = 0; i < count; i++) {
-        let pool = selected
-        if (target != null && shorts.length && whole.length) {
-          pool = Math.floor((i + 1) * target / count) > Math.floor(i * target / count) ? shorts : whole
-        }
-        const template = pool[Math.floor(i * pool.length / count)]
-        const time = Math.round((hour + (i + (dir > 0 ? 0.37 : 0.63)) / count) * 3600)
-        const shift = time - departure(template)
-        trips.push({ ...template, times: template.times.map(t => t + shift) })
-      }
-    }
+// Service ids running on a YYYYMMDD date, from calendar.txt and its exceptions.
+export function activeServices(date) {
+  const weekday = (new Date(Date.UTC(+date.slice(0, 4), +date.slice(4, 6) - 1, +date.slice(6, 8))).getUTCDay() + 6) % 7
+  const active = new Set()
+  for (const c of timetable.calendar) {
+    if (c.days[weekday] && c.start <= date && date <= c.end) active.add(c.service)
   }
-  if (line === 'G') {
-    for (const dir of [-1, 1]) {
-      const station = dir > 0 ? 4 : 5 // Akasaka-mitsuke, Tameike-sanno
-      hourly(station, dir, 10, Array(weekday ? 6 : 10).fill(20))
-      if (weekday) {
-        hourly(station, dir, 8, [dir > 0 ? 28 : 27])
-        hourly(station, dir, 17, [26, 27])
-      } else hourly(station, dir, 20, dir > 0 ? [17, 14] : [16, 13])
-    }
+  for (const [service, day, type] of timetable.exceptions) {
+    if (day !== date) continue
+    if (type === 1) active.add(service)
+    else active.delete(service)
   }
-  if (line === 'M') {
-    const counts = Array(weekday ? 4 : 9).fill(15)
-    hourly(5, 1, weekday ? 11 : 10, counts, weekday ? [4, 4, 4, 5] : counts.map(() => 4))
-    hourly(24, -1, weekday ? 11 : 10, counts, weekday ? [4, 4, 4, 5] : [3, ...Array(8).fill(4)])
+  // Past the end of the bundled feed, keep running the regular week.
+  if (!active.size && timetable.calendar.every(c => c.end < date)) {
+    for (const c of timetable.calendar) if (c.days[weekday]) active.add(c.service)
   }
-  if (line === 'T' && weekday) hourly(11, 1, 16, [13, 17, 20]) // Monzen-nakacho
-  if (line === 'C') {
-    if (weekday) hourly(0, 1, 7, [16, 21, 18]) // Yoyogi-uehara
-    else hourly(19, -1, 7, [6, 6], [3, 4]) // Kita-ayase, including the shuttle
-  }
+  return active
 }
 
-export function indexTrips(trips, basis) {
-  return { trips, basis, byNumber: new Map(trips.map(trip => [trip.number, trip])) }
-}
+// Unpack the base-36 strings written by scripts/prepare-feed.mjs.
+const n36 = text => parseInt(text, 36)
+const sums = list => { let total = 0; return list.map(v => (total += v)) }
+const patterns = timetable.patterns.split('|').map(entry => {
+  const [key, indices, offsets] = entry.split(';')
+  const times = sums(offsets.split(',').map(n36))
+  return { key, indices: indices.split(',').map(n36), offsets: times, span: times.at(-1) }
+})
+const longest = Math.max(...patterns.map(p => p.span))
+let previousStart = 0
+const rows = timetable.trips.split('|').map(entry => { // [pattern, start, service, terminal], sorted by start
+  const [p, delta, service, terminal] = entry.split(',').map(n36)
+  previousStart += delta
+  return [p, previousStart, service, terminal]
+})
+export const feedVersion = timetable.version
 
-const offline = {}
-for (const day of ['Weekday', 'SaturdayHoliday']) {
-  const lines = {}
-  for (const [line, trips] of Object.entries(timetable[day])) lines[line] = indexTrips(trips, 'timetable')
-  for (const [line, groups] of Object.entries(patterns[day])) lines[line] = indexTrips(dispatch(line, groups, day), 'pattern')
-  offline[day] = lines
+function firstStartingAfter(seconds) {
+  let lo = 0, hi = rows.length
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (rows[mid][1] < seconds) lo = mid + 1; else hi = mid }
+  return lo
 }
-export function localSchedule(day) { return offline[day] }
 
 // Compute a position between *adjacent* stations, even for express trains.
 // stopIndices retains the actual stopping pattern for the next-stop HUD.
-export function tripPosition(line, trip, seconds) {
-  const { times, indices } = trip
+export function tripPosition(key, indices, times, seconds) {
   if (seconds < times[0] || seconds >= times.at(-1)) return null
   const dir = Math.sign(indices.at(-1) - indices[0])
+  const list = stops[key]
   for (let i = 0; i < indices.length; i++) {
     const start = indices[i]
-    if (seconds < times[2 * i + 1]) return { from: start, to: null, dir, progress: 0, segmentSeconds: 0 }
     const departure = times[2 * i + 1]
+    if (seconds < departure) return { from: start, to: null, dir, progress: 0, segmentSeconds: 0 }
     const arrival = times[2 * i + 2]
     if (seconds >= arrival) continue
-    const list = stops[line]
     const end = indices[i + 1]
     const distance = list[end].d - list[start].d
-    const metres = list[start].d + distance * (seconds - departure) / (arrival - departure)
+    const metres = list[start].d + distance * (seconds - departure) / Math.max(1, arrival - departure)
     let from = start
     while (from + dir !== end && (metres - list[from + dir].d) * dir >= 0) from += dir
     const to = from + dir
     const segment = list[to].d - list[from].d
-    return { from, to, dir, progress: (metres - list[from].d) / segment,
-      segmentSeconds: (arrival - departure) * segment / distance }
+    return {
+      from, to, dir, progress: segment ? (metres - list[from].d) / segment : 0,
+      segmentSeconds: (arrival - departure) * Math.abs(segment / (distance || 1)),
+    }
   }
   return null
 }
 
-export function estimateLine(line, schedule, seconds, now) {
-  const estimates = []
-  for (const trip of schedule.trips) {
-    const position = tripPosition(line, trip, seconds)
-    if (!position) continue
-    estimates.push({
-      id: schedule.basis + '-' + line + '-' + trip.number,
-      line, ...position, basis: schedule.basis, updatedAt: now, delay: null,
-      type: trip.type, number: trip.number, destination: trip.destination,
-      destinationIndex: trip.indices.at(-1), stopIndices: trip.indices,
-    })
-  }
-  return estimates
+const clock = seconds => {
+  const s = ((Math.round(seconds) % DAY) + DAY) % DAY
+  return pad(Math.floor(s / 3600)) + pad(Math.floor(s / 60) % 60)
 }
 
-// A registered ODPT consumer may use the current Metro timetable. Never
-// persist or expose the key, URLs with credentials or full timetable records.
-// An explicit server-side caller may supply this option. The public Worker
-// is keyless. Cache parsed trips only, never a Promise from another invocation.
-export function registeredSchedule(key, request) {
-  let fetched = 0
-  let currentDay
-  let overrides = {}
-  async function load(day) {
-    const lines = {}
-    for (const [line, name] of Object.entries({ ...metro, Mb: 'MarunouchiBranch' })) {
-      const url = new URL('https://api.odpt.org/api/v4/odpt:TrainTimetable')
-      url.searchParams.set('odpt:railway', 'odpt.Railway:TokyoMetro.' + name)
-      url.searchParams.set('odpt:calendar', 'odpt.Calendar:' + day)
-      url.searchParams.set('acl:consumerKey', key)
-      try {
-        const rows = await request(url, 22_000_000)
-        if (!Array.isArray(rows) || rows.length < 10 || rows.length >= 1000) continue
-        for (const code of line === 'M' ? ['M', 'Mb'] : [line]) {
-          const mapped = rows.map(row => odptTrip(code, row)).filter(Boolean)
-          const byNumber = new Map(lines[code]?.byNumber ?? [])
-          for (const trip of mapped) byNumber.set(trip.number, trip)
-          const trips = [...byNumber.values()]
-          const directions = new Set(trips.map(t => Math.sign(t.indices.at(-1) - t.indices[0])))
-          if (trips.length < 10 || directions.size !== 2) continue
-          lines[code] = indexTrips(trips, 'timetable')
-        }
-      } catch (error) {
-        if ([401, 403, 429].includes(error?.status)) break
-      }
+// Scheduled trains running at `now`, keyed by line. Train numbers are the
+// scheduled departure time plus origin, stable across refreshes.
+export function estimate(now) {
+  const byLine = {}
+  for (const { date, seconds } of serviceDays(now)) {
+    const services = activeServices(date)
+    const ids = new Set(timetable.services.flatMap((s, i) => services.has(s) ? [i] : []))
+    for (let r = firstStartingAfter(seconds - longest); r < rows.length && rows[r][1] <= seconds + 120; r++) {
+      const [p, start, service, terminal] = rows[r]
+      if (!ids.has(service)) continue
+      const { key, indices, offsets, span } = patterns[p]
+      if (seconds >= start + span) continue
+      const times = offsets.map(t => t + start)
+      // Show the train at its origin platform for two minutes before it leaves.
+      times[0] = Math.min(times[0], times[1] - 120)
+      const position = tripPosition(key, indices, times, seconds)
+      if (!position) continue
+      const origin = stops[key][indices[0]]
+      const number = clock(start) + ' ' + origin.code
+      ;(byLine[key] ??= []).push({
+        id: 'timetable-' + key + '-' + date + '-' + r,
+        line: key, number, ...position, basis: 'timetable', updatedAt: now, delay: null,
+        type: lineInfo[key].express ? 'Express' : 'Local', destination: timetable.terminals[terminal] ?? stops[key][indices.at(-1)].name,
+        destinationIndex: indices.at(-1), stopIndices: indices,
+      })
     }
-    if (day === currentDay) overrides = lines
   }
-  return async function schedule(day, now) {
-    if (!key) return offline[day]
-    if (day !== currentDay || now - fetched >= 12 * HOUR) {
-      if (day !== currentDay) overrides = {}
-      currentDay = day
-      fetched = now
-      await load(day)
+  return byLine
+}
+
+// Lines with any scheduled train within `window` ms of now. Night shuttles
+// can leave 20-minute gaps, which are not closures.
+export function servedNear(now, window = 30 * 60_000) {
+  const keys = new Set()
+  const w = window / 1000
+  for (const { date, seconds } of serviceDays(now)) {
+    const services = activeServices(date)
+    const ids = new Set(timetable.services.flatMap((s, i) => services.has(s) ? [i] : []))
+    for (let r = firstStartingAfter(seconds - w - longest); r < rows.length && rows[r][1] <= seconds + w; r++) {
+      const [p, start, service] = rows[r]
+      if (ids.has(service) && start + patterns[p].span >= seconds - w) keys.add(patterns[p].key)
     }
-    return { ...offline[day], ...overrides }
   }
+  return keys
 }

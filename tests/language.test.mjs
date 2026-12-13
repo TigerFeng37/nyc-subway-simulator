@@ -6,8 +6,6 @@ import { branches, networkFrom, optionsAt, routeName } from '../src/lines.ts'
 import { displayCode } from '../src/identity.ts'
 import { lineList, stationRows, trainRows } from '../src/dialogs.ts'
 import { basis, jstatus, rowText } from '../src/ui.ts'
-import { destinationName, typeName } from '../server/rail.mjs'
-import { localSchedule } from '../server/timetable.mjs'
 const net = networkFrom(JSON.parse(readFileSync(new URL('../public/data/rail.json',import.meta.url))))
 const before = JSON.stringify(net)
 const japanese = /[ぁ-んァ-ヶ一-龯]/
@@ -54,29 +52,6 @@ test('both locales use the same fictional line IDs and all stop names',()=>{
   }finally{setLanguage('ja')}
   assert.equal(lineList(net),ja)
   assert.equal(JSON.stringify(net),before)
-})
-
-test('through destinations, timetable trips and train categories use passenger-facing English',()=>{
-  setLanguage('en')
-  try{
-    for(const day of ['Weekday','SaturdayHoliday']){
-      for(const line of Object.values(localSchedule(day)))for(const t of line.trips){
-        assert.doesNotMatch(place(t.destination),japanese)
-        assert.doesNotMatch(serviceType(t.type),japanese)
-      }
-    }
-    const destination=destinationName('A','odpt.Station:Keikyu.HanedaAirportTerminal1and2',0)
-    assert.equal(place(destination),'Haneda Airport Terminals 1 & 2')
-    const v={line:'A',id:'live-A-993',from:8,to:9,number:'993',basis:'live',delay:120,type:typeName('odpt.TrainType:Toei.AccessExpress'),destination,destinationIndex:19}
-    const html=trainRows(net,[v])
-    assert.match(html,/Haneda Airport Terminals 1 &amp; 2/)
-    assert.match(html,/Airport Limited Express/)
-    assert.match(html,/Live \(interpolated\)/)
-    assert.ok(rowText(v,net.A).includes(net.A.stops[8].en))
-    assert.match(basis({...v,basis:'pattern'}),/Frequency estimate/)
-    assert.match(basis({...v,basis:'timetable'}),/Timetable estimate/)
-    assert.equal(v.destination,destination)
-  }finally{setLanguage('ja')}
 })
 
 test('English notices distinguish stale, unavailable, suspended and normal service',()=>{
