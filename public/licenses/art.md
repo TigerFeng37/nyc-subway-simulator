@@ -1,10 +1,11 @@
-# 画像とマーク
+# Images and marks
 
-ゲームの広告主、商品、事業者名、路線名、記号は架空です。ゲームの制作者は鉄道事業者を代表していません。
+Every advertiser, product, business and slogan in the game is fictional. The authors do not represent any transit operator, and the project has no affiliation with the MTA.
 
-- `public/art/photo/*.webp` は本作の3D車両と駅をブラウザで描画した路線別の紹介画像です。
-- `public/art/posters.png` と `public/art/car-ads.png` は駅と車内の広告用の画像です。生成した画像に、架空の商品やサービスの日本語コピーを組み合わせています。
-- `public/art/facades.png`、`boulevard.png`、`riverside-trees.png` は建物・街路・河畔のために生成した画像です。
-- `public/mark.svg` は本作のアイコンです。車両と案内表示に使う事業者マークや路線シンボルも本作用の独自デザインです。
+- `public/art/car-ads.png` (2 x 4 cards, 1024 x 512 each) and `public/art/posters.png` (2 x 2 posters, 627 x 627 each) are placeholder, type-only advertisements rendered by `scripts/art/ads.mjs`. They can be replaced with generated artwork that keeps the same grid (see the GPT-6 Astra prompt pack in the project files).
+- `public/art/facades.png`, `boulevard.png` and `riverside-trees.png` are generated images for buildings, streets and riverbanks. They still show the Tokyo original and are due to be replaced.
+- `public/art/photo/*.webp` are per-line introduction images rendered from the Tokyo original and are due to be replaced.
+- Route bullets on trains and station signs are drawn in code (`src/train/nyc.ts`) as plain circles and diamonds in the public GTFS route colours. Station name tablets are drawn in code with an original border pattern.
+- `public/mark.svg` is the game icon.
 
-自作の画像、マーク、編集音源はコードのMITライセンスの対象外です。単独での素材配布や別の作品での利用については、権利者の許諾を得るか、自作の素材に置き換えてください。第三者の素材はそれぞれの利用条件に従います。
+Original images and marks are not covered by the MIT licence of the code. Ask the rights holder before redistributing them on their own or using them in another work. Third-party material follows its own terms.
