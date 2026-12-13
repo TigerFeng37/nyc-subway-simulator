@@ -28,10 +28,11 @@ function deckHeight(x:number,z:number,main:boolean){
 function flyovers(b:Batch,roads:RiversideData['roads']){
   const rng=random(771)
   const v=(x:number,h:number,z:number)=>new T.Vector3(x,h,z)
-  for(const [name,kind,lanes,points] of roads){
-    const kiyosuna=name==='清砂大橋通り',main=kind==='motorway'&&name.includes('中央環状')
+  for(const [,kind,lanes,points] of roads){
+    // Elevated roads near the river: motorways, their ramps and wide arterials.
+    const kiyosuna=kind==='trunk',main=kind==='motorway'
     const ramp=kind==='motorway_link'
-    if(!kiyosuna&&!main&&name!=='葛西橋通り'&&!ramp)continue
+    if(!kiyosuna&&!main&&kind!=='primary'&&!ramp)continue
     const width=kiyosuna?12.8:main?21:ramp?5:3.4*lanes+2
     for(let j=1;j<points.length;j++){
       const [ax,az]=points[j-1],[bx,bz]=points[j]
@@ -128,7 +129,7 @@ export class Riverside{
   constructor(c:Course,kit:Surfaces,water:T.ShaderMaterial,data:RiversideData,atlas:T.Texture){
     this.foliage=atlas
     atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4
-    this.root.name='Arakawa / Nakagawa'
+    this.root.name='Riverside'
     this.root.visible=false
     const rng=random(30746),b=this.land=new Batch(c,kit,'Levee and grade-separated roads')
     // Low-lying terrain is below the water plane. Keep the west cutting
