@@ -6,7 +6,7 @@ import {TrainFront,TrainFrontTunnel, TramFront, Map as MapIcon, Activity, Volume
  ListFilter, Route, MousePointer2, PanelLeftClose, PanelLeftOpen, Sun, Moon, Sunset, CircleCheck, ExternalLink} from 'lucide'
 import {type Line,type Feed,type Vehicle} from './lines.ts'
 import {DISCLAIMER,displayCode,displayText,operatorSvg,isDiamond} from './identity.ts'
-import {tr,operatorName,stationName} from './i18n.ts'
+import {operatorName,stationName} from './i18n.ts'
 
 const icons={TrainFront,TrainFrontTunnel,TramFront,MapIcon,Activity,Volume2,VolumeOff,Fullscreen,Minimize,
  Settings2, Settings,CircleHelp,Compass,Layers,LocateFixed,Scan,Maximize,Plus,Minus,ChevronDown,ChevronUp,ArrowUpDown,
@@ -32,11 +32,11 @@ export const operatorLabel=(code:string)=>`${operatorSvg(code)}${operatorName(co
 export const identityNotice=()=>`<small>${DISCLAIMER}</small>`
 export const jstatus=(src?:Feed['lines'][string])=>{
   const kind=!src||src.stale?'unknown':src.status
-  const label=src?.stale?tr('更新停止','Stale'):kind==='normal'?tr('平常運転','Normal'):kind==='disrupted'?tr('運行情報あり','Alert'):src?.closed?tr('運転終了','Ended'):tr('未取得','No data')
+  const label=src?.stale?'Stale':kind==='normal'?'Normal':kind==='disrupted'?'Alert':src?.closed?'Ended':'No data'
   return `<span class="status ${kind}" aria-label="${label}"><i></i>${label}</span>`
 }
-export const basis=(t:Vehicle)=>t.basis==='live'?tr('実位置・補間','Live (interpolated)'):t.basis==='timetable'?tr('時刻表推定','Timetable estimate'):tr('運行本数から推定','Frequency estimate')
-export const rowText=(t:Vehicle,line:Line)=>stationName(line.stops[t.from])+(t.to===null?tr(' 停車中',' · Stopped'):' → '+stationName(line.stops[t.to]))
+export const basis=(t:Vehicle)=>t.basis==='live'?'Live (interpolated)':t.basis==='timetable'?'Timetable estimate':'Frequency estimate'
+export const rowText=(t:Vehicle,line:Line)=>stationName(line.stops[t.from])+(t.to===null?' · Stopped':' → '+stationName(line.stops[t.to]))
 export const dataBadge=(t:Vehicle)=>`<em class="src ${t.basis}">${basis(t)}</em>`
 export const volumeIcon=(muted:boolean)=>icon(muted?'VolumeOff':'Volume2',19)
 export function clockText(t:string){return t.slice(0,5)+'<small>'+t.slice(5)+'</small>'}

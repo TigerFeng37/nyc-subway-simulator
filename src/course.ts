@@ -12,7 +12,7 @@ export type Tracks = Record<string,[Track,Track]>
 export type Frame = {x:number;y:number;z:number;dx:number;dz:number;yaw:number;pitch:number}
 export type Profile = {tunnel:boolean;limit:number;curve:number;grade:number}
 /**
- * Lateral sign of the scene frame. The scenery code was written for Tokyo's
+ * Lateral sign of the scene frame. The scenery code was written for
  * left-hand running: the opposite track at +gap, outside platforms at side -1.
  * New York runs on the right, so Course.place and Batch mirror every lateral
  * offset and TrackStop.side (physical, +1 = right) is mirrored into the scene

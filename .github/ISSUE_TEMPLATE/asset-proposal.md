@@ -1,6 +1,6 @@
 ---
 name: City or asset proposal
-about: Suggest a route segment, vehicle, station or sound in English or Japanese
+about: Suggest a route segment, vehicle, station or sound in English
 title: ""
 labels: ""
 assignees: ""

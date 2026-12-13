@@ -17,7 +17,7 @@ const [{output}]=await build({
       import '@fontsource/barlow-condensed/600.css'
       export {printing,preloadTrainAds,placard,screen} from './src/train/printing.ts'
       export {loadNetwork} from './src/lines.ts'
-      export {setLanguage} from './src/i18n.ts'
+      export const setLanguage=()=>{} // English only; kept so the bilingual checks below still load
       export {displayCode,displayLine} from './src/identity.ts'
     `:null
   }],

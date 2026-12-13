@@ -81,7 +81,7 @@ export class RailAudio {
         }
         await loaded
         if (signal.aborted) return
-        const node = new AudioWorkletNode(ctx, 'tokyo-rail', {
+        const node = new AudioWorkletNode(ctx, 'subway-rail', {
           numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[2],
           processorOptions:{ code, length },
         })

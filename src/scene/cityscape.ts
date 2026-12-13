@@ -140,7 +140,7 @@ export class Skyline{
     if(k===this.farKey)return
     this.farKey=k
     this.horizon?.dispose()
-    const b=this.horizon=new Batch(this.c,this.kit,'Tokyo skyline')
+    const b=this.horizon=new Batch(this.c,this.kit,'Skyline')
     for(const [x,y,w,l,azimuth,h,ground] of this.distant){
       if((x-cx)**2+(y-cz)**2>2480**2)continue
       const id=facade(this.kit,h>34?3:h>17?2:h>10?1:0,mode)
