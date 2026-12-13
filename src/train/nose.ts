@@ -1,6 +1,6 @@
 import type { TrainSpec } from './fleet'
 import {
-  CoachMesh, alloy, chrome, gel, ink, led, light, mix, paint, rubber, sides, tint, trim, window, type Surface
+  CoachMesh, alloy, chrome, gel, ink, led, light, lining, mix, paint, rubber, sides, tint, trim, window, type Surface
 } from './geometry'
 import type { CarSpace } from './shell'
 import {placard} from './printing'
@@ -47,6 +47,15 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   m.box(chrome,0xc8cfd2,[0,maskLo,zf-.006],[2*h-.02,.02,.012])
   m.box(chrome,0xc8cfd2,[0,g.eave,zf-.006],[2*h-.02,.02,.012])
 
+  // Painted inner skin facing the cab, around the same three openings.
+  if(!m.distant){
+    const inner=S(-.031),grey=0x7d8387
+    m.sheet(lining,grey,inner,-h+.05,b,h-.05,y0)
+    m.sheet(lining,grey,inner,-h+.05,y1,h-.05,g.eave-.02)
+    let at=-h+.05
+    for(const [l,r] of holes){m.sheet(lining,grey,inner,at,y0,l,y1);at=r}
+    m.sheet(lining,grey,inner,at,y0,h-.05,y1)
+  }
   for(const [l,r] of holes){
     const cx=(l+r)/2,w=r-l
     const k=m.detailed?5:1

@@ -1,5 +1,6 @@
 import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three'
-import {bulletOf,drawBullet,mph,serviceLabel} from './nyc'
+import {bulletOf,drawBullet,mph,serviceLabel} from './nyc.ts'
+export {registerRouteColor} from './nyc.ts'
 import type { TrainSpec } from './fleet'
 import type { Rect } from './geometry'
 

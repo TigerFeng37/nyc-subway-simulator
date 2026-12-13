@@ -16,7 +16,7 @@ const [{output}]=await build({
       import '@fontsource-variable/inter'
       export * as THREE from 'three'
       export {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
-      export {buildTrain,preloadTrainAds} from './src/train/index.ts'
+      export {makeTrain,preloadTrainAds} from './src/train/index.ts'
     `:null
   }],
   build:{write:false,lib:{entry:fixture,formats:['iife'],name:'trainFixture'}}
@@ -48,7 +48,7 @@ try{
   await page.addStyleTag({content:output.find(file=>file.type==='asset')?.source??''})
   await page.addScriptTag({content:output.find(file=>file.type==='chunk').code})
   await page.evaluate(async({specs,stops})=>{
-    const {THREE:T,RoomEnvironment,buildTrain,preloadTrainAds}=window.trainFixture
+    const {THREE:T,RoomEnvironment,makeTrain,preloadTrainAds}=window.trainFixture
     await Promise.all([preloadTrainAds().catch(()=>{}),document.fonts.load('700 40px "Inter Variable"','ABC 123')])
     const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
     renderer.setSize(1280,720)
@@ -69,7 +69,7 @@ try{
     const camera=new T.PerspectiveCamera(50,1280/720,.05,500)
     const trains={}
     for(const [key,spec] of Object.entries(specs)){
-      const train=buildTrain(spec,spec.code,'Pelham Bay Park','6123',stops,{type:key==='B'?'Express':'Local'})
+      const train=makeTrain(spec,'Pelham Bay Park','6123',stops,{type:key==='B'?'Express':'Local'},spec.code)
       const group=new T.Group()
       train.cars.forEach((car,i)=>{car.position.z=i*spec.length;group.add(car)})
       group.visible=false

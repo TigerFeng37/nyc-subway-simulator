@@ -36,16 +36,15 @@ export interface Train {
  * geometry and a correctly reversed trailing cab. Each array entry is an
  * independent local rail-level transform, ready to follow the sampled track.
  */
-export function makeTrain(code:string,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels):Train {
-  return buildTrain(getTrainSpec(code),code,destination,service,stops,run)
-}
-/** The same consist from an explicit spec, for previews and tests. */
-export function buildTrain(f:TrainSpec,code:string,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels):Train {
-  const prints=printing(f,destination,service,stops,run,code)
+export function makeTrain(code:string|TrainSpec,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels,route?:string):Train {
+  const f=typeof code==='string'?getTrainSpec(code):{...code,doors:code.doors.slice()}
+  // route: the service key (A, A_2, 7X) used for signs and colours; defaults to the fleet code.
+  const key=route??f.code
+  const prints=printing(f,destination,service,stops,run,key)
   // Rotate complete print slots by route and coach. Keep the choice stable
   // across camera changes.
   let firstCard=0
-  for(const ch of code)firstCard=(firstCard*31+ch.charCodeAt(0))%8
+  for(const ch of key)firstCard=(firstCard*31+ch.charCodeAt(0))%8
   const materials=makeCoatings(f,prints.atlas,prints.display)
   const distant=run?.lowDetail===true
   const geometry=new Set<BufferGeometry>()

@@ -18,11 +18,16 @@ for(const k of ['GS','FS','H','S'])table.set(k,{text:'S',color:'#7C858C',ink:'#F
 table.set('SI',{text:'SIR',color:'#08179C',ink:'#FFFFFF',diamond:false})
 table.set('SIR',table.get('SI')!)
 
+/** The network loader registers the GTFS colour of every service it loads. */
+const registered=new Map<string,string>()
+export const registerRouteColor=(code:string,color:string)=>{registered.set(code.replace(/_\d+$/,''),color)}
+
 /** Route key from rail.json (A_2, 6X, FX, GS ...) to its bullet. */
 export function bulletOf(code:string):Bullet {
   const key=code.replace(/_\d+$/,'')
   const direct=table.get(key)
-  if(direct)return direct
+  const color=registered.get(key)
+  if(direct)return color?{...direct,color}:direct
   const express=/^([0-9A-Z])X$/.exec(key)
   if(express&&table.has(express[1]))return {...table.get(express[1])!,diamond:true}
   return {text:key.slice(0,3),color:'#7C858C',ink:'#FFFFFF',diamond:false}
