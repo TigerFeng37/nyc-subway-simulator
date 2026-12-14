@@ -107,7 +107,7 @@ def make_cage(name, spec):
     mesh.update()
     for polygon in mesh.polygons:
         polygon.use_smooth = True
-    obj = bpy.data.objects.new("Ginza seat / " + name, mesh)
+    obj = bpy.data.objects.new("Subway seat / " + name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     surface = obj.modifiers.new("Pressed upholstery", "SUBSURF")
     surface.subdivision_type = "CATMULL_CLARK"
@@ -243,7 +243,7 @@ def main():
         CACHE.mkdir(parents=True,exist_ok=True)
         if hasattr(bpy.context.preferences.filepaths, "file_preview_type"):
             bpy.context.preferences.filepaths.file_preview_type = 'NONE'
-        bpy.ops.wm.save_as_mainfile(filepath=str(CACHE/f"Ginza-seat-{args.budget}.blend"),compress=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(CACHE/f"Subway-seat-{args.budget}.blend"),compress=True)
 
 
 if __name__ == "__main__":

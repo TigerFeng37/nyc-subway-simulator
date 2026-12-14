@@ -1,0 +1,57 @@
+<div id="switchbar" class="between">
+ <div class="tabs" role="group" aria-label="Compare">
+  <button id="wallTab" aria-pressed="true">Doors and windows</button>
+  <button id="picturesTab" aria-pressed="false">Photos and interiors</button>
+ </div>
+ <div class="modes" id="modes">
+  <select id="sort" aria-label="Model type"><option value="cab">Cab car</option><option value="coach" selected>Coach</option></select>
+  <select id="edition" aria-label="Model revision" hidden><option value="current">After revision</option><option value="before">Before revision</option></select>
+  <button aria-pressed="false" id="merge">Overlay</button>
+  <button aria-pressed="true" id="guides">Markers</button>
+ </div>
+</div>
+<section id="walls">
+ <div class="drawingColumn">
+  <div id="drawingRegion">
+   <div class="between subline"><strong id="scanCaption"></strong><button id="fullscan" class="aslink">Open full sheet ↗</button></div>
+   <div id="comparison">
+    <div id="official"><img id="plate" alt="Scanned side elevation"></div>
+    <div id="photoOnly" hidden><button class="zoom" id="photoFrame" aria-label="Enlarge side photograph"></button><figcaption id="photoOnlyBy"></figcaption></div>
+    <div id="modelRegion">
+     <div class="between subline" id="modelSub"><strong id="modelCaption"></strong><button id="modelFull" class="aslink">Enlarge model ↗</button></div>
+     <div id="modelSide"><img id="sideImage" alt="Orthographic model side"></div>
+    </div>
+    <div class="markers" id="overlayGuide"></div>
+   </div>
+   <div id="mix" hidden><label for="scrub">NYCT drawing</label><input id="scrub" aria-label="Model opacity" type="range" min="0" max="100" value="53"><label for="scrub" id="modelVersion">Model</label></div>
+   <div id="legend"><span class="ref">Drawing</span><span class="sim">Model</span><span><b>┃</b> Door center</span><span><b>●</b> Body window</span><span><b>◆</b> Signed window</span></div>
+   <p id="basis"></p>
+   <section id="plan" aria-labelledby="planTitle">
+    <div class="between"><h3 id="planTitle">Both sides of the model</h3><strong id="stagger"></strong></div>
+    <div id="planRows" aria-hidden="true"></div>
+    <div id="planKey">
+     <span><i class="opening"></i>Door pair</span><span><i class="pane"></i>Fixed glass</span><span><i class="destination"></i>Sign center</span>
+    </div>
+    <p id="direction"></p>
+    <details><summary>Measurements for both sides</summary><dl id="wallDims"></dl></details>
+   </section>
+  </div>
+ </div>
+ <aside>
+  <h3 id="topic">Layout differences</h3>
+  <p id="result"></p>
+  <table><thead><tr><th></th><th id="refHead">Drawing</th><th>Model</th></tr></thead>
+   <tbody><tr><td>Door pairs</td><td id="doorsReal"></td><td id="doorsSim"></td></tr>
+   <tr><td>Clear opening</td><td id="openingReal"></td><td id="openingSim"></td></tr>
+   <tr><td>Side windows</td><td id="windowReal"></td><td id="windowSim"></td></tr>
+   <tr><td id="pitchHead">Door spacing</td><td id="stepReal"></td><td id="stepSim"></td></tr></tbody>
+  </table>
+  <p id="spaceNote"></p>
+  <div id="imageEvidence">
+    <button id="proofZoom" class="zoom" aria-label="Enlarge supporting photograph"></button>
+    <figcaption id="evidenceBy"></figcaption>
+  </div>
+  <p id="checkNote"></p>
+  <details id="geometryDetail"><summary>Model measurements</summary><dl id="dims"></dl></details>
+ </aside>
+</section>

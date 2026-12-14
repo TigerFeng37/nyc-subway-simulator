@@ -1,3 +1,25 @@
+import type {Preferences} from '../preferences.ts'
+
+const minScalePercent=64
+
+// Bound allocations before shader warmup. Frame-time adaptation starts
+// after the first render and cannot prevent a kill during station loading.
+export function frameBudget(quality:Preferences['quality'],ios:boolean){
+  if(ios){
+    if(quality==='high')return {ratio:1.5,pixels:960000,samples:0}
+    if(quality==='low')return {ratio:1,pixels:540000,samples:0}
+    return {ratio:1.25,pixels:720000,samples:0}
+  }
+  if(quality==='high')return {ratio:2,pixels:4200000,samples:4}
+  if(quality==='low')return {ratio:1,pixels:960000,samples:0}
+  return {ratio:1.55,pixels:2500000,samples:4}
+}
+
+export function useAmbientOcclusion({ambientOcclusion,quality}:Preferences,scale:number){
+  if(ambientOcclusion!=='auto')return ambientOcclusion==='on'
+  return quality==='high'||(quality==='auto'&&scale>minScalePercent/100)
+}
+
 /** A single shader upload or a paused tab must not ratchet quality down.
  * Respond to sustained frame times, keeping a wider margin for recovery
  * than for a reduction. High/low presets bypass this policy. */
@@ -31,7 +53,7 @@ export class ResolutionPolicy{
     const previous=this.scale
     if(mean>31&&fraction>.4){
       this.stable=0
-      this.scale=Math.max(64,Math.round(previous*100)-12)/100
+      this.scale=Math.max(minScalePercent,Math.round(previous*100)-12)/100
     }else if(previous<1&&mean<21.5&&fraction<.08){
       if(++this.stable>=3){
         this.stable=0

@@ -1,0 +1,9 @@
+# Running tunnels
+
+The [Historic American Engineering Record for the IRT](https://tile.loc.gov/storage-services/master/pnp/habshaer/ny/ny0300/ny0387/data/ny0387data.pdf#page=238) describes shallow steel framing with concrete jack arches. The [1918 design account](https://www.nycsubway.org/wiki/The_Design_of_Subways_%281918%29) gives five-foot spacing for the transverse frames. The [1914 Dual System account](https://www.nycsubway.org/wiki/Chapter_04._Design_of_Structure_and_Track) illustrates variations in the structure and track support.
+
+The game uses this construction family between open station boxes. Frame spacing is 1.524 m along the route, so adjacent streamed pieces share a common grid. The nearest physical station's division selects the arch rise, steel section, paint and column base. These variations are visual estimates. Junctions, stacked tracks, the abandoned 18 St station and river crossings have separate arrangements. Individual lamp positions, cable runs, equipment and weathering are artistic reconstructions.
+
+The wet concrete, iron and bench surfaces use the game's scanned materials with a common procedural map for rust, damp patches and mineral deposits. Its coordinates follow track distance across streaming boundaries. Round linings and their light sources follow the radius of each crossing. Adjacent tracks remain visible for 62 m inside the portals. Behind the dividing walls the renderer omits their track hardware and shells. The track and traffic models retain all routes.
+
+For a visual check compare the Lexington Avenue local and the Eighth Avenue express between stations. Check the lower centre of the picture for moving highlights in the drain and the outer edges for braces intersecting the car. Compare Montague Street's iron ribs with the newer lining on Second Avenue and the repaired bench in the Canarsie tubes. Test both directions at the open ends of a crossing.

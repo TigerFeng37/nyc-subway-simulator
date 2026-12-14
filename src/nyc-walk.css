@@ -1,0 +1,54 @@
+.nyc-walk{pointer-events:none;position:absolute;inset:0;color:white;font-family:inherit}
+.nyc-walk .walk-lookout{position:absolute;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:2px;pointer-events:auto;background:#0c111be8;color:#fff;border:1px solid #ffffff42;border-radius:12px;font-family:inherit;line-height:1.2;min-width:54px;padding:8px;box-shadow:0 3px 13px #0003;cursor:pointer;touch-action:manipulation}
+.nyc-walk .walk-lookout:hover,.nyc-walk .walk-lookout:focus-visible{background:#253348}
+.walk-lookout span{font-size:12px;font-weight:600}
+#heads-up[hidden]~.nyc-walk,.nyc-walk[hidden],.walk-actions:empty,.walk-pad{display:none}
+.walk-actions{position:absolute;top:max(16%,112px);left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;pointer-events:auto;border:1px solid #ffffff38;background:#0c111bed;backdrop-filter:blur(14px);border-radius:12px;box-shadow:0 4px 18px #0003;padding:4px;white-space:nowrap}
+.walk-actions{width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box}
+.walk-actions span{padding:0 6px 0 9px;font-size:12px;font-weight:500;line-height:1.35;color:#c6cfde}
+.walk-actions strong{display:block;font-size:15px;line-height:1.4;font-weight:600;color:#fff}
+.walk-actions button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:38px;border-radius:8px;background:#ffffff10;font-size:26px;line-height:1;font-weight:620;border:0;color:#fff;cursor:pointer;padding:4px 8px}
+.walk-actions .board-train{font-size:14px;padding:5px 11px}
+.walk-actions button:hover,.walk-actions button:focus-visible{background:#ffffff30}
+.walk-actions kbd{padding:5px 7px;border-radius:6px;background:#ffffff26;color:#fff;font:600 12px/1 system-ui}
+.transfer-options{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.transfer-options button{position:relative;min-width:50px;min-height:44px;font-size:29px;padding:4px 10px}
+.transfer-options button:focus-visible{outline:2px solid #ffc344;outline-offset:-2px}
+.transfer-options kbd{display:none;position:absolute;right:0;bottom:0;padding:2px 4px;background:#455161;font-size:10px}
+@media (pointer:fine){
+ .transfer-options button:focus kbd,.transfer-options:not(:focus-within) button:first-child kbd{display:block}
+}
+@media (any-pointer:coarse){
+ .walk-pad{display:grid;place-items:center;position:absolute;left:max(20px,env(safe-area-inset-left));top:51%;transform:translateY(-50%);width:clamp(74px,16vmin,110px);aspect-ratio:1;border-radius:50%;border:1px solid #ffffff58;background:#141a2161;pointer-events:auto;touch-action:none;user-select:none}
+ .walk-pad span{background:#ffffffa1;border:1px solid #ffffffaa;width:39%;aspect-ratio:1;border-radius:50%;box-shadow:0 3px 12px #0003}
+ .nyc-walk .walk-actions button kbd{display:none}
+ .transfer-options button{min-width:44px;padding:4px 7px}
+}
+@media (max-height:500px){.walk-actions{top:25%}}
+@media (max-width:600px){
+ .walk-actions{top:23%;flex-direction:column;width:max-content;gap:5px}
+ .walk-actions span{padding:3px 6px 0;white-space:normal;text-align:center}
+ .walk-actions strong{display:inline;margin-left:8px;font-size:14px}
+}
+.walk-actions .change-trains{font-size:14px;gap:8px;padding:5px 10px}
+.change-trains i{display:flex;align-items:center;gap:2px;font-size:20px;font-style:normal}
+#game.nyc .change-trains .route-bullet,#game.nyc .board-train .route-bullet{font-size:21px}
+.walk-actions .change-trains[aria-expanded=true]{background:#ffffff29}
+.walk-actions .service-list[hidden]{display:none}
+.walk-actions .service-list{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);display:grid;gap:4px;padding:5px;border-radius:12px;background:#0b111cf7;box-shadow:0 5px 18px #0005;border:1px solid #ffffff38;max-width:calc(100vw - 22px);width:max-content;box-sizing:border-box;max-height:min(58vh,390px);overflow:auto;overscroll-behavior:contain}
+.walk-actions .service-list>span{color:#e1e6ed;font-size:13px;padding:4px 7px;text-align:left}
+.walk-actions .service-list button{justify-content:start;gap:10px;text-align:left;min-height:48px;padding:6px 12px 6px 10px;white-space:normal}
+.walk-actions .service-list .route-bullet{font-size:28px;flex:none}
+.walk-actions .service-list button span{font-size:12px;font-weight:500;line-height:1.3;padding:0;text-align:left}
+.walk-actions .service-list button strong{display:block;margin:0;text-align:left;font-size:15px}
+.walk-actions .service-list button:focus-visible{outline:2px solid #ffc344;outline-offset:-2px}
+@media (any-pointer:coarse){
+ .walk-actions .change-trains,.walk-actions .board-train{min-height:44px}
+}
+@media (max-width:600px){
+ .walk-actions:has(.change-trains){flex-direction:row;flex-wrap:wrap;justify-content:center}
+ .board-train+.change-trains i{display:none}
+}
+@media (max-height:450px){
+ .walk-actions .service-list{max-height:calc(75vh - 76px)}
+}

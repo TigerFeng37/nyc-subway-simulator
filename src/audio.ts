@@ -1,8 +1,11 @@
 import type { Line } from './lines.ts'
 import type { Simulation, EventName } from './simulation.ts'
+import { spanAt } from './nyc-land.ts'
 
-type Listener = 'cab' | 'passenger' | 'window' | 'exterior' | 'front'
-type Command = ReturnType<typeof acousticFrame> | { type:'event'; name:EventName; at:number; side:number } | { type:'dispose' }
+type Listener = 'cab' | 'passenger' | 'window' | 'exterior' | 'front' | 'platform'
+type Perspective = { ear?:number; walked?:number; separation?:number; announcements?:boolean }
+type Bank = { index:{rate:number; regions:Record<string,[number,number]>}; pcm:ArrayBuffer }
+type Command = ReturnType<typeof acousticFrame> | ReturnType<typeof acousticEvent> | { type:'pa'; bank:Bank } | { type:'dispose' }
 type Fallback = {
   receive:(command:Command)=>void
   render:(left:Float32Array, right:Float32Array, offset:number, size:number)=>void
@@ -11,50 +14,78 @@ type Fallback = {
 // The simulation tracks the centre of the whole formation. Position acoustic
 // changes at the selected car, particularly when passing a tunnel portal.
 export function acousticFrame(sim:Simulation, camera:Listener, paused:boolean, volume:number, rate:number,
-  car = 0, passing = Infinity) {
+  car = 0, passing = Infinity, perspective:Perspective = {}) {
   const { course } = sim
   const index = Math.max(0, Math.min(car, (course.line.train.count ?? 1)-1))
   const centre = sim.position + course.halfTrain - course.lengthOfCar * (index+.5)
-  const ear = centre + (camera === 'cab' || camera === 'front' ? course.lengthOfCar * .4
-    : camera === 'window' ? -(course.line.train.doors.at(-1) ?? 0) : 0)
-  const nearest = course.nearest(ear)
+  const ear = perspective.ear ?? (centre + (camera === 'cab' || camera === 'front' ? course.lengthOfCar * .4
+    : camera === 'window' ? -(course.line.train.doors.at(-1) ?? 0) : 0))
+  const nearest = course.nearestScenery?.(ear) ?? course.nearest(ear)
   const clearance = Math.abs(ear - nearest.d) - nearest.half
   const station = Math.max(0, Math.min(1, (25 - clearance) / 36))
   const curve = (course.curvature(centre - 5) + 2 * course.curvature(centre) + course.curvature(centre + 5)) * .25
   const drive = sim.phase === 'driving' && sim.mode === 'drive'
-  const traction = Math.max(0, drive ? sim.notch / 5 : sim.accel * 3.6 / course.line.accel)
+  const traction = sim.autoBraking ? 0 : Math.max(0, drive ? sim.notch / 5 : sim.accel * 3.6 / course.line.accel)
   const braking = Math.max(0, drive ? -sim.notch / 8 : -sim.accel * 3.6 / course.line.brake)
   return {
     type:'frame' as const, at:sim.elapsed, speed:sim.speed, position:centre, camera,
     half:course.halfTrain, earOffset:ear - sim.position, passing,
     rate, paused, volume, station, clearance, tunnel:Number(course.tunnel(ear)), curve,
+    bridge:Number(!!course.line.nyc && !!spanAt(course,ear)),
+    walked:perspective.walked ?? 0, separation:perspective.separation ?? 0,
+    phase:sim.phase, dwell:sim.dwell, closeIn:sim.autoCloseIn, approaching:sim.approaching,
+    next:sim.target===sim.current ? undefined : sim.target?.stop.code, destination:sim.final?.stop.code,
+    announcements:perspective.announcements ?? true,
     power:Math.min(1, traction), brake:Math.min(1.3, Math.max(braking, sim.autoBraking ? -sim.accel : 0)),
     side:nearest.side, doors:sim.doors, drive, notch:sim.notch,
   }
 }
 
+export function acousticEvent(name:EventName, sim:Simulation) {
+  return { type:'event' as const, name, at:sim.elapsed, side:sim.current.side,
+    movingEdge:sim.current.nyc?.id==='635'&&sim.course.dir>0 }
+}
+
+// Model keys such as E and G can also be route names. Route identity
+// selects the city, while the current car series selects the propulsion.
+function propulsion(series:string, number:number) {
+  if (series === 'R142') return 'onix'
+  if (series === 'R142A' || series === 'R143' || series === 'R188') return 'adtranz'
+  if (series.startsWith('R160')) return number >= 8843 && number <= 9102 ? 'siemens' : 'onix'
+  if (series === 'R179') return 'mitrac'
+  if (series.startsWith('R211')) return 'optonix'
+  return 'cam' // R46, R62/A and R68/A. SMEE cars have chimes and no automated PA.
+}
+
+export function soundVehicle(line:Line) {
+  const {code,length,series,number,truckSpacing} = line.train
+  const motor = propulsion(series,Number(number))
+  return {code,length,series,truckSpacing,route:line.code,motor}
+}
+
 const workletModules = new WeakMap<BaseAudioContext, Promise<void>>()
-const moduleUrl = '/audio/rail.js'
 
 /** One mixer per ride. Context ownership remains with the game. */
 export class RailAudio {
   private ctx?:AudioContext
   private line:Line
+  private resource:(path:string)=>string
   private connected?:AudioWorkletNode | ScriptProcessorNode
-  private post?: (msg:Command)=>void
+  private post?: (msg:Command, transfer?:ArrayBuffer[])=>void
   private readonly abort = new AbortController()
   private pending?:Promise<void>
   private latest?:ReturnType<typeof acousticFrame>
   private cues:Command[]=[]
 
-  constructor(context:AudioContext | undefined, line:Line) {
+  constructor(context:AudioContext | undefined, line:Line, resource:(path:string)=>string = path=>path) {
     this.ctx = context
     this.line = line
+    this.resource = resource
   }
   get ready() { return !!this.connected }
   init():Promise<void> {
     return this.pending ??= this.start().catch(error => {
-      if (!this.abort.signal.aborted) console.warn('列車の音声を初期化できませんでした', error)
+      if (!this.abort.signal.aborted) console.warn('Could not initialize train audio', error)
     })
   }
   private async start() {
@@ -62,16 +93,42 @@ export class RailAudio {
     if (!ctx || this.abort.signal.aborted || ctx.state === 'closed') return
     const signal = this.abort.signal
     const load = async (file:string) => {
-      const response = await fetch('/audio/' + file, { signal })
+      const response = await fetch(this.resource(file), { signal })
       if (!response.ok) throw Error(file + ' HTTP ' + response.status)
       return response
     }
-    const [index, pcm] = await Promise.all([
-      load('regions.json').then(r=>r.json()), load('field.wav').then(r=>r.arrayBuffer()),
+    const bank = async (base:string, regions=base):Promise<Bank> => {
+      const [index, pcm] = await Promise.all([
+        load(regions+'.json').then(r=>r.json()), load(base+'.wav').then(r=>r.arrayBuffer()),
+      ])
+      return {index,pcm}
+    }
+    const optional = (base:string) => bank(base).catch(error => {
+      if (!signal.aborted) console.warn('Optional train audio unavailable', base, error)
+      return undefined
+    })
+    const vehicle = soundVehicle(this.line)
+    // Both banks use the 50th Street closing call. Only the recorded
+    // R160 terminal announcement is specific to the local preview.
+    const paPath = import.meta.env?.DEV && import.meta.env.VITE_RECORDED_PA==='1'
+      ? '/artifacts/audio/recorded/pa' : '/audio/pa'
+    // If the PA arrives first, install it before replaying a close button
+    // press made during startup. Slow speech downloads never block effects.
+    let pendingSpeech:Bank | undefined
+    const installSpeech = (bank:Bank) => this.post!({type:'pa',bank}, [bank.pcm])
+    if (vehicle.route && vehicle.motor !== 'cam') {
+      void optional(paPath).then(bank => {
+        if (!bank || signal.aborted) return
+        if (this.post) installSpeech(bank)
+        else pendingSpeech = bank
+      })
+    }
+    const [field, city] = await Promise.all([
+      bank('/audio/field','/audio/regions'), vehicle.route ? optional('/audio/nyc') : undefined,
     ])
     if (signal.aborted) return
-    const { code, length } = this.line.train
-    const config = { code, length, index, pcm }
+    const banks = {...field, city}
+    const moduleUrl = this.resource('/audio/rail.js')
     if (ctx.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
       try {
         let loaded = workletModules.get(ctx)
@@ -81,24 +138,27 @@ export class RailAudio {
         }
         await loaded
         if (signal.aborted) return
-        const node = new AudioWorkletNode(ctx, 'tokyo-rail', {
+        const node = new AudioWorkletNode(ctx, 'nyc-rail', {
           numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[2],
-          processorOptions:{ code, length },
+          processorOptions:vehicle,
         })
-        node.port.postMessage({ type:'bank', index, pcm }, [pcm])
+        node.port.postMessage({ type:'bank', ...banks }, city ? [field.pcm,city.pcm] : [field.pcm])
         this.connected = node
-        this.post = msg => node.port.postMessage(msg)
+        this.post = (msg,transfer=[]) => node.port.postMessage(msg,transfer)
       } catch (error) {
         if (signal.aborted) return
-        console.warn('AudioWorklet を使用できないため互換モードに切り替えます', error)
+        console.warn('AudioWorklet unavailable. Using fallback audio.', error)
       }
     }
     if (!this.connected) {
       // For browsers without AudioWorklet, run exactly the same DSP at a
       // larger buffer size. No alternate set of sounds or third-party URL.
-      const { RailMixer } = await import(/* @vite-ignore */ moduleUrl)
+      // An absolute URL also keeps Vite from appending ?import to a
+      // public worklet module that must run without source transforms.
+      const absolute = new URL(moduleUrl, location.href).href
+      const { RailMixer } = await import(/* @vite-ignore */ absolute)
       if (signal.aborted) return
-      const engine:Fallback = new RailMixer(ctx.sampleRate, config)
+      const engine:Fallback = new RailMixer(ctx.sampleRate, {...vehicle,...banks})
       const node = ctx.createScriptProcessor(2048, 0, 2)
       node.onaudioprocess = event => {
         const left = event.outputBuffer.getChannelData(0), right = event.outputBuffer.getChannelData(1)
@@ -107,19 +167,21 @@ export class RailAudio {
       this.connected = node
       this.post = msg => engine.receive(msg)
     }
+    if (pendingSpeech) installSpeech(pendingSpeech)
     if (this.latest) this.post!(this.latest)
     for (const cue of this.cues) this.post!(cue)
     this.cues.length = 0
     this.connected.connect(ctx.destination)
   }
-  update(sim:Simulation, camera:Listener, paused:boolean, volume:number, rate:number, car = 0, passing = Infinity) {
+  update(sim:Simulation, camera:Listener, paused:boolean, volume:number, rate:number, car = 0, passing = Infinity,
+    perspective?:Perspective) {
     if (!this.ctx || this.abort.signal.aborted) return
-    this.latest = acousticFrame(sim, camera, paused, volume, rate, car, passing)
+    this.latest = acousticFrame(sim, camera, paused, volume, rate, car, passing, perspective)
     this.post?.(this.latest)
   }
   event(name:EventName, sim:Simulation) {
     if (!this.ctx || this.abort.signal.aborted) return
-    const msg:Command = { type:'event', name, at:sim.elapsed, side:sim.current.side }
+    const msg = acousticEvent(name, sim)
     if (this.post) this.post(msg)
     else if (this.cues.length < 12) this.cues.push(msg)
   }

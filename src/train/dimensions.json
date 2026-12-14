@@ -1,0 +1,61 @@
+{
+  "series": {
+    "R46": "R46", "R62": "R62", "R62A": "R62", "R68": "R68", "R68A": "R68",
+    "R142": "R142", "R142A": "R142A", "R188": "R142A",
+    "R143": "R143", "R160": "R160", "R160A": "R160", "R160B": "R160", "R179": "R179",
+    "R211A": "R211", "R211T": "R211", "R211S": "R211"
+  },
+  "profiles": {
+    "R46": {
+      "length": 22.86, "width": 2.972, "thresholdWidth": 3.048, "height": 3.696, "floor": 1.156,
+      "waist": 0.755, "sideSlope": 0.078,
+      "drawbarLength": 0.524, "drawbarHeight": 0.765175,
+      "doorWidth": 1.27, "doors": [-7.86765, -2.3241, 3.21945, 8.763]
+    },
+    "R62": {
+      "length": 15.6464, "width": 2.621, "thresholdWidth": 2.704, "height": 3.623, "floor": 1.111,
+      "drawbarLength": 0.524, "drawbarHeight": 0.771525,
+      "doorWidth": 1.27, "doors": [-4.7879, 0.0127, 4.8133]
+    },
+    "R68": {
+      "length": 22.86, "width": 2.972, "thresholdWidth": 3.048, "height": 3.696, "floor": 1.156,
+      "waist": 0.750, "sideSlope": 0.081,
+      "drawbarLength": 0.524, "drawbarHeight": 0.765175,
+      "doorWidth": 1.27, "doors": [-8.315325, -2.771775, 2.771775, 8.315325]
+    },
+    "R142": {
+      "length": 15.6464, "width": 2.68, "thresholdWidth": 2.68, "height": 3.623, "floor": 1.137,
+      "endSetback": 0.500, "drawbarLength": 0.740, "drawbarHeight": 0.643,
+      "doorWidth": 1.372, "doors": [-4.53, 0.43, 5.39], "staggered": true
+    },
+    "R142A": {
+      "length": 15.6464, "width": 2.621, "thresholdWidth": 2.677, "height": 3.623, "floor": 1.137,
+      "endSetback": 0.500, "drawbarLength": 0.740, "drawbarHeight": 0.643,
+      "doorWidth": 1.372, "doors": [-4.53, 0.43, 5.39], "staggered": true
+    },
+    "R143": {
+      "length": 18.4404, "width": 2.979, "thresholdWidth": 3.048, "height": 3.665, "floor": 1.157,
+      "endSetback": 0.660, "guardSetback": 0.570, "drawbarLength": 0.740, "drawbarHeight": 0.643,
+      "waist": 0.740, "sideSlope": 0.080,
+      "doorWidth": 1.27, "doors": [-6.02, -1.73, 2.56, 6.85], "coachDoors": [-6.735, -2.245, 2.245, 6.735]
+    },
+    "R160": {
+      "length": 18.4404, "width": 2.979, "thresholdWidth": 3.048, "height": 3.665, "floor": 1.156,
+      "endSetback": 0.660, "guardSetback": 0.570, "drawbarLength": 0.740, "drawbarHeight": 0.643,
+      "waist": 0.740, "sideSlope": 0.081,
+      "doorWidth": 1.27, "doors": [-6.02, -1.73, 2.56, 6.85], "coachDoors": [-6.735, -2.245, 2.245, 6.735]
+    },
+    "R179": {
+      "length": 18.44, "width": 3.011, "thresholdWidth": 3.011, "height": 3.665, "floor": 1.138,
+      "endSetback": 0.660, "guardSetback": 0.570, "drawbarLength": 0.740, "drawbarHeight": 0.643,
+      "waist": 0.735, "sideSlope": 0.083,
+      "doorWidth": 1.27, "doors": [-6.02, -1.73, 2.56, 6.85], "coachDoors": [-6.9, -2.3, 2.3, 6.9]
+    },
+    "R211": {
+      "length": 18.35, "width": 3.048, "thresholdWidth": 3.048, "height": 3.658, "floor": 1.146,
+      "endSetback": 0.440, "drawbarLength": 0.529, "drawbarHeight": 0.643,
+      "waist": 0.750, "sideSlope": 0.094, "lowerSlope": 0.040,
+      "doorWidth": 1.473, "doors": [-6.405, -1.97, 2.465, 6.9], "coachDoors": [-6.9, -2.3, 2.3, 6.9]
+    }
+  }
+}

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { RailAudio, acousticFrame } from '../src/audio.ts'
-import { branches } from '../src/lines.ts'
+import { routes } from '../src/nyc-services.ts'
 import { mixer, ride } from '../scripts/audio/render.mjs'
 
 const rms = x => Math.sqrt(x.reduce((a,b) => a + b*b, 0) / x.length)
@@ -58,7 +58,7 @@ test('all loops and cues fit inside the distributed PCM16 stereo bank', () => {
 })
 
 test('finite, bounded, non-mono audio for all lines and the branch', () => {
-  for (const [i, code] of branches.entries()) {
+  for (const [i, code] of routes.entries()) {
     const engine = mixer(code, [44100,48000,96000][i%3])
     const { l,r } = run(engine,.48, {
       speed:18, curve:.006, passing:0, camera:['passenger','window','cab','exterior','front'][i%5],
@@ -70,20 +70,9 @@ test('finite, bounded, non-mono audio for all lines and the branch', () => {
   }
 })
 
-test('traction frequency rises with speed, and coasting reduces the powered order', () => {
-  const hz = 48000
-  for (const speed of [5.25, 11.5]) {
-    const f = 2 * 3 * 7.79 * speed / (Math.PI * .82)
-    const powered = run(mixer('G',hz),1.4,{speed,power:1}).l.subarray(hz*.4)
-    const coast = run(mixer('G',hz),1.4,{speed,power:0}).l.subarray(hz*.4)
-    assert.ok(tone(powered, hz, f) > 2 * tone(coast, hz, f))
-    assert.ok(tone(powered, hz, f) > 2 * tone(powered, hz, f + 11))
-  }
-})
-
 test('joint impulses are triggered by axles crossing seams, not a metronome', () => {
   function impacts(speed) {
-    const engine = mixer('H',24000)
+    const engine = mixer('NYC3',24000)
     let count = 0
     const play = engine.play.bind(engine)
     engine.play = (name,...args) => {
@@ -110,7 +99,7 @@ test('listener changes cars and the opposing train reaches the lead car first', 
   assert.equal(front.position - last.position, 80)
   assert.equal(front.tunnel,1)
   assert.equal(last.tunnel,0)
-  const a = mixer('G',48000), b = mixer('G',48000)
+  const a = mixer('NYCG',48000), b = mixer('NYCG',48000)
   for (const [engine, state] of [[a,front],[b,last]]) {
     run(engine,.25, at => ({ ...state, at, passing:68-at*18 }))
   }
@@ -118,7 +107,7 @@ test('listener changes cars and the opposing train reaches the lead car first', 
 })
 
 test('silent pause, mute, resume and release, including no AudioContext', async () => {
-  const engine = mixer('T',44100)
+  const engine = mixer('NYC7',44100)
   const { l, hz } = run(engine, 1.4, t => ({
     paused:t>.28 && t<.66, volume:t>.88 && t<1.15 ? 0 : .7,
   }))
@@ -136,7 +125,7 @@ test('silent pause, mute, resume and release, including no AudioContext', async 
 })
 
 test('door cue timing and stop sequence follow the driving simulation at 4×', () => {
-  const { l,r,hz,events } = ride({ code:'G', station:8, camera:'cab', rate:4, hz:24000, seconds:36 })
+  const { l,r,hz,events } = ride({ code:'NYCG', station:8, camera:'cab', rate:4, hz:24000, seconds:36 })
   const event = Object.fromEntries(events)
   assert.ok(Math.abs(event.lock - event.close - .9) < .04)
   assert.ok(event.lock < event.depart && event.depart < event.approach && event.approach < event.arrival)

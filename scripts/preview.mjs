@@ -5,8 +5,8 @@ import {resolve,sep,extname} from 'node:path'
 import {Readable} from 'node:stream'
 import worker from '../dist/server/index.js'
 const root=resolve('dist/client'),port=Number(process.env.PORT||5287)
-const types={'.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.json':'application/json',
- '.woff2':'font/woff2','.js':'text/javascript; charset=utf-8','.css':'text/css','.wav':'audio/wav','.txt':'text/plain; charset=utf-8','.md':'text/plain; charset=utf-8'}
+const types={'.glb':'model/gltf-binary','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.json':'application/json',
+ '.webmanifest':'application/manifest+json','.woff2':'font/woff2','.js':'text/javascript; charset=utf-8','.css':'text/css','.wav':'audio/wav','.txt':'text/plain; charset=utf-8','.md':'text/plain; charset=utf-8'}
 const env={ASSETS:{async fetch(request){
   const p=decodeURIComponent(new URL(request.url).pathname)
   const file=resolve(root,'.'+p)
@@ -22,4 +22,4 @@ createServer(async (req,res)=>{
     if(reply.body&&req.method!=='HEAD')Readable.fromWeb(reply.body).pipe(res)
     else res.end()
   }catch{res.writeHead(500);res.end()}
-}).listen(port,'127.0.0.1',()=>console.log('Tokyo Subway Simulator http://127.0.0.1:'+port+'/'))
+}).listen(port,'127.0.0.1',()=>console.log('NYC Subway Simulator http://127.0.0.1:'+port+'/'))

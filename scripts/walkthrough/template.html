@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>R211T walkthrough · NYC Subway Sim</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--g:#799534;--pad:clamp(16px,2.5vw,42px);font:15px/1.22 "Helvetica Neue",Helvetica,Arial,sans-serif}
+body,h1,p{margin:0}
+body{background:#101112;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#stage{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+header,footer,#loading{position:fixed;inset:0;pointer-events:none}
+header{bottom:auto;display:flex;align-items:center;gap:14px;padding:calc(22px + env(safe-area-inset-top)) var(--pad) 62px;background:linear-gradient(#0b0c0dd9,transparent)}
+#bullet{display:flex;font-size:46px}
+h1{font-size:25px;letter-spacing:-.04em;line-height:1.05}
+p{font-size:14px;margin-top:3px;color:#e0e0de;font-weight:500}
+nav{margin-left:auto;display:flex;gap:8px}
+fieldset{display:flex;gap:2px;padding:3px;background:#101113dc;border:none;border-radius:6px;margin:0}
+button{pointer-events:auto;touch-action:none;cursor:pointer;border:none;color:#fff;background:transparent;padding:9px 14px;font:600 14px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif;border-radius:4px;-webkit-tap-highlight-color:transparent}
+button[aria-pressed=true]{background:white;color:#101112}
+button:focus-visible{outline:3px solid #dbff86;outline-offset:2px}
+#reset,#pad button{background:#101113dc;border:1px solid #ffffff40;border-radius:6px}
+footer{top:auto;padding:64px var(--pad) calc(15px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto;gap:14px;align-items:end;background:linear-gradient(transparent,#0a0b0ce8)}
+#train{width:min(340px,100%)}
+#readout{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 8px}
+#car{font-weight:700;letter-spacing:-.035em;font-size:22px}
+#number{font-weight:550;font-variant-numeric:tabular-nums;letter-spacing:.04em;font-size:15px}
+#cars{display:flex;position:relative;gap:4px}
+#cars button{position:relative;flex:1;background:#141617ca;border:1px solid #ffffffe0;border-radius:3px;font-weight:700;font-size:16px;padding:9px 0}
+#cars button:first-child{border-radius:11px 3px 3px}
+#cars button:last-child{border-radius:3px 11px 3px 3px}
+#cars button[aria-pressed=true]{background:white;border-color:white}
+#cars button+button:before{content:'';display:block;position:absolute;left:-5px;top:calc(50% - 1.5px);background:white;width:4px;height:3px}
+#rail{height:4px;background:var(--g);margin-top:9px;position:relative}
+#marker{position:absolute;background:white;top:50%;transform:translate(-50%,-50%);border-radius:50%;width:11px;height:11px;box-shadow:0 0 0 2px #121214}
+#help{font-size:13px;margin-top:13px;white-space:nowrap}
+#pad{display:grid;grid-template-columns:repeat(3,48px);gap:5px;align-self:end}
+#pad button{aspect-ratio:1;display:grid;place-items:center;padding:0}
+#pad button:first-child{grid-column:2}
+#pad button:nth-child(2){grid-column:1}
+#pad svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+#pad button:nth-child(2) svg{transform:rotate(-90deg)}
+#pad button:nth-child(3) svg{transform:rotate(180deg)}
+#pad button:nth-child(4) svg{transform:rotate(90deg)}
+@media(hover:hover){#reset:hover,#pad button:hover,#cars button[aria-pressed=false]:hover,fieldset button[aria-pressed=false]:hover{background:#393c3d}}
+#pad button.held{background:white;color:#111}
+small{grid-column:1/-1;font-size:11px;color:#d4d4d4}
+#loading{display:grid;place-content:center;gap:9px;text-align:center;background:#101112;pointer-events:auto}
+#loading strong{font-size:24px;letter-spacing:-.03em}
+#status{font-size:15px;color:#ccc}
+@media(max-width:660px){
+ header{gap:8px;flex-wrap:wrap;padding-top:calc(15px + env(safe-area-inset-top))}
+ h1{font-size:20px}
+ #bullet{font-size:38px}
+ p{font-size:12px}button{padding:9px;font-size:13px}
+ #train{width:min(285px,100%)}#car{font-size:18px}#number{font-size:13px}
+ #keyboard{display:none}#help{font-size:12px}
+ #pad{grid-template-columns:repeat(3,44px);gap:4px}
+ footer{gap:12px}
+ small{font-size:10px}
+}
+@media(max-width:490px){
+ nav{margin-left:auto}
+ #reset{position:absolute;top:calc(65px + env(safe-area-inset-top));right:var(--pad)}
+ footer{grid-template-columns:1fr;gap:10px}
+ #pad{grid-area:1/1;justify-self:end}
+ #help{position:absolute;left:var(--pad);bottom:calc(144px + env(safe-area-inset-bottom))}
+ #train{width:100%}#cars button{padding:10px 0}
+ small{max-width:285px}
+}
+@media(max-width:345px){#pad{grid-template-columns:repeat(3,39px)}#help{max-width:95px;white-space:normal}}
+@media(max-height:510px) and (min-width:491px){
+ header{padding-block:10px 32px}footer{padding-block:42px 8px;gap:9px}
+ #bullet{font-size:35px}h1{font-size:20px}#pad{grid-template-columns:repeat(3,43px)}
+ #readout{margin-bottom:5px}#car{font-size:17px}#help{display:none}#train{max-width:250px}
+}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="R211T passenger interior. Drag to look around. Walk with W, A, S and D or the arrow keys."></canvas>
+<div id="controls" hidden>
+<header>
+  <span id="bullet"></span><div><h1>R211T</h1><p>Open gangway</p></div>
+  <nav aria-label="Viewing options">
+    <fieldset aria-label="Track shape"><button data-stop="0">Straight</button><button data-stop="4">Curve</button></fieldset>
+    <button id="reset" title="Reset view (R)">Reset view</button>
+  </nav>
+</header>
+<footer>
+  <div id="train">
+    <div id="readout" aria-live="polite" aria-atomic="true"><span id="car"></span><span id="number"></span></div>
+    <div id="cars" role="group" aria-label="Choose a car from front to rear"></div>
+    <div id="rail" aria-hidden="true"><div id="marker"></div></div>
+    <p id="help"><span id="keyboard">W A S D to walk &nbsp; · &nbsp; </span>Drag to look around</p>
+  </div>
+  <div id="pad" role="group" aria-label="Hold to walk">
+    <button data-step="w" aria-label="Walk forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="arrow" d="M12 21V4M4 12l8-8 8 8"/></svg></button>
+    <button data-step="a" aria-label="Step left"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-step="s" aria-label="Walk backward"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-step="d" aria-label="Step right"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
+  </div>
+  <small>Sample G service on a test alignment &nbsp; · &nbsp; © OpenStreetMap contributors, ODbL</small>
+</footer>
+</div>
+<div id="loading"><strong>R211T walkthrough</strong><span id="status" role="status">Preparing the five cars</span></div>
+<!-- FILES -->
+<script>/* CODE */</script>
+</body>
+</html>

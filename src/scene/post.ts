@@ -1,108 +1,185 @@
 import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
+import {ScreenReflections,resolveScreenReflections} from './screen-reflections.ts'
 const vertexShader=`varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`
-const occlusion=`
-uniform sampler2D zMap;
-uniform vec2 px;
+// Both passes read the same full-resolution depth. The bilateral resolve
+// needs the depth of the actual output pixel, even for a one-pixel railing.
+const depth=`
+uniform highp sampler2D zMap;
 uniform vec2 planes;
-uniform float radius;
-varying vec2 vUv;
-float h(vec2 p){return fract(52.982*(fract(dot(p,vec2(.06711056,.00583715)))));}
-float z(vec2 p){
-  float v=textureLod(zMap,p,0.).x;
-  return planes.x*planes.y/(planes.y-v*(planes.y-planes.x));
+float rawDepth(vec2 p){return textureLod(zMap,p,0.).r;}
+float eyeDepth(float v){return planes.x/((1.-v)+v*(planes.x/planes.y));}
+float encodeDepth(float d){return log2(1.+min(50.,d))/6.;}
+`
+const occlusion=`
+${depth}
+uniform vec2 px;
+uniform float focal;
+
+// Raw perspective depth varies linearly across a plane. Use the nearer
+// neighbour on each axis to avoid tilting a surface at a silhouette.
+vec3 surfaceNormal(vec2 p,float v,float depth,vec3 ray){
+  vec2 dx=vec2(px.x,0.),dy=vec2(0.,px.y);
+  vec2 left=v-vec2(rawDepth(p-dx),rawDepth(p-dy));
+  vec2 right=vec2(rawDepth(p+dx),rawDepth(p+dy))-v;
+  vec2 slope=mix(left,right,lessThan(abs(right),abs(left)));
+  slope=mix(slope,right,lessThan(p,px));
+  slope=mix(slope,left,greaterThan(p,1.-px));
+  slope*=depth*focal*(1./planes.x-1./planes.y);
+  return normalize(vec3(slope,1.+dot(ray.xy,slope)));
 }
-// Screen-space contact shading, with a bounded physical radius.
-// Reject discontinuities rather than darkening the far tunnel behind handrails.
-float cavity(vec2 p) {
-  float a=z(p);
-  if(a>46.)return 1.;
-  float window=clamp(radius/a,3.,57.);
+float visibility(vec2 p,float v,float depth){
+  if(depth>=46.)return 1.;
+  vec3 ray=vec3((p-.5)/px/focal,-1.);
+  vec3 normal=surfaceNormal(p,v,depth,ray);
+  // Interleave the spiral directions across the 3x3 resolve kernel. Keep
+  // the pattern fixed between frames so a stationary camera stays still.
+  float angle=6.283185*fract(dot(floor(gl_FragCoord.xy),vec2(.326,.453)));
+  vec2 dir=vec2(cos(angle),sin(angle));
+  const mat2 turn=mat2(-.75148065,.65975513,-.65975513,-.75148065);
+  const int samples=8;
+  // Search up to 53 cm. Limit close-ups by angle and extreme zooms by
+  // viewport size so a resolution change doesn't resize the shadows.
+  float radius=min(min(.53/depth,.11)*focal,.125/max(px.x,px.y));
+  float bias=.0005+depth*.00013;
   float result=0.;
-  float rand=h(floor(p/px));
-  vec2 d=vec2(cos(rand*6.283),sin(rand*6.283));
-  mat2 turn=mat2(-.73736888,.67549029,-.67549029,-.73736888);
-  for(int i=0;i<12;i++){
-    float x=(float(i)+.68)/12.;
-    float rad=1.35+window*x*x;
-    vec2 delta=d*rad*px;
-    float pos=a-z(p+delta);
-    float neg=a-z(p-delta);
-    float bias=a*.00075+.0004;
-    float r=rad*a*px.y*.84;
-    float lo=clamp((pos-bias)/(r+.0001),-1.,1.);
-    float hi=clamp((neg-bias)/(r+.0001),-1.,1.);
-    float occ=max(0.,lo+hi);
-    float dist=min(pos>0.?pos:1.,neg>0.?neg:1.);
-    result+=occ*(1.-smoothstep(.085,.48,dist));
-    d=turn*d;
+  for(int i=0;i<samples;i++){
+    float x=(float(i)+.5)/float(samples);
+    vec2 offset=round(dir*(1.6+radius*x*x));
+    offset=clamp(offset,.5-p/px,(1.-p)/px-.5);
+    float other=eyeDepth(rawDepth(p+offset*px));
+    // Reconstruct the displacement in metres. A pole in the foreground
+    // cannot occlude the far wall or the view through the cab window.
+    vec3 delta=vec3(offset*(other/focal),0.)+ray*(other-depth);
+    float r2=dot(delta,delta);
+    float falloff=max(0.,1.-r2/(.72*.72));
+    float cosine=(dot(normal,delta)-bias)*inversesqrt(max(.000001,r2));
+    result+=max(0.,cosine-.055)*falloff*falloff;
+    dir=turn*dir;
   }
-  return clamp(1.-result*.084,.35,1.);
+  return 1.-.82*(1.-exp2(-result*(7.2/float(samples))))*(1.-smoothstep(30.,46.,depth));
 }
 
 void main(){
-  float ao=cavity(vUv);
-  float depth=log2(1.+min(50.,z(vUv)))/6.;
-  gl_FragColor=vec4(ao,depth,0.,1.);
+  // Start at a full-resolution texel centre, including on odd-sized frames.
+  vec2 p=(2.*floor(gl_FragCoord.xy)+.5)*px;
+  float v=rawDepth(p),depth=eyeDepth(v);
+  gl_FragColor=vec4(visibility(p,v,depth),encodeDepth(depth),0.,1.);
+}`
+// Metered exposure from the adapted log-luminance (1x1 texture, no readback):
+// partial adaptation toward KEY (about the sunlit-exterior log-average; the steep exponent lets a dark cab
+// expose past it, camera-style, so bright windows clip). The upward range is
+// opened by `lift` (outdoors) so tunnels and night stay dark and moody.
+const metered=`
+const float toneGain=.472;
+const float shadowSlope=1.35,highlightSlope=1.06;
+uniform sampler2D adapt;
+uniform float lift;
+float autoGain(){
+  float logL=texelFetch(adapt,ivec2(0),0).r;
+  return clamp(pow(KEY/exp2(logL),1.4),.6,mix(1.45,8.,lift));
 }`
 const post=`
+${depth}
+${resolveScreenReflections}
 uniform sampler2D frame;
 uniform sampler2D halo;
+uniform sampler2D glare;
+${metered}
 uniform sampler2D occlusionMap;
 uniform vec2 px;
+uniform vec2 aoPixel;
 uniform float exposure;
-uniform float fx;
+uniform float veil;
+uniform bool useAO;
 varying vec2 vUv;
 float h(vec2 p){return fract(52.982*(fract(dot(p,vec2(.06711056,.00583715)))));}
 // Only average contact light, never the underlying colours. Depth in
 // the green channel keeps thin poles and straps clear of the background.
 float filterAO(vec2 tc){
-  vec2 center=texture2D(occlusionMap,tc).rg;
-  if(center.y>.92)return 1.;
-  float sum=center.x*1.5,weight=1.5;
-  for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
-    int d=i*i+j*j;
-    if(d==0||d>5)continue;
-    vec2 sampleAO=texture2D(occlusionMap,tc+vec2(float(i),float(j))*px).rg;
-    float dz=220.*(sampleAO.y-center.y);
-    float w=1./((1.+.33*float(d))*(1.+dz*dz));
+  float distanceToEye=eyeDepth(rawDepth(tc));
+  if(distanceToEye>=46.)return 1.;
+  float center=encodeDepth(distanceToEye);
+  vec2 coord=(gl_FragCoord.xy+.5)*.5;
+  vec2 delta=.5-fract(coord);
+  float sum=.045,weight=.045;
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+    vec2 offset=vec2(float(i),float(j))+delta;
+    vec2 sampleAO=textureLod(occlusionMap,(coord+offset)*aoPixel,0.).rg;
+    float dz=72.*(sampleAO.y-center);
+    float w=max(0.,1.-.21*dot(offset,offset)-dz*dz);
     sum+=sampleAO.x*w;
     weight+=w;
   }
   return sum/weight;
 }
+// AgX (Blender/Filament, Rec.2020 inset, log2 + sigmoid): neutral mids and
+// highlights that desaturate toward white instead of shifting hue. A touch
+// of power and saturation gives a mild base look. Returns display-linear.
+const mat3 toRec2020=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956);
+const mat3 fromRec2020=mat3(1.6605,-.1246,-.0182,-.5876,1.1329,-.1006,-.0728,-.0083,1.1187);
+const mat3 agxInset=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859);
+const mat3 agxOutset=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405);
 vec3 curve(vec3 x){
-  // Filmic highlight roll-off with a low black toe and restrained saturation.
-  x=max(x,vec3(0.));
-  return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
+  x=agxInset*(toRec2020*max(x,vec3(0.)));
+  x=(log2(max(x,vec3(1e-10)))+12.47393)/14.674;
+  // Filmic split contrast in log space, pivoting on mid-grey (0.18 → .6812)
+  // so exposure is unchanged: a steep toe for deep shadows, a gentler
+  // shoulder above. Stops below grey are stretched by shadowSlope.
+  x=.6812+(x-.6812)*mix(vec3(shadowSlope),vec3(highlightSlope),step(.6812,x));
+  x=clamp(x,0.,1.);
+  vec3 x2=x*x,x4=x2*x2;
+  x=15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;
+  // Between AgX's base and punchy looks: more contrast, highlights reach white.
+  x=mix(vec3(dot(x,vec3(.2126,.7152,.0722))),x,1.1);
+  x=pow(max(agxOutset*x,vec3(0.)),vec3(2.2));
+  return clamp(fromRec2020*x,0.,1.);
 }
 void main(){
   vec2 tc=vUv;
   vec2 v=(tc-.5);
   vec3 hdr=texture2D(frame,tc).rgb;
-  vec3 glow=texture2D(halo,tc).rgb;
-  float ao=fx>.5?filterAO(tc):1.;
-  hdr=hdr*ao+glow*.201;
-  hdr*=exposure*(1.04-.76*dot(v,v));
-  hdr*=vec3(1.,1.008,1.025);
+  if(useReflections)hdr=withReflections(hdr,tc);
+  if(useAO){
+    float ao=filterAO(tc);
+    // Ease off on bright light sources and reflections, before bloom.
+    hdr*=mix(ao,1.,smoothstep(.8,1.6,max(hdr.r,max(hdr.g,hdr.b))));
+  }
+  #ifdef HDR_GLOW
+    // Veiling glare: energy-conserving blend with the wide multi-scale blur
+    // (five equal mips), then a little extra bloom around bright lamps.
+    hdr=mix(hdr,texture2D(glare,tc).rgb*.2,veil)+texture2D(halo,tc).rgb*.16;
+  #endif
+  // Natural cos^4-style falloff. toneGain keeps mid-grey where the old ACES curve had it
+  // with AgX's range cut to +2.2 EV, so white lands near 4 (a camera-like clip).
+  float fall=1.+.21*dot(v,v);
+  float auto=1.;
+  #ifdef HDR_GLOW
+    auto=autoGain();
+  #endif
+  hdr*=exposure*auto*toneGain*1.015/(fall*fall);
   vec3 c=curve(hdr);
   float l=dot(c,vec3(.2126,.7152,.0722));
-  c=mix(vec3(l),c,1.048);
-  c+=(vec3(-.003,.001,.006)*(1.-l));
+  c+=vec3(.0015,.002,.003)*(1.-l);
   gl_FragColor=vec4(max(c,vec3(.0012)),1.);
   #include <colorspace_fragment>
-  gl_FragColor.rgb+=(h(tc/px)-.5)*.0095;
+  gl_FragColor.rgb+=(h(tc/px)-.5)/255.;
 }`
 const bright=`
+${metered}
 uniform sampler2D inputFrame;
+uniform float exposure;
 uniform vec2 pixel;
 varying vec2 vUv;
+float gain;
 vec3 a(vec2 tc){
   vec3 s=min(texture2D(inputFrame,tc).rgb,vec3(12.));
   float intensity=dot(s,vec3(.26,.56,.18));
-  return s*smoothstep(.81,1.74,intensity);
+  // Threshold on the exposed value, so whatever lands near display white blooms.
+  return s*smoothstep(2.2,5.,intensity*gain);
 }
 void main(){
+  gain=exposure*autoGain()*toneGain;
   vec3 x=a(vUv+pixel*vec2(-1.,-1.))+a(vUv+pixel*vec2(1.,1.))+a(vUv+pixel*vec2(1.,-1.))+a(vUv+pixel*vec2(-1.,1.));
   gl_FragColor=vec4(x*.25,1.);
 }`
@@ -117,10 +194,62 @@ void main(){
   col+=(texture2D(inputFrame,vUv+delta*5.1764706).rgb+texture2D(inputFrame,vUv-delta*5.1764706).rgb)*.01038136;
   gl_FragColor=vec4(col,1.);
 }`
+// Jimenez 2014 (Call of Duty) 13-tap downsample; the input is clamped so a
+// single sun-glint texel can't flicker the whole glare.
+// Centre-weighted log-average luminance of the 1/16 mip, smoothed over time:
+// quick to brighten, slow to darken. Reads and writes 1x1 targets only.
+const meter=`
+uniform sampler2D levels,prev;
+uniform float dt,snap,aspect;
+void main(){
+  float sum=0.,weight=0.;
+  for(int y=0;y<18;y++)for(int x=0;x<32;x++){
+    vec2 c=(vec2(float(x),float(y))+.5)/vec2(32.,18.),d=(c-.5)*vec2(aspect,1.);
+    // Camera-style centre weighting: Gaussian (sigma .3 of height) plus a floor.
+    float w=.04+exp(-dot(d,d)/.18);
+    float lum=dot(texture2D(levels,c).rgb,vec3(.2126,.7152,.0722));
+    sum+=w*log2(clamp(lum,.002,2.));weight+=w;
+  }
+  float target=sum/weight,old=texelFetch(prev,ivec2(0),0).r;
+  float a=max(snap,1.-exp(-dt/(target>old?.4:1.2)));
+  gl_FragColor=vec4(old+(target-old)*a,0.,0.,1.);
+}`
+const down=`
+uniform sampler2D inputFrame;
+uniform vec2 pixel;
+varying vec2 vUv;
+vec3 t(vec2 o){return min(texture2D(inputFrame,vUv+o*pixel).rgb,vec3(16.));}
+void main(){
+  vec3 x=t(vec2(0.))*.125;
+  x+=(t(vec2(-2.,-2.))+t(vec2(2.,-2.))+t(vec2(-2.,2.))+t(vec2(2.,2.)))*.03125;
+  x+=(t(vec2(0.,-2.))+t(vec2(0.,2.))+t(vec2(-2.,0.))+t(vec2(2.,0.)))*.0625;
+  x+=(t(vec2(-1.,-1.))+t(vec2(1.,-1.))+t(vec2(-1.,1.))+t(vec2(1.,1.)))*.125;
+  gl_FragColor=vec4(x,1.);
+}`
+// 3x3 tent upsample, added onto the next finer mip.
+const up=`
+uniform sampler2D inputFrame;
+uniform vec2 pixel;
+varying vec2 vUv;
+vec3 t(vec2 o){return texture2D(inputFrame,vUv+o*pixel).rgb;}
+void main(){
+  vec3 x=t(vec2(0.))*4.+(t(vec2(-1.,0.))+t(vec2(1.,0.))+t(vec2(0.,-1.))+t(vec2(0.,1.)))*2.
+    +t(vec2(-1.,-1.))+t(vec2(1.,-1.))+t(vec2(-1.,1.))+t(vec2(1.,1.));
+  gl_FragColor=vec4(x*.0625,1.);
+}`
 export class Film {
+  screenReflections=false
+  private reflections?:ScreenReflections
   private main:T.WebGLRenderTarget
   private a:T.WebGLRenderTarget
   private b:T.WebGLRenderTarget
+  private mips:T.WebGLRenderTarget[]=[]
+  private downsample:T.ShaderMaterial
+  private meterPass:T.ShaderMaterial
+  private adapted:T.WebGLRenderTarget[]=[]
+  private snap=true
+  private clock=0
+  private upsample:T.ShaderMaterial
   private ao:T.WebGLRenderTarget
   private contact:T.ShaderMaterial
   private radiance?:T.WebGLCubeRenderTarget
@@ -147,8 +276,9 @@ export class Film {
   private quad:FullScreenQuad
   private renderer:T.WebGLRenderer
   private hdr:boolean
-  private high=true
   exposure=.8
+  /** 0..1: how far metering may raise exposure; 0 keeps tunnels and night dark. */
+  set lift(v:number){this.result.uniforms.lift.value=v}
   get colorSpace(){return this.hdr?'HDR':'SDR'}
   constructor(renderer:T.WebGLRenderer){
     this.renderer=renderer
@@ -157,34 +287,78 @@ export class Film {
     this.main=new T.WebGLRenderTarget(16,16,{type,depthTexture:new T.DepthTexture(16,16,T.UnsignedIntType)})
     this.a=new T.WebGLRenderTarget(4,4,{type,depthBuffer:false})
     this.b=this.a.clone()
-    this.ao=new T.WebGLRenderTarget(16,16,{type,format:T.RGFormat,depthBuffer:false,
+    // 1/2 .. 1/32 resolution; only allocated when float targets exist.
+    if(this.hdr){
+      for(let i=0;i<5;i++)this.mips.push(new T.WebGLRenderTarget(4,4,{type,depthBuffer:false}))
+      for(let i=0;i<2;i++)this.adapted.push(new T.WebGLRenderTarget(1,1,{type,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter}))
+    }
+    // Visibility and logarithmic depth both fit in RG8, even for HDR.
+    this.ao=new T.WebGLRenderTarget(16,16,{type:T.UnsignedByteType,format:T.RGFormat,depthBuffer:false,
       minFilter:T.NearestFilter,magFilter:T.NearestFilter})
     this.contact=new T.ShaderMaterial({vertexShader,fragmentShader:occlusion,depthTest:false,depthWrite:false,uniforms:{
-      zMap:{value:this.main.depthTexture},px:{value:new T.Vector2()},planes:{value:new T.Vector2()},radius:{value:36}
+      zMap:{value:this.main.depthTexture},px:{value:new T.Vector2()},planes:{value:new T.Vector2()},focal:{value:1}
     }})
-    this.result=new T.ShaderMaterial({vertexShader,fragmentShader:post,depthTest:false,depthWrite:false,uniforms:{
-      frame:{value:this.main.texture},halo:{value:this.a.texture},occlusionMap:{value:this.ao.texture},
-      exposure:{value:1},fx:{value:1},px:{value:new T.Vector2()}
+    this.result=new T.ShaderMaterial({vertexShader,fragmentShader:post,depthTest:false,depthWrite:false,
+      defines:this.hdr?{HDR_GLOW:1,KEY:'.26'}:{KEY:'.26'},uniforms:{
+      frame:{value:this.main.texture},halo:{value:this.a.texture},glare:{value:this.mips[0]?.texture??null},adapt:{value:this.adapted[0]?.texture??null},lift:{value:1},veil:{value:.022},occlusionMap:{value:this.ao.texture},
+      reflections:{value:null},receiverZ:{value:null},useReflections:{value:false},
+      exposure:{value:1},useAO:{value:true},px:this.contact.uniforms.px,aoPixel:{value:new T.Vector2()},
+      zMap:this.contact.uniforms.zMap,planes:this.contact.uniforms.planes
     }})
-    this.glow=new T.ShaderMaterial({vertexShader,fragmentShader:bright,depthTest:false,depthWrite:false,uniforms:{
-      inputFrame:{value:this.main.texture},pixel:{value:new T.Vector2()}
+    this.glow=new T.ShaderMaterial({vertexShader,fragmentShader:bright,depthTest:false,depthWrite:false,defines:{KEY:'.26'},uniforms:{
+      inputFrame:{value:this.main.texture},pixel:{value:new T.Vector2()},
+      adapt:this.result.uniforms.adapt,lift:this.result.uniforms.lift,exposure:this.result.uniforms.exposure
     }})
     this.gauss=new T.ShaderMaterial({vertexShader,fragmentShader:blur,depthTest:false,depthWrite:false,uniforms:{
       inputFrame:{value:this.a.texture},delta:{value:new T.Vector2()}
     }})
+    const pass=(fragmentShader:string,extra?:Partial<T.ShaderMaterialParameters>)=>new T.ShaderMaterial({
+      vertexShader,fragmentShader,depthTest:false,depthWrite:false,
+      uniforms:{inputFrame:{value:null},pixel:{value:new T.Vector2()}},...extra})
+    this.downsample=pass(down)
+    this.upsample=pass(up,{blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
+      blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor})
+    this.meterPass=new T.ShaderMaterial({vertexShader,fragmentShader:meter,depthTest:false,depthWrite:false,uniforms:{
+      levels:{value:this.mips[3]?.texture??null},prev:{value:null},dt:{value:0},snap:{value:1},aspect:{value:1}
+    }})
     this.quad=new FullScreenQuad(this.result)
+    // Dev only: lets a test harness read the metered exposure (stalls the GPU).
+    if(import.meta.env?.DEV&&typeof window!=='undefined')(window as any).__film={meter:()=>{
+      const b=new Uint16Array(4);renderer.readRenderTargetPixels(this.adapted[0],0,0,1,1,b)
+      const logL=T.DataUtils.fromHalfFloat(b[0]),lift=this.result.uniforms.lift.value
+      const auto=Math.min(Math.max((.26/2**logL)**1.4,.6),1.45+6.55*lift)
+      return {logL,auto,exposure:this.exposure*auto*.472}
+    }}
   }
-  resize(w:number,h:number,high:boolean,samples:number){
+  resize(w:number,h:number,ambientOcclusion:boolean,samples:number){
     const msaa=Math.min(this.renderer.capabilities.maxSamples,samples)
     if(this.main.samples!==msaa){this.main.dispose();this.main.samples=msaa}
-    this.high=high
     this.main.setSize(w,h)
-    this.a.setSize(Math.max(1,w>>2),Math.max(1,h>>2));this.b.setSize(this.a.width,this.a.height)
-    this.result.uniforms.px.value.set(1/w,1/h)
-    this.ao.setSize(high?w:1,high?h:1)
-    this.contact.uniforms.radius.value=h*.085
+    if(this.hdr){
+      this.a.setSize(Math.max(1,w>>2),Math.max(1,h>>2));this.b.setSize(this.a.width,this.a.height)
+      this.mips.forEach((m,i)=>m.setSize(Math.max(1,Math.ceil(w/2**(i+1))),Math.max(1,Math.ceil(h/2**(i+1)))))
+    }
+    this.result.uniforms.useAO.value=ambientOcclusion
+    this.ao.setSize(ambientOcclusion?Math.ceil(w/2):1,ambientOcclusion?Math.ceil(h/2):1)
+    this.result.uniforms.aoPixel.value.set(1/this.ao.width,1/this.ao.height)
     this.contact.uniforms.px.value.set(1/w,1/h)
     this.glow.uniforms.pixel.value.set(1/w,1/h)
+    this.meterPass.uniforms.aspect.value=w/h
+  }
+  /** Jump straight to the metered exposure, e.g. after a camera change. */
+  resetAdaptation(){this.snap=true}
+  // The local PMREM texture is overwritten in place on a new capture.
+  invalidateProbe(){this.dissolve.uniforms.platformEnv.value=null}
+  // An explicit switch to Low can return the half-resolution buffers
+  // and station blend to the GPU. A camera change only skips the pass.
+  releaseReflections(){
+    this.screenReflections=false
+    const u=this.result.uniforms
+    u.reflections.value=u.receiverZ.value=null
+    u.useReflections.value=false
+    this.reflections?.dispose();this.reflections=undefined
+    this.dissolve.uniforms.baseEnv.value=this.dissolve.uniforms.platformEnv.value=null
+    this.radiance?.dispose();this.radiance=undefined;this.probeCam=undefined
   }
   /** Blend already-filtered radiance at each roughness level only while
    * crossing the station boundary. Match the approach map's direction
@@ -193,6 +367,8 @@ export class Film {
     if(t<=0)return base.texture
     if(t>=1)return station.texture
     if(!this.radiance){
+      // The PMREM dimensions and mip count are shader defines. Match
+      // both endpoints or PBR materials recompile as we arrive.
       const target=this.radiance=new T.WebGLCubeRenderTarget(base.width,{
         type:T.HalfFloatType,colorSpace:T.LinearSRGBColorSpace,depthBuffer:false,
         minFilter:T.LinearMipmapLinearFilter,generateMipmaps:false
@@ -202,8 +378,11 @@ export class Film {
       this.probeCam=new T.CubeCamera(1,10,target)
     }
     const u=this.dissolve.uniforms,target=this.radiance
+    const cos=Math.cos(angle),sin=Math.sin(angle)
+    if(u.baseEnv.value===base.texture&&u.platformEnv.value===station.texture&&
+      Math.abs(t-u.weight.value)<.001&&Math.abs(cos-u.yaw.value.x)+Math.abs(sin-u.yaw.value.y)<.0005)return target.texture
     u.baseEnv.value=base.texture;u.platformEnv.value=station.texture;u.weight.value=t
-    u.yaw.value.set(Math.cos(angle),Math.sin(angle))
+    u.yaw.value.set(cos,sin)
     for(let lod=0;lod<target.texture.mipmaps.length;lod++){
       const side=target.width>>lod
       target.viewport.set(0,0,side,side)
@@ -214,41 +393,81 @@ export class Film {
     target.viewport.set(0,0,target.width,target.height)
     return target.texture
   }
-  prepare(scene:T.Scene,camera:T.PerspectiveCamera){
+  prepare(scene:T.Scene,camera:T.PerspectiveCamera,incoming?:T.Group){
     // Match the linear offscreen target. Compiling on the default sRGB
     // framebuffer creates a second, unused material variant.
     const renderer=this.renderer,previous=renderer.getRenderTarget()
     renderer.setRenderTarget(this.main)
-    try{return renderer.compileAsync(scene,camera)}
+    try{
+      if(incoming)renderer.compile(incoming,camera,scene)
+      else return renderer.compileAsync(scene,camera)
+    }
     finally{renderer.setRenderTarget(previous)}
   }
   render(scene:T.Scene,camera:T.PerspectiveCamera){
-    const r=this.renderer
-    r.info.reset()
+    const r=this.renderer,v=this.result.uniforms
+    const trace=this.screenReflections&&this.hdr
+    this.main.resolveDepthBuffer=this.main.storeMultisampledDepthBuffer=trace||v.useAO.value
     r.setRenderTarget(this.main)
     r.render(scene,camera)
-    r.setRenderTarget(this.a)
-    this.quad.material=this.glow;this.quad.render(r)
-    const u=this.gauss.uniforms
-    this.quad.material=this.gauss
-    for(const k of this.high?[.8,2.4]:[1.5]){
-      u.inputFrame.value=this.a.texture;u.delta.value.set(k/this.a.width,0)
+    const hit=trace?(this.reflections??=new ScreenReflections()).render(r,scene,camera,this.main):null
+    v.planes.value.set(camera.near,camera.far)
+    v.reflections.value=hit?.texture??null
+    v.receiverZ.value=hit?.depthTexture??null
+    v.useReflections.value=!!hit
+    // The high pass starts above 1.0, beyond the range of an SDR target.
+    if(this.hdr){
+      this.glare(r)
+      this.adaptExposure(r)
+      r.setRenderTarget(this.a)
+      this.quad.material=this.glow;this.quad.render(r)
+      const u=this.gauss.uniforms
+      this.quad.material=this.gauss
+      u.inputFrame.value=this.a.texture;u.delta.value.set(1.32/this.a.width,0)
       r.setRenderTarget(this.b);this.quad.render(r)
-      u.inputFrame.value=this.b.texture;u.delta.value.set(0,k/this.a.height)
+      u.inputFrame.value=this.b.texture;u.delta.value.set(0,1.32/this.a.height)
       r.setRenderTarget(this.a);this.quad.render(r)
     }
-    const v=this.result.uniforms
-    if(this.high){
-      this.contact.uniforms.planes.value.set(camera.near,camera.far)
+    if(v.useAO.value){
+      this.contact.uniforms.focal.value=.5*this.main.height*camera.projectionMatrix.elements[5]
       r.setRenderTarget(this.ao)
       this.quad.material=this.contact;this.quad.render(r)
     }
-    v.exposure.value=this.exposure;v.fx.value=Number(this.high)
+    v.exposure.value=this.exposure
     r.setRenderTarget(null)
     this.quad.material=this.result;this.quad.render(r)
   }
+  // Progressive downsample, then upsample additively back to the 1/2 mip.
+  private glare(r:T.WebGLRenderer){
+    const m=this.mips,d=this.downsample,u=this.upsample
+    this.quad.material=d
+    for(let i=0;i<m.length;i++){
+      const src=i?m[i-1]:this.main
+      d.uniforms.inputFrame.value=src.texture;d.uniforms.pixel.value.set(1/src.width,1/src.height)
+      r.setRenderTarget(m[i]);this.quad.render(r)
+    }
+    this.quad.material=u
+    const clear=r.autoClear;r.autoClear=false
+    for(let i=m.length-1;i>0;i--){
+      u.uniforms.inputFrame.value=m[i].texture;u.uniforms.pixel.value.set(1/m[i].width,1/m[i].height)
+      r.setRenderTarget(m[i-1]);this.quad.render(r)
+    }
+    r.autoClear=clear
+  }
+  private adaptExposure(r:T.WebGLRenderer){
+    const now=performance.now(),u=this.meterPass.uniforms
+    u.dt.value=Math.min(.25,(now-this.clock)/1000);this.clock=now
+    u.snap.value=this.snap?1:0;this.snap=false
+    const [read,write]=this.adapted
+    u.prev.value=read.texture
+    this.quad.material=this.meterPass
+    r.setRenderTarget(write);this.quad.render(r)
+    this.adapted.reverse()
+    this.result.uniforms.adapt.value=write.texture
+  }
   dispose(){
-    this.radiance?.dispose();this.dissolve.dispose();this.probeBox.geometry.dispose()
-    for(const t of [this.main,this.a,this.b,this.ao,this.contact,this.result,this.glow,this.gauss,this.quad])t.dispose()
+    this.releaseReflections()
+    this.dissolve.dispose();this.probeBox.geometry.dispose()
+    for(const t of [this.main,this.a,this.b,...this.mips,...this.adapted,this.meterPass,this.downsample,this.upsample,this.ao,this.contact,this.result,this.glow,this.gauss,this.quad])t.dispose()
   }
 }

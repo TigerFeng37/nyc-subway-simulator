@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Fleet comparisons | NYC Subway Sim</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#121518;--mute:#535a60;--rule:#b4bcc0;--paper:#f7f7f4;--blue:#004ea8;--pad:clamp(16px,3vw,58px);font:16px/1.38 "Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--paper)}
+body,h1,h2,h3,p,figure,dl,dd{margin:0}
+main,header>div,footer>div{max-width:1810px;margin:auto;padding-inline:var(--pad)}
+header,footer{background:var(--ink);color:white}
+header{padding:18px 0 19px}header div,footer div,.between,.name,.picker,.pair figure>div,.footline{display:flex;gap:14px;justify-content:space-between;align-items:center}
+header div:before{content:"";position:absolute;left:var(--pad);right:var(--pad);top:0;border-top:4px solid white}
+header div{position:relative;padding-top:13px}
+header strong{font-size:1.47rem;line-height:1.12;letter-spacing:-.044em}
+header a,footer a{color:white}header a{font-weight:600;white-space:nowrap}
+a{color:var(--blue);text-underline-offset:3px}a:hover{color:#006cd9}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #9da4a7;background:transparent;padding:8px 12px;border-radius:4px;line-height:1.2}
+button:hover,select:hover{background:#e6e9e9}
+:focus-visible{outline:3px solid #2178cf;outline-offset:3px}
+.picker{gap:0}.picker button{font-weight:bold;font-size:1.35rem;min-width:44px;height:42px;padding:0}
+.picker select{border-radius:0;font-weight:600;min-width:117px;border-inline:0;height:42px}
+.picker button:first-child{border-radius:5px 0 0 5px}.picker button:last-child{border-radius:0 5px 5px 0}
+h1{font-size:clamp(2.5rem,4.4vw,5rem);line-height:1.07;letter-spacing:-.055em}
+h2{font-size:clamp(2rem,3.4vw,3.6rem);line-height:1.1;letter-spacing:-.045em}
+h3{font-size:1.2rem;letter-spacing:-.022em;margin-bottom:8px}
+#route{display:grid;place-items:center;font-size:clamp(1.8rem,3vw,3.5rem);height:1.45em;width:1.45em;font-weight:bold;border-radius:50%;letter-spacing:-.055em;line-height:1}
+.name{justify-content:flex-start}
+#subtitle{font-weight:500;color:var(--mute);font-size:1.05rem;letter-spacing:-.01em}
+.mast{margin-block:24px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair figure>div{border-top:3px solid var(--ink);margin-bottom:8px;padding-top:8px;flex-wrap:wrap;min-height:48px}
+.pair strong{font-size:1.14rem;letter-spacing:-.02em}
+.pair select{font-size:.94rem;min-width:164px;padding:6px 8px}
+.zoom{display:flex;position:relative;border:none;justify-content:center;align-items:center;padding:0;width:100%;aspect-ratio:1.62;cursor:zoom-in;border-radius:0;overflow:hidden}
+.zoom,.zoom:hover,dialog{background:#0e1012;color:var(--paper)}
+.zoom img{display:block;max-height:100%;max-width:100%;width:100%;height:100%;object-fit:contain}
+.zoom i{background:#16181bd9;border:1px solid #ffffff77;color:white;font:22px/28px Arial;position:absolute;right:10px;bottom:10px;width:30px;height:30px;border-radius:50%;transition:opacity .18s}
+.zoom:hover i{background:#fff;color:#111}
+#model .strip_map{width:25%;height:auto}#model .display_door{width:75%;height:auto}
+figcaption{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;font-size:.9rem;color:var(--mute)}
+figcaption span a{color:inherit}#modelLabel{font-variant-numeric:tabular-nums}
+#notes{display:grid;gap:24px;grid-template-columns:repeat(3,1fr);margin-top:11px;border-block:1px solid var(--rule);padding:20px 0 23px}
+#notes p,.footline p{max-width:52em;color:#30363a}
+.footline{margin:19px 0 48px;align-items:flex-start}
+.footline p{font-size:.95rem;color:var(--mute)}
+.footline a{flex-shrink:0}
+#library{border-top:4px solid var(--ink);padding:24px 0 32px}
+#library>p{color:var(--mute);margin:8px 0 22px}
+#library select{min-width:150px;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 15px}
+.grid button{display:block;width:100%;border:0;padding:0;border-radius:0;text-align:left}
+.grid button img{background:#e7e7e2;object-fit:contain;display:block;width:100%;aspect-ratio:1.65}
+.grid button b{display:block;margin-top:9px;font-size:1.02rem}
+.grid button span{display:block;color:var(--mute);font-size:.84rem;margin-top:3px}
+.grid button[hidden]{display:none}
+dialog{border:0;padding:0;max-width:98vw;max-height:97vh;margin:auto}
+dialog::backdrop{background:#0c0e11e8}
+dialog .zoom{width:95vw;height:84vh;cursor:zoom-out}
+dialog button:hover{background:#333}
+dialog .between{padding:10px 16px}
+dialog img.strip_map{width:25%;height:auto}dialog img.display_door{width:75%;height:auto}
+footer div{padding-block:24px;font-size:.92rem}footer p{max-width:72em}
+@media(max-width:960px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pair{gap:12px}.pair strong{font-size:1rem}.name{gap:10px}#subtitle{font-size:.95rem;max-width:150px}.pair .zoom{aspect-ratio:1.24}}
+@media(max-width:710px){.pair,#notes{grid-template-columns:minmax(0,1fr)}.pair .zoom{aspect-ratio:1.4}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}#notes{gap:18px}.mast,.footline{flex-wrap:wrap}.mast{margin:16px 0}.name{flex:1}.picker{margin-left:auto}.picker select{min-width:90px}#subtitle{display:none}.pair strong{font-size:1.03rem}.footline{margin-bottom:24px}header strong{font-size:1.2rem}header div{gap:8px}#library .between{flex-wrap:wrap}h1{font-size:2.1rem}#route{font-size:1.5rem}.grid button b{font-size:.93rem}footer div{display:block}footer a{display:inline-block;margin-top:12px}}
+/* LAYOUT_STYLE */
+</style>
+</head>
+<body id="top">
+<header><div><strong>NYC Subway Sim &nbsp; / &nbsp; Rolling stock</strong><nav><a href="#library">57 photos ↓</a><a href="#drawings">9 drawings ↓</a></nav></div></header>
+<main>
+<div class="between mast">
+<div class="name"><span id="route" aria-hidden="true"></span><h1 id="title" aria-live="polite"></h1><span id="subtitle"></span></div>
+<div class="picker"><button id="prev" aria-label="Previous car">←</button><select id="pick" aria-label="Select car"></select><button id="next" aria-label="Next car">→</button></div></div>
+<!-- LAYOUT -->
+<div id="photosTabContent" hidden>
+<div class="pair">
+<figure><div><strong>Reference photograph</strong><select id="photoPick" aria-label="Choose reference"></select></div>
+<button id="photo" class="zoom" aria-label="Enlarge photograph"></button>
+<figcaption><span id="credit"></span><a id="original" rel="noreferrer" target="_blank">Original photo ↗</a></figcaption></figure>
+<figure><div><strong>Simulator model</strong><select id="viewPick" aria-label="Choose model view"></select></div>
+<button id="model" class="zoom" aria-label="Enlarge model"></button>
+<figcaption><span id="modelLabel"></span><a id="drawing" rel="noreferrer" target="_blank"></a></figcaption></figure>
+</div>
+<p id="refNote"></p>
+<section id="notes"><div><h3>Body and cab</h3><p id="bodyNote"></p></div><div><h3>Seating and rails</h3><p id="seatingNote"></p></div><div><h3 id="kind"></h3><p id="displayNote"></p></div></section>
+<div class="footline"><p id="limits"></p><a href="#library">Browse all 57 photos ↓</a></div></div>
+<section id="library"><div class="between"><h2>Photo index</h2>
+<select aria-label="Filter photos" id="filter"><option value="">All 16 configurations</option><option>A Division</option><option>B Division</option><option>Staten Island Railway</option></select></div>
+<p>Select a photo to compare it with the corresponding model. Use the arrow keys to change cars.</p>
+<div id="grid" class="grid"></div></section>
+<section id="drawings"><h2>NYCT car drawings</h2><p>These nine sheets come from the <a href="https://www.nycsubway.org/wiki/Contents" target="_blank" rel="noreferrer">nycsubway.org archive</a>. Select a sheet to enlarge it, then click again to inspect the original resolution. Use Compare to return to the cab or coach.</p><div id="scans"></div></section>
+</main>
+<footer><div><p>Photographs via Wikimedia Commons. Each credit links to its original file and terms of use. The service symbols are examples. NYC Subway Sim is an independent project.</p><a href="#top">Top ↑</a></div></footer>
+<dialog aria-label="Enlarged view"><button class="zoom" id="preview" aria-label="Close enlarged view"></button><div class="between"><strong id="imageTitle"></strong><button id="close">Close</button></div></dialog>
+<script>
+const sheets=/* SHEETS */
+const rows=/* FLEET */
+const byId=id=>document.getElementById(id)
+// Short object URLs keep source images out of the accessibility tree.
+function localImage(source){
+ if(!source.startsWith('data:'))return source
+ const comma=source.indexOf(',')
+ const bin=atob(source.substring(comma+1)),bytes=new Uint8Array(bin.length)
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)
+ return URL.createObjectURL(new Blob([bytes],{type:source.slice(5,source.indexOf(';'))}))
+}
+for(const row of rows){
+ if(row.before)for(const k of Object.keys(row.before.images))row.before.images[k]=localImage(row.before.images[k])
+ for(const photo of row.photos)photo.src=localImage(photo.src)
+ for(const k of Object.keys(row.images))row.images[k]=localImage(row.images[k])
+}
+for(const scan of Object.values(sheets))scan.src=localImage(scan.src)
+const picker=byId('pick'),photoPick=byId('photoPick'),viewPick=byId('viewPick'),grid=byId('grid'),modal=document.querySelector('dialog')
+const options={wallCab:'Cab car side',wallCoach:'Coach side',exterior:'Exterior',front:'Front',coach:'Coach profile',
+ doorway:'First door pair',open:'Open doors',jamb:'Interior door frame',roof:'Roof',end:'Coach end',hvac:'HVAC housing',bonnet:'Cab details',coupled:'Coupled ends',
+ 'perch-pair':'Both leaning ledges',perch:'L7/L8 doorway','perch-detail':'Ledge and cabinet',
+ interior:'Interior',saloon:'Seat dividers',cab:'Operator desk',side:'Side destination',map:'Route map',
+ display_aisle:'Aisle display',display_ad:'Courtesy panel',seat:'Seat bay',vestibule:'Vestibule',
+ gangway:'Gangway',accessible:'Folding seats',bulkhead:'Cab partition'}
+function ext(title,url){
+ const a=document.createElement('a')
+ a.textContent=title;a.href=url;a.target='_blank';a.rel='noreferrer'
+ return a
+}
+function picture(p){
+ const img=new Image()
+ img.alt=p.label
+ img.addEventListener('error',()=>{img.src=p.image},{once:true})
+ img.src=p.src
+ return img
+}
+function frame(target,...images){
+ const icon=document.createElement('i')
+ icon.textContent='+';icon.setAttribute('aria-hidden','true')
+ target.replaceChildren(...images,icon)
+}
+function modelView(){
+ const d=rows[picker.selectedIndex],key=viewPick.value
+ const keys=key==='map'?['strip_map','display_door']:[key==='side'?'sign_side_destination':key]
+ frame(byId('model'),...keys.map(k=>{
+   const img=new Image()
+   img.src=d.images[k];img.alt=d.code+' / '+options[key];img.className=k
+   return img
+ }))
+}
+function selectPhoto(){
+ const d=rows[picker.selectedIndex],p=d.photos[photoPick.selectedIndex]
+ frame(byId('photo'),picture(p))
+ byId('credit').replaceChildren(ext(p.author,p.url),'  /  ',ext(...p.rights))
+ byId('original').href=p.url
+ byId('refNote').textContent=photoPick.selectedIndex===2?d.photoNote:d.layout.notes[2]
+ if(photoPick.selectedIndex<2)byId('refNote').textContent=photoPick.selectedIndex===0?d.layout.notes[0]:d.interior
+ byId('refNote').hidden=photoPick.selectedIndex===1
+ viewPick.value=p.view
+ modelView()
+}
+function selectCar(i,photo=0){
+ i=(i+rows.length)%rows.length
+ const d=rows[i],m=d.cab
+ picker.selectedIndex=i
+ byId('title').textContent=d.code
+ const route=byId('route')
+ route.textContent=d.line;route.style.background=d.color;route.style.color=d.line==='N'?'black':'white'
+ byId('subtitle').textContent=[...new Set([d.group,d.title])].join('  /  ')
+ byId('bodyNote').textContent=d.body
+ byId('seatingNote').textContent=d.interior
+ byId('displayNote').textContent=d.signs
+ byId('kind').textContent=d.display
+ byId('limits').textContent=d.limits
+ byId('drawing').href=d.source[1]
+ byId('drawing').textContent=d.source[0]+' ↗'
+ byId('modelLabel').textContent=m.length.toFixed(3)+' m pitch  /  '+m.width.toFixed(3)+' m wide  /  '+m.doors.length+' doors per side'
+ photoPick.replaceChildren(...d.photos.map((p,j)=>new Option(p.label,j)))
+ photoPick.selectedIndex=Math.min(photo,d.photos.length-1)
+ viewPick.replaceChildren(...Object.entries(options).filter(([k])=>d.images[k]||['map','side'].includes(k)).map(([k,label])=>new Option(label,k)))
+ selectPhoto()
+ wallView()
+}
+rows.forEach((d,i)=>{
+ picker.add(new Option(d.code,d.code))
+ d.photos.forEach((p,j)=>{
+   const btn=document.createElement('button'),b=document.createElement('b'),s=document.createElement('span')
+   btn.dataset.group=d.group
+   b.textContent=d.code+'  /  '+p.label
+   s.textContent=p.author+'  /  '+p.rights[0]
+   btn.append(picture(p),b,s)
+   btn.onclick=()=>{setTab(false);selectCar(i,j);location.hash='top';picker.focus({preventScroll:true});window.scrollTo(0,0)}
+   grid.appendChild(btn)
+ })
+})
+byId('filter').onchange=e=>{for(const b of grid.children)b.hidden=!!e.target.value&&b.dataset.group!==e.target.value}
+byId('next').onclick=()=>selectCar(picker.selectedIndex+1)
+byId('prev').onclick=()=>selectCar(picker.selectedIndex-1)
+picker.onchange=()=>selectCar(picker.selectedIndex)
+photoPick.onchange=selectPhoto
+viewPick.onchange=modelView
+for(const name of ['photo','model']){
+ byId(name).onclick=()=>{
+   byId('preview').replaceChildren(...Array.from(byId(name).querySelectorAll('img'),img=>img.cloneNode()))
+   byId('imageTitle').textContent=picker.value+'  /  '+(name==='photo'?photoPick.selectedOptions[0].textContent+'  /  '+byId('credit').textContent:options[viewPick.value])
+   modal.showModal()
+ }
+}
+byId('close').onclick=()=>modal.close()
+document.addEventListener('keydown',e=>{
+ if(modal.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,input'))return
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+   selectCar(picker.selectedIndex+(e.key==='ArrowRight'?1:-1),photoPick.selectedIndex)
+   window.scrollTo(0,0)
+ }
+})
+/* LAYOUT_SCRIPT */
+</script></body></html>

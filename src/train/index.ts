@@ -1,162 +1,182 @@
-import { Group, Mesh, Vector3, type BufferGeometry } from 'three'
-import { getTrainSpec } from './fleet'
-import { CoachMesh, clamp } from './geometry'
-import { makeCoatings } from './coatings'
-import { printing, type StopLabel, type RunLabels } from './printing'
-import { carSpace, roof, sidesAndDoors } from './shell'
-import { passengerSpace } from './interior'
-import { nose } from './nose'
-import { cabPosition, driverCab, masterHandle, masterPosition } from './cab'
-import { equipment, pantograph } from './equipment'
+import {Group,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,Vector3,type BufferGeometry,type Material,type Object3D} from 'three'
+import type {RollingStock} from './stock.ts'
+import {nycSigns} from './nyc-signs.ts'
+import {nycCab} from './nyc-cab.ts'
+import {lightPrinted,type CabSky} from './cab-sky.ts'
+import {carLayout,r211Profile} from './fleet.ts'
+import {createGangways} from './gangway.ts'
+import {articulate,createIrtGuards,createR160Guards,createR211Guards} from './r160-guards.ts'
+import {createSmeeGuards} from './smee-guards.ts'
+import {bindTrucks,type PlaceTrucks} from './trucks.ts'
 
-export { getTrainSpec, type TrainSpec } from './fleet'
-export { preloadTrainAds } from './printing'
-export type { RunLabels, StopLabel } from './printing'
+export {getTrainSpec,type TrainSpec} from './fleet.ts'
+export {loadStock,type RollingStock} from './stock.ts'
+export interface StopLabel {name:string, code:string, en:string, d?:number}
+export interface RunLabels {route?:string, calls?:readonly StopLabel[], type?:string, lowDetail?:boolean, direction?:number}
 
 export interface Train {
-  /** Independently positioned car centers, in consist order. Forward is -Z. */
+  readonly stock:RollingStock
   cars:Group[]
   length:number
   width:number
   height:number
   floor:number
   doors:number[]
-  /** Lead-car eye positions, looking in the direction of travel. */
+  layout:ReturnType<typeof carLayout>[]
+  openGangway:boolean
   cab:Vector3
   passenger:Vector3
-  /** Select the visible passenger interior without moving any axle or parent transform. */
+  placeTrucks?:PlaceTrucks
   setInteriorCar:(index:number)=>void
-  refreshLanguage:()=>void
+  updateDetail:(eye:Vector3)=>void
   update:(speedKmh:number,notch:number,leftDoor:number,rightDoor:number,timeSeconds:number,stationName:string,atStation?:boolean,lineSpeed?:number)=>void
   dispose:()=>void
 }
 
-/**
- * An articulated consist, with one detailed interior, shared intermediate
- * geometry and a correctly reversed trailing cab. Each array entry is an
- * independent local rail-level transform, ready to follow the sampled track.
- */
-export function makeTrain(code:string,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels):Train {
-  const f=getTrainSpec(code)
-  const prints=printing(f,destination,service,stops,run,code)
-  // Rotate complete print slots by line and coach. Keep the choice stable
-  // across camera changes and the ordinary / photo identity switch.
-  const rotation:Record<string,number>={G:1,M:7,Mb:4,H:2,T:6,C:3,Y:4,Z:5,N:2,F:6,A:7,I:1,S:3,E:0}
-  const firstCard=rotation[code]??0
-  const materials=makeCoatings(f,prints.atlas,prints.display)
-  const distant=run?.lowDetail===true
-  const geometry=new Set<BufferGeometry>()
-  const remember=(group:Group)=>{
-    group.traverse(obj=>{
-      if(obj instanceof Mesh){
-        geometry.add(obj.geometry)
-        obj.customDepthMaterial=materials.depth
-      }
-    })
-    return group
-  }
-  type CarType='lead'|'coach'|'rear'
-  function buildCoach(type:CarType,detailed=false) {
-    const m=new CoachMesh(detailed,distant,type==='rear')
-    const cab=type!=='coach'
-    const g=carSpace(f,cab)
-    sidesAndDoors(m,f,g,cab,type==='rear')
-    roof(m,f,g)
-    passengerSpace(m,f,g,cab)
-    equipment(m,f,g,cab)
-    if(cab){
-      nose(m,f,g,type==='rear')
-      if(detailed&&type==='lead')driverCab(m,f,g)
-      else driverCab(m,f,g,true)
-    }
-    const model=remember(m.build(materials.coatings,type+' / '+f.series+(detailed?' / saloon':'')))
-    if(type==='rear')model.rotation.y=Math.PI
-    return model
-  }
+// Each printed sheet gets the window aperture of the surface it hangs on.
+// Sheets are fixed in the car, so the node's car-space matrix is set once.
+function shadePrinted(model:Group,sky:CabSky|undefined,partition:number,owned:Material[]){
+  if(!sky)return
+  const local=new Matrix4()
+  model.traverse(o=>{
+    const m=(o as Mesh).material
+    if(!(o as Mesh).isMesh||!(m instanceof MeshStandardMaterial)||!m.name.startsWith('nyc_')||m.name==='nyc_door_notices'||
+       o.parent?.name.startsWith('door_'))return
+    local.identity()
+    for(let n:Object3D|null=o;n&&n!==model;n=n.parent)local.premultiply(n.matrix)
+    ;(o as Mesh).material=lightPrinted(m.clone(),sky,local.clone(),partition)
+    owned.push((o as Mesh).material as Material)
+  })
+}
 
+export function makeTrain(stock:RollingStock,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels):Train {
+  const f=stock.spec
+  const signs=nycSigns(f,destination,service,stops,run)
+  const lamps=[new MeshBasicMaterial({toneMapped:false}),new MeshBasicMaterial({toneMapped:false})]
+  const pilots=[new MeshBasicMaterial({toneMapped:false}),new MeshBasicMaterial({toneMapped:false})]
+  const r211=f.series.startsWith('R211')
+  const short=f.series.startsWith('R62'),long=f.series==='R46'||f.series.startsWith('R68')
+  // Never change the shared GLB light material. It also lights the saloon.
+  const lenses={
+    head:new MeshStandardMaterial({vertexColors:true,emissive:r211?0xecfbff:0xffe6bb,emissiveIntensity:3.2,roughness:.18}),
+    dark:new MeshStandardMaterial({color:0x433e38,metalness:.36,roughness:.17}),
+    tail:new MeshStandardMaterial({color:0x95131c,emissive:0xff0914,emissiveIntensity:1.9,roughness:.17})
+  }
+  const leaves:{node:Group,side:number,z:number,slide:number}[]=[]
   const cars:Group[]=[]
-  const base:Group[]=[]
-  const saloons=new Map<CarType,Group>()
-  const middle=buildCoach('coach')
-  const role=(index:number):CarType=>index===0?'lead':index===f.count-1?'rear':'coach'
-  let lever:Group|undefined
-  let selected=-1
-  let disposed=false
-  let collector:Group|undefined
-  let lastTime:number|undefined
-  let lastSpeed=0
-  if(f.wire){
-    const p=new CoachMesh(false)
-    pantograph(p,f)
-    collector=remember(p.build(materials.coatings,'current collector'))
-  }
+  const layout=Array.from({length:f.count},(_,i)=>carLayout(f,i,run?.direction))
+  let instruments:ReturnType<typeof nycCab>|undefined
+  // Sun through the windows lays hard patches on desk, seats and floor. Only
+  // the car holding the camera casts and receives, so draw cost stays at one car.
+  const printed:Material[]=[]
+  const shell:{mesh:Mesh,cast:boolean}[][]=[]
+  const running=/^(truck_|wheelset_|drawgear_)/,decals=/^(ad_|rider_|end_decals|strip_map|display_|sign_|mta_|ntt_|storm_|indicator_|pilot_|lamp_)/
+  let sunlit=-1
+  const local=new Vector3()
+  let occupied=run?.lowDetail?-1:0
+  let visibleInside=!run?.lowDetail
+  const details:Array<(eye:Vector3)=>boolean>=[]
   for(let i=0;i<f.count;i++){
-    const anchor=new Group()
-    anchor.name=f.series+' / '+(i+1)
-    const model=role(i)==='coach'?remember(middle.clone()):buildCoach(role(i))
-    base.push(model)
-    anchor.add(model)
-    if(collector&&i%3===1&&i<f.count-1)anchor.add(collector.clone())
-    cars.push(anchor)
-  }
-  function setInteriorCar(index:number) {
-    if(distant||disposed||!Number.isFinite(index))return
-    index=clamp(Math.trunc(index),0,cars.length-1)
-    if(index===selected)return
-    const type=role(index)
-    let saloon=saloons.get(type)
-    if(!saloon){
-      saloon=buildCoach(type,true)
-      if(type==='lead'){
-        const leverMesh=new CoachMesh()
-        masterHandle(leverMesh)
-        lever=remember(leverMesh.build(materials.coatings,'master controller'))
-        lever.position.copy(masterPosition(f))
-        saloon.add(lever)
+    const {cab,reversed:rear,type}=layout[i],root=new Group()
+    root.userData.carType=type
+    const model=(cab?stock.cab:stock.coach).clone()
+    if(rear)model.rotation.y=Math.PI
+    root.add(model);cars.push(root)
+    signs.bind(model,i)
+    if(!run?.lowDetail)shadePrinted(model,cab?stock.sky.cab:stock.sky.coach,-f.length/2+(cab?1.4:0),printed)
+    if(i===0&&!run?.lowDetail)instruments=nycCab(model,f)
+    const panels:Mesh[]=[],swaps:{mesh:Mesh,near:BufferGeometry,far:BufferGeometry}[]=[]
+    const side=(s:string)=>Number((s==='R')!==rear)
+    model.traverse(o=>{
+      const door=/^door_([LR])\d+_([ab])$/.exec(o.name)
+      if(door&&o instanceof Group)leaves.push({node:o,side:side(door[1]),z:o.position.z,slide:f.doorWidth*(door[2]==='a'?-.5:.5)})
+      if(!(o instanceof Mesh))return
+      // Every opaque lit part receives, so panels and fittings sit in the wall's
+      // shadow. Printed sheets and lamps do not cast. Running gear is skipped.
+      const m=o.material
+      if(!run?.lowDetail&&m instanceof MeshStandardMaterial&&!m.transparent&&m.name!=='light'&&
+         !running.test(o.name)&&!running.test(o.parent?.name??'')){
+        const solid=!decals.test(o.name)&&/^(steel|paint|rubber|chrome)$/.test(m.name)
+        ;(shell[i]??=[]).push({mesh:o,cast:solid})
       }
-      saloons.set(type,saloon)
-    }
-    if(selected>=0) {
-      cars[selected].remove(saloons.get(role(selected))!)
-      cars[selected].add(base[selected])
-    }
-    cars[index].remove(base[index])
-    cars[index].add(saloon)
-    prints.setCar(index)
-    materials.motion.w=(firstCard+index)%8
-    selected=index
+      if(cab){
+        if(o.name==='lamp_head')o.material=i===0?lenses.head:lenses.dark
+        if(o.name==='lamp_marker'&&i===f.count-1)o.material=lenses.tail
+        if(!short&&o.name.startsWith('sign_front_')&&i!==0&&i!==f.count-1)o.visible=false
+      }
+      const indicator=/^indicator_(?:inner|edge)_([LR])/.exec(o.name)
+      if(indicator)o.material=lamps[side(indicator[1])]
+      const pilot=/^pilot_([LR])$/.exec(o.name)
+      if(pilot)o.material=pilots[side(pilot[1])]
+      if(/^(ad_|rider_|end_decals|strip_map|display_|cab_|ntt_cab_labels|indicator_inner_)/.test(o.name))panels.push(o)
+      const far=stock.distant.get(o.geometry)
+      if(far)swaps.push({mesh:o,near:o.geometry,far})
+    })
+    let close=true
+    details.push(eye=>{
+      if(!root.visible)return false
+      const next=i===occupied||eye.distanceToSquared(root.position)<(close?42:36)**2
+      if(close===next)return close
+      close=next
+      for(const mesh of panels)mesh.visible=close
+      for(const part of swaps)part.mesh.geometry=close?part.near:part.far
+      return close
+    })
   }
-  setInteriorCar(0)
+  const gangways=f.series==='R211T'?createGangways(cars,f.length,f.floor):undefined
+  const guards=short||long?createSmeeGuards(cars,layout,f):
+    r211?gangways?articulate(cars,layout,f,r211Profile):createR211Guards(cars,layout,f):
+    f.coachLeft?createIrtGuards(cars,layout,f):createR160Guards(cars,layout,f)
+  const previous=[0,0],aperture=[0,0]
   return {
-    cars, length:f.length,width:f.width,height:f.height,floor:f.floor,doors:f.doors,
-    // Standing at the last vestibule, just inside the doorway,
-    // keeps the near straps and hanging cards at the scale of the real car.
-    cab:cabPosition(f),passenger:new Vector3(-.038,f.floor+1.48,f.doors.at(-1)!+.055),
-    setInteriorCar,
-    refreshLanguage:prints.refreshLanguage,
-    update(speed,notch,left,right,time,next,atStation,lineSpeed){
-      const l=clamp(left),r=clamp(right)
-      materials.doors.set(l,r)
-      const dt=clamp(time-(lastTime??time),0,.25)
-      materials.bays.w=(materials.bays.w+speed*dt/3.6)%240
-      const wind=dt>.0001?clamp((speed-lastSpeed)/(3.6*dt),-1.5,1.1):0
-      materials.motion.x=time%3600
-      materials.motion.y+=(wind*.084-materials.motion.y)*(1-Math.exp(-dt*3.9))
-      materials.motion.z=clamp(speed/68)*.015
-      lastSpeed=speed
-      lastTime=time
-      if(lever)lever.rotation.x=-clamp(notch,-9,5)*.069
-      if(!distant)prints.update(speed,Math.round(notch),l,r,next,atStation,Math.round(lineSpeed??0))
+    openGangway:!!gangways,
+    stock,cars,layout,length:f.length,width:f.width,height:f.height,floor:f.floor,doors:f.doors,
+    cab:new Vector3((f.width/2-.1+.368)/2,f.floor+1.47,-f.length/2+1.07),
+    passenger:new Vector3(.185,f.floor+1.48,f.doors.at(-1)!+.055),
+    placeTrucks:bindTrucks(cars,layout),
+    setInteriorCar(index){occupied=index},
+    updateDetail(eye){
+      let inside=-1
+      for(const i of new Set([0,occupied])){
+        if(i<0||i>=cars.length)continue
+        local.copy(eye);cars[i].worldToLocal(local)
+        if(Math.abs(local.x)<f.width/2&&Math.abs(local.z)<f.length/2&&local.y>f.floor&&local.y<f.height){inside=i;break}
+      }
+      if(inside!==sunlit){
+        for(const [i,list] of shell.entries())for(const {mesh,cast} of list??[]){
+          const on=i===inside
+          mesh.receiveShadow=on
+          mesh.castShadow=on&&cast
+        }
+        sunlit=inside
+      }
+      let near=false
+      for(const update of details)if(update(eye))near=true
+      visibleInside=!run?.lowDetail||near
+    },
+    update(speed,notch,left,right,time,next,atStation=false,limit=0){
+      gangways?.update()
+      guards?.update()
+      aperture[0]=left;aperture[1]=right
+      for(const leaf of leaves)leaf.node.position.z=leaf.z+leaf.slide*aperture[leaf.side]
+      for(let i=0;i<2;i++){
+        const amount=aperture[i]
+        pilots[i].color.setHex(amount>.001?0xff2415:0x531d18)
+        lamps[i].color.setHex(amount<=.001?0x2f3436:amount<previous[i]?0xff3222:0x3cff81)
+        previous[i]=amount
+      }
+      signs.update(next,atStation,time,visibleInside)
+      instruments?.update(speed,notch,left,right,next,atStation,limit)
     },
     dispose(){
-      if(disposed)return
-      disposed=true
+      gangways?.dispose()
+      guards?.dispose()
+      for(const material of Object.values(lenses))material.dispose()
+      for(const material of printed)material.dispose()
       for(const car of cars)car.removeFromParent()
-      for(const buffer of geometry)buffer.dispose()
-      geometry.clear()
-      saloons.clear()
-      base.length=0
-      materials.dispose()
+      for(const lamp of lamps)lamp.dispose()
+      for(const pilot of pilots)pilot.dispose()
+      instruments?.dispose();signs.dispose()
     }
   }
 }

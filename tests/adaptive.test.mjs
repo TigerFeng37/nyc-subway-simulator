@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ResolutionPolicy } from '../src/scene/adaptive.ts'
+import { ResolutionPolicy, useAmbientOcclusion } from '../src/scene/adaptive.ts'
+import { defaults } from '../src/preferences.ts'
 
 function clock(){
   const policy=new ResolutionPolicy()
@@ -42,4 +43,22 @@ test('a slow scene interleaved with a short light interval does not oscillate',(
   const {changes,render}=clock()
   for(let i=0;i<4;i++){render(3000,42);render(2100,12)}
   assert.deepEqual(changes,[.88,.76,.64])
+})
+test('automatic ambient occlusion yields at minimum resolution and respects manual overrides',()=>{
+  const {policy,render}=clock()
+  const enabled=(quality,ambientOcclusion=defaults.ambientOcclusion)=>
+    useAmbientOcclusion({...defaults,quality,ambientOcclusion},policy.scale)
+  assert.equal(enabled('high'),true)
+  assert.equal(enabled('low'),false)
+  assert.equal(enabled('low','on'),true)
+  assert.equal(enabled('high','off'),false)
+  assert.equal(enabled('auto'),true)
+  render(3100,42)
+  assert.equal(enabled('auto'),true)
+  render(2000,42)
+  assert.equal(enabled('auto'),false)
+  assert.equal(enabled('auto','on'),true)
+  render(6500,16)
+  assert.equal(enabled('auto'),true)
+  assert.equal(enabled('auto','off'),false)
 })

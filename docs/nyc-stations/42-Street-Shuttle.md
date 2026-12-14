@@ -1,0 +1,27 @@
+# The 42 Street Shuttle
+
+The S has two six-car trains running between Times Square and Grand Central. The model uses the project's R62A consist. Walk along each island to compare the wide platform above the former central tracks with the narrower end sections. Track 1 is on the south side. Track 4 is on the north side. A departure on a different track changes the camera's relationship to the signs, while each destination stays on the same side of the building.
+
+## Times Square
+
+Walk west from the platform under the old rounded piers. The brown tile and carved hotel lintel are near the south side of the hall. The floor changes from dark diagonal pavers to a lighter cross passage under the last row of round columns. The historical display has original drawings of the former platform layout. Four transfer signs lead to Broadway, Seventh Avenue, the 7 and Eighth Avenue. The 43 Street fare area includes the elevator marked EL619.
+
+Walk east between the open fire doors beside the rescue area. The straight passage continues between the two shuttle tracks. It has a band of glass mosaic, eleven screen boxes and a row of ceiling lights. At the far end, turn right and choose a stair. The west stair goes to downtown B/D/F/M trains and the east stair to uptown trains. The transfer prompt appears on the lower landing. At Bryant Park, the connection back to the shuttle is separate from the transfer to the 7.
+
+The main references were the [Times Square platform and historic structures](https://subwaynut.com/ct/times_sq_s_new/index.php), [passage and signage](https://subwaynut.com/ct/times_sq_s_new/p2.php), [connection to Sixth Avenue](https://subwaynut.com/ct/times_sq_s_new/p3.php), the [MTA’s 2022 entrance description](https://www.mta.info/press-release/mta-celebrates-unveiling-of-new-accessible-entrance-42-st-times-square-subway-station) and the [42 Street Connection project overview](https://www.masstransitmag.com/rail/infrastructure/press-release/21122130/mta-new-york-city-transit-mta-unveils-integrated-42-st-connection-project-along-42-st-corridor). The simulated mosaic and monitor graphics use original colored patterns. The real corridor features Nick Cave's *Every One*.
+
+The west turn now opens onto the Times Square paid hall, which links the 1/2/3, N/Q/R/W, 7 and A/C/E. The 41 Street passage slope follows the [station circulation drawings](https://esd.ny.gov/sites/default/files/app_s.4_transit_analysis_fgeis_final.pdf?page=2#page=33). The north wall carries 44 synchronized upright screens, based on the [OUTFRONT media guide, page 51](https://assets.contentstack.io/v3/assets/bltbeaed4aed52c223a/blt8bed518bd8ef1a80/68ba1ddab84ea027e0187086/new-york-city-media-kit.pdf#page=51). Twelve original posters rotate on a three-minute loop. An original eight-line verse and illustration occupy overhead enamel panels at the location of [The Commuter's Lament](https://www.mta.info/agency/arts-design/collection/commuters-lament).
+
+## Grand Central
+
+The western end has an extension for Track 4. Walk past the service enclosure to the three lanes of the Madison Avenue stair, then back east to compare the paired Vanderbilt stairs. The upper fare areas and the level passage to Lexington Avenue occupy different elevations. Follow the lower passage to choose the 4/5/6 or the 7. Continue through the [paid passageway to the 4/5/6 and 7](Grand-Central.md). The two train berths are staggered, so their conductor boards also sit at different points along the island.
+
+Visual references include [Grand Central platform and stair views](https://subwaynut.com/ct/gct_s_new/index.php), [signs and entrances](https://subwaynut.com/ct/gct_s_new/p2.php), an [October 2023 view](https://commons.wikimedia.org/wiki/File:NYCS_42nd_Street_Shuttle_at_Grand_Central_October_2023-2.jpg) and [the history of the two terminals](https://www.nycsubway.org/wiki/IRT_Times_Square-Grand_Central_Shuttle).
+
+## Dimensions and checks
+
+The [Times Square platform outline](https://www.openstreetmap.org/way/513706117) and [Grand Central outline](https://www.openstreetmap.org/way/911683972) from © OpenStreetMap contributors inform the dimensions. The simulation uses a 97 × 8.54 m island at Times Square and a 116.34 × 16.86 m island at Grand Central. The full Grand Central island allows the opposing stopping points to differ by 19.34 m. The 159 m radius at the west end of Times Square, the 0.974 m inside-track correction and the transition between the track spacings are estimates selected to fit the modeled cars. The line retains the project's route length.
+
+The [shared floor plan](../../src/scene/shuttle-plan.ts) defines stair heights, landing boundaries and transfer locations. The transfer approaches have original poster designs and fitted rows of illuminated frames, lintels and posts. The hallways connect physically with the subway platforms at both ends. Selected routes beyond fare control remain scenic. Selecting a train loads its platform, including at the lower end of the Bryant Park stairs. Entrances, fare lines, signage, operating intervals, textures, lighting and upper floor heights are visual approximations. Photographs are used for study only.
+
+Run `node --test tests/nyc-shuttle.test.mjs` on Node 24 or newer. Tests walk all transfer branches in both directions and check the other end of the Bryant Park passage. They also project the moving cars and doors against the two platform edges, verify the open and buffered rail endings and check that the printed signs face visible space.

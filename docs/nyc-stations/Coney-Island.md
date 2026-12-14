@@ -1,0 +1,41 @@
+# Stillwell Avenue, Coney Island Yard and West 8 Street
+
+## Riding the junction
+
+On the D or N, look north from the open end of the [Stillwell train shed](https://www.fxcollaborative.com/projects/37/stillwell-avenue-terminal/). Eight terminal roads narrow to four running tracks and cross Coney Island Creek in pairs. The D swings west through the yard toward Bay 50 Street. The N descends between the shops and the storage tracks toward 86 Street. The [Historic American Engineering Record](https://tile.loc.gov/storage-services/master/pnp/habshaer/ny/ny1800/ny1863/data/ny1863data.pdf) and [Stillwell platform photographs](https://commons.wikimedia.org/wiki/Category:Coney_Island_%E2%80%93_Stillwell_Avenue_platforms_and_shed) show the train shed site and platform hardware. The [track plan](https://www.nycsubway.org/wiki/BMT_Brighton_Line) and [station layout](https://en.wikipedia.org/wiki/Coney_Island%E2%80%93Stillwell_Avenue_station) inform the four island assignments.
+
+On the Manhattan-bound Q, look right after leaving Stillwell. The line rises above the F on the way to West 8 Street. The amusement district is visible across Surf Avenue. From the F, the view changes from open sky to a second running deck with exposed steelwork and ties. Beyond West 8, the Culver pair turns north and the Brighton tracks continue to Ocean Parkway. The two former express tracks there join the local pair on the approach to West 8. The switch locations in the model are eased over a longer transition to suit the road geometry.
+
+## Yard and train placement
+
+The district uses the same east/south survey space for all four routes. The active running track follows the simulation's smoothed course. The opposite track has its own varying separation and tangent. The inactive pairs, street carriageways, creek edges, buildings, and stored trains use a rigid transform fixed at Stillwell. An arc-length table compensates for unequal path lengths on the inside and outside of the terminal curve.
+
+The [MTA yard flood mitigation study](https://www.mta.info/document/109166#page=10), its [facility diagrams](https://www.mta.info/document/109166#page=16), the [STV aerial](https://stvinc.com/wp-content/uploads/2024/05/ConeyIslandYardComplex-FloodMitigation.jpg) and [overhead train photograph](https://i.natgeofe.com/n/aa5a2d78-5923-4ad2-9d99-a3ae0b87950b/MM10041_221008_01091.jpg) inform the shop roofs, service roads, track fans and appearance of the parked trains. The rendered district includes both the main and Stillwell yard footprints, the Belt Parkway decks, the Stillwell Avenue road bridge, and the banks of Coney Island Creek.
+
+- The survey contains 220 storage, shop and approach ways, 308 switch or stop references and 39 building footprints. Tracks pass through the shops. The facades and door openings face their respective roads.
+- A clearance pass rejects berths that are too close to running tracks, structures, other sidings or tight curves. The fixed layout uses 68 of 96 candidate berths for 504 cars in full and half consists. Car pitches and body heights come from the fleet definitions for R46, R68, R68A and R160B. Actual storage assignments vary by day. The parked sets use original lightweight meshes and hand-drawn texture atlases. They are scenery.
+- Distant tracks retain the rail spacing, tie pitch, switches and moving-train alignment with simpler cross sections. The player and other services on the approach have separate continuous rail frames. The separate train traffic system controls moving trains.
+
+## West 8 Street–NY Aquarium
+
+The lower F and upper Q have a pair of side platforms on each level. The two rail datums in this model are 9 m and 14.5 m. From either platform, take one of three stairs to the other line in the same direction. Under the lower level, the west fare hall connects the two sides behind the turnstiles. The smaller eastern entrance connects the Manhattan-bound F and Q. ES335 rises outside the lower platform under a glazed enclosure. The escalator and passenger movement share the same grade. The [MTA equipment inventory](https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fnyct_ene_equipments.json) lists the 37-foot rise.
+
+The [NYC Subway station account](https://www.nycsubway.org/wiki/Template%3AWest8thStreet), [entrance photograph](https://commons.wikimedia.org/wiki/File:West_8th_Street_Entrance.jpg), [street-level view](https://commons.wikimedia.org/wiki/File:West_8th_Street_station-Street_level.jpg) and [city visual resources study](https://www.nyc.gov/html/oec/downloads/pdf/dme_projects/08DME007K/DEIS/08DME007K_DEIS_08_Urban_Design_and_Visual_Resources.pdf#page=32) informed the lower girders, wall, enclosed eastern escalator and Surf Avenue entry. The green folded facade is an original triangulated interpretation of the varying profile of the Wavewall. Walking stops at the paid side of the entrances.
+
+## Waterfront
+
+The [Wonder Wheel landmark report](https://s-media.nyc.gov/agencies/lpc/lp/1708.pdf#page=5) describes its blue A-frames, 16 spokes and two types of passenger cars. [Deno's history](https://www.denoswonderwheel.com/history) confirms 8 stationary and 16 sliding cabins. The visible sliding guides and cabin positions share one curve. The wheel turns independently of the upright cabins. The position along each guide is a periodic visual approximation. Rotation time, loading and operating hours are illustrative.
+
+The [Parachute Jump designation](https://s-media.nyc.gov/agencies/lpc/lp/1638.pdf#page=8) informed the six-sided tapered tower and 12 arms with octagonal frames. The [Cyclone designation](https://s-media.nyc.gov/agencies/lpc/lp/1636.pdf), [city study of the sign locations](https://www.nyc.gov/html/oec/downloads/pdf/dme_projects/08DME007K/FEIS/08DME007K_FEIS_07_Historic_Resources.pdf#page=8) and [Thunderbolt specifications](https://rcdb.com/8788.htm) guide the coaster profiles. Both track plans use mapped curves. The rise, drops and smaller rides are approximations for the view from the train. The [Luna Park map](https://lunaparknyc.com/lp_map2025/), [Brooklyn Flyer](https://lunaparknyc.com/rides/brooklyn-flyer/) and [Astro Tower](https://lunaparknyc.com/rides/astro-tower/) provide additional references. The [Riegelmann Boardwalk designation](https://s-media.nyc.gov/agencies/lpc/lp/2583.pdf#page=6) informed the 80-foot deck, chevron planking and supporting members.
+
+## Survey and limits
+
+[OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. The offline extract comes from [BBBike New York](https://data.bbbike.org/osm/bbbike/NewYork/). The [NYC planimetric hydrography](https://data.cityofnewyork.us/d/pjs3-c3z5) supplies water outlines. Run `scripts/nyc-stations/coney.py` and `scripts/nyc-stations/coney-coast.py` with the inputs and Python dependencies described in those scripts. The resulting decimetre-coordinate files are `src/data/nyc-coney.json` and `src/data/nyc-coney-coast.json`. Maps and photographs inform geometry. No photo textures are shipped.
+
+The approach bearings, grade changes, structure clearances, stair offsets, building heights, finish colors, park kiosks, lighting and equipment in the yard are estimates. The model selects the visually important connections. The yard and rides are outside the playable track and passenger network.
+
+## Verification
+
+`node --test tests/nyc-coney.test.mjs tests/nyc-aquarium.test.mjs tests/nyc-elevations.test.mjs tests/nyc-citywide.test.mjs` checks the available car lengths at the terminal, approach continuity, parked train fit, resource disposal, cabin separation, the overhead running rails, both stair directions and the escalator landing. The walking tests cast eye-height rays through both platform batches.
+
+A separate development sweep checked each route, direction and selectable train series against solid triangles in the station, track and yard batches. It included the opposite service, the adjacent terminal approach and the two levels at West 8. The modeled box extends from 0.361 m above rail to the nominal vehicle height and uses the fleet threshold width. A transparent signal halo was omitted from the physical check. This is a simulator clearance test. It has no engineering or operating use.

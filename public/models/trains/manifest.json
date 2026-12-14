@@ -1,0 +1,66 @@
+{
+  "R46": {
+    "cab": "R46-cab.glb",
+    "coach": "R46-coach.glb"
+  },
+  "R62": {
+    "cab": "R62-cab.glb",
+    "coach": "R62-coach.glb"
+  },
+  "R62A": {
+    "cab": "R62A-cab.glb",
+    "coach": "R62A-coach.glb"
+  },
+  "R68": {
+    "cab": "R68-cab.glb",
+    "coach": "R68-coach.glb"
+  },
+  "R68A": {
+    "cab": "R68A-cab.glb",
+    "coach": "R68A-coach.glb"
+  },
+  "R142": {
+    "cab": "R142-cab.glb",
+    "coach": "R142-coach.glb"
+  },
+  "R142A": {
+    "cab": "R142A-cab.glb",
+    "coach": "R142A-coach.glb"
+  },
+  "R188": {
+    "cab": "R188-cab.glb",
+    "coach": "R188-coach.glb"
+  },
+  "R143": {
+    "cab": "R143-cab.glb",
+    "coach": "R143-coach.glb"
+  },
+  "R160": {
+    "cab": "R160-cab.glb",
+    "coach": "R160-coach.glb"
+  },
+  "R160A": {
+    "cab": "R160A-cab.glb",
+    "coach": "R160A-coach.glb"
+  },
+  "R160B": {
+    "cab": "R160B-cab.glb",
+    "coach": "R160B-coach.glb"
+  },
+  "R179": {
+    "cab": "R179-cab.glb",
+    "coach": "R179-coach.glb"
+  },
+  "R211A": {
+    "cab": "R211A-cab.glb",
+    "coach": "R211A-coach.glb"
+  },
+  "R211T": {
+    "cab": "R211T-cab.glb",
+    "coach": "R211T-coach.glb"
+  },
+  "R211S": {
+    "cab": "R211S-cab.glb",
+    "coach": "R211S-coach.glb"
+  }
+}

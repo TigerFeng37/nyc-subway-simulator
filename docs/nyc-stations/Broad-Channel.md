@@ -1,0 +1,9 @@
+# Broad Channel and Jamaica Bay
+
+The southern ends of the two A train platforms have a narrow view along the tracks. From the Manhattan-bound side the line looks south past the last few fence posts, over Jamaica Bay toward the tidal flats. A tighter southwest view picks up the approach to Cross Bay Veterans Memorial Bridge past the houses. The Far Rockaway-bound side looks across both tracks. The end walls and the train stop board constrain that view.
+
+[The platform looking toward the bay](https://commons.wikimedia.org/wiki/File:NYCS_IND_RockawayView.jpg) and [the 2013 platform photograph](https://commons.wikimedia.org/wiki/File:Broad_Channel_plat_Aug_20%2C_2013.jpg) informed the return walls, gates, slim square-arm blue lamps, projecting upper panels and the bank fence. [The station footbridge](https://commons.wikimedia.org/wiki/File:MTA_NYC_Subway_Broad_Channel_Station.jpg) shows the blue corrugated apron, pale piers, overhead windows, central track support and thin roof edge.
+
+The [aerial view](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Broad_Channel_station_and_surroundings%2C_August_2019.JPG) and [New York State orthoimagery](https://orthos.its.ny.gov/arcgis/rest/services/wms/Latest/MapServer) locate the crossing approximately 45 m south of the station centre. Elevations use the simulator’s H04 railhead at 2.70 m NAVD88. With a 1.134 m platform the standing eye is at 5.444 m. The overpass exterior and panel dimensions are visual estimates. The underlying stair paths, shoreline, housing, water and railway structures come from the shared route models.
+
+The gallery uses the Manhattan-bound A. The reverse angle toward Noel Road is offered between trains. The standing positions are inside the existing platform boundaries and tested against nearby station geometry and stopped rolling stock.

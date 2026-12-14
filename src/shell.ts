@@ -1,80 +1,67 @@
-import {$,action,icon,identityNotice} from './ui.ts'
-import {tr,isEnglish} from './i18n.ts'
+import {$,action,icon} from './ui.ts'
+import {arrow} from './wayfinding.ts'
 
-// Keep both map canvases, the running game, and any open audio context mounted.
+// Keep the map and game canvases mounted when switching views.
 export const shell=`
   <section id="hub">
     <header id="topbar"></header>
+    <aside id="planner">
+      <article id="card"></article>
+    </aside>
     <div id="geography">
-      <canvas id="base-map" aria-hidden="true"></canvas>
       <canvas id="markers"></canvas>
-      <div id="shade"></div>
-      <div id="hover-map" class="glass" hidden></div>
-      <div id="selected-marker"><button data-do="stations"></button></div>
-      <div id="panel-anchor">
-        <button id="search" class="glass" data-do="search"></button>
-        <article class="glass" id="card"></article>
-        <button id="expand" data-do="expand" class="glass" hidden></button>
-      </div>
+      <div id="selected-marker"><button></button></div>
+      <div id="map-tools"></div>
       <div id="map-flags">
-        <button id="positions" class="glass" data-do="trains"></button>
-        <button class="glass" data-do="layers">${icon('Layers',18)}</button>
-        <div id="layers" class="glass" hidden></div>
+        <button class="map-button" data-do="layers" aria-controls="layers" aria-expanded="false">${icon('Layers',21,2)}</button>
+        <div id="layers" hidden></div>
       </div>
       <div id="map-zoom"></div>
       <div id="scale"></div>
       <div id="map-footer"><a target="_blank" rel="noreferrer" href="https://openfreemap.org/">OpenFreeMap</a> · <a target="_blank" rel="noreferrer" href="https://openmaptiles.org/">© OpenMapTiles</a> · <a target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> <button data-do="credits"></button></div>
-      <div id="railbar" class="glass"></div>
-      <div id="map-key"></div>
     </div>
   </section>
   <section id="game" hidden></section>
-  <div id="loading" hidden><div class="loader"><img width="46" src="/mark.svg" alt=""><strong id="preparing"></strong><span id="loading-message"></span><div><i></i></div><button data-do="cancel-load"></button></div></div>
-  <dialog id="modal" class="glass" aria-labelledby="dialog-title">
+  <div id="loading" hidden><div class="loader">
+    <div id="loading-sign"></div>
+    <div role="status" aria-live="polite"><strong id="preparing"></strong><span id="loading-message"></span></div>
+    <div class="progress"><i></i></div><button data-do="cancel-load"></button>
+  </div></div>
+  <dialog id="modal" aria-labelledby="dialog-title">
     <div class="dialog-head"><h2 id="dialog-title"></h2></div>
     <div id="dialog-content"></div>
   </dialog>
-  <div id="toast" class="glass" role="status" hidden></div>`
+  <div id="toast" role="status" hidden></div>`
 
-export function renderChrome(onMap=false){
-  $('#hub').setAttribute('aria-label',tr('東京の地下鉄 路線マップ','Tokyo subway network map'))
-  $('#markers').setAttribute('aria-label',tr('東京の地下鉄路線図。駅・列車をクリックして選択できます。','Tokyo subway map. Select a station or train.'))
+export function renderChrome(){
+  $('#hub').setAttribute('aria-label','New York City Subway')
+  $('#planner').setAttribute('aria-label','Plan a trip')
+  $('#markers').setAttribute('aria-label','New York City subway map. Select a station or use station search.')
   $('#topbar').innerHTML=`
-    <div class="brand"><img src="/mark.svg" width="37" height="37" alt=""><div><b>TOKYO SUBWAY</b><span>SIMULATOR</span></div>
-      <div class="identity-notice">${identityNotice()}</div>
-    </div>
-    <nav aria-label="${tr('メイン','Main')}">
-      <button id="continue" data-do="continue" aria-label="${tr('走行に戻る','Return to train')}" ${onMap?'':'hidden'}>${icon('Play',15)}<b>${tr('走行に戻る','Resume')}</b><strong>${tr('戻る','Back')}</strong></button>
-      <button data-do="map-home" class="current">${icon('MapIcon',17)}<span>${tr('路線マップ','Network map')}</span></button>
-      <button data-do="status" aria-label="${tr('運行状況','Service status')}">${icon('Activity',19)}<span>${tr('運行状況','Service status')}</span><i id="service-alert" hidden></i></button>
-    </nav>
+    <h1><img src="/mark.svg" width="40" height="40" alt="">NYC Subway Simulator</h1>
     <div class="tools">
-      <button id="online" data-do="status"><i></i><span>${tr('接続中','Connecting')}</span></button>
-      <div class="tokyo-time"><time id="jst"></time><span>JST</span></div>
-      <div class="languages" role="group" aria-label="${tr('表示言語','Language')}">
-        <button lang="ja" data-lang="ja" aria-label="日本語" aria-pressed="${!isEnglish()}">日本語</button>
-        <button lang="en" data-lang="en" aria-label="English" aria-pressed="${isEnglish()}">EN</button>
-      </div>
+      <button id="continue" data-do="continue" hidden>${arrow('left',17)}Resume</button>
+      <div class="nyc-time" title="New York time"><time id="ny-clock"></time> ET</div>
       <div class="toolset">
-        ${action('sound','Volume2',tr('サウンド切り替え（M）','Toggle sound (M)'),19,'sound')}
-        ${action('settings','Settings',tr('設定','Settings'),19)}
-        ${action('help','CircleHelp',tr('遊び方と操作','How to play'),20)}
-        ${action('full','Fullscreen',tr('全画面（F）','Full screen (F)'),19,'full')}
+        ${action('sound','Volume2','Toggle sound (M)',21,'sound')}
+        ${action('full','Fullscreen','Full screen (F)',21,'full')}
+        <button data-do="settings" aria-haspopup="dialog" aria-label="Settings">${icon('Settings',21,2)}<span>Settings</span></button>
+        <button data-do="help" aria-haspopup="dialog" aria-label="How to play">${icon('CircleHelp',21,2)}<span>How to play</span></button>
       </div>
     </div>`
-  $('#search').innerHTML=`${icon('Search',18)}<span>${tr('駅名・路線名を検索','Find a station or line')}</span><kbd>/</kbd>`
-  $('#positions').innerHTML=`${icon('TrainFront',17)}<b>${tr('列車一覧','Train list')}</b><span id="live-count"></span>${icon('ChevronRight',15)}`
+  $('#map-tools').innerHTML=`
+    ${action('collapse','PanelLeftClose','Hide trip planner',20,'map-button')}
+    <button class="map-button" data-do="expand" aria-controls="planner" aria-label="Show trip planner">${arrow('right',20)}<span>Plan trip</span></button>
+    <button id="search" class="map-button" data-do="search" aria-haspopup="dialog" aria-keyshortcuts="/" aria-label="Search stations or lines">${icon('Search',21,2.3)}<span>Search stations or lines</span><span class="short-label">Search</span><kbd>/</kbd></button>`
   const layers=$('[data-do=layers]')
-  layers.title=tr('地図の表示','Map layers')
+  layers.title='Map layers'
   layers.setAttribute('aria-label',layers.title)
   $('#map-zoom').innerHTML=`
-    <div class="glass">${action('locate','LocateFixed',tr('選択位置へ移動','Center on selection'),19)}${action('fit','Scan',tr('全路線を表示','Show all lines'),19)}</div>
-    <div class="glass">${action('in','Plus',tr('拡大','Zoom in'),21)}${action('out','Minus',tr('縮小','Zoom out'),21)}</div>`
-  $('#map-footer [data-do=credits]').textContent=tr('データ出典','Credits')
-  $('#railbar').setAttribute('aria-label',tr('路線切り替え','Choose a line'))
-  $('#map-key').innerHTML=`<span><b class="tri live"></b>${tr('実位置を補間','Live (interpolated)')} <em id="number-live"></em></span><span><b class="tri"></b>${tr('推定列車','Estimated')} <em id="number-model"></em></span>`
-  $('#loading-message').textContent=tr('車両を準備中','Preparing train')
-  $('[data-do=cancel-load]').textContent=tr('キャンセル','Cancel')
+    ${action('locate','LocateFixed','Center on selection',21,'map-button')}
+    ${action('fit','Scan','Fit map',20,'map-button')}
+    <div class="map-button">${action('in','Plus','Zoom in',23)}${action('out','Minus','Zoom out',23)}</div>`
+  $('#map-footer [data-do=credits]').textContent='Credits'
+  $('[data-do=cancel-load]').innerHTML=arrow('left',15)+'Cancel'
   $('.dialog-head [data-do=dismiss]')?.remove()
-  $('.dialog-head').insertAdjacentHTML('beforeend',action('dismiss','X',tr('閉じる','Close'),21))
+  $('.dialog-head').insertAdjacentHTML('beforeend',action('dismiss','X','Close',23))
 }

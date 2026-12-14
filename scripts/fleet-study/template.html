@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e6e8eb">
+<title>NYC Subway Sim · Fleet study</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px/1.3 "Helvetica Neue",Arial,sans-serif;color:#14171a;background:#e6e8eb;font-variant-numeric:tabular-nums;--inset:clamp(15px,2.7vw,50px)}
+body{margin:0;display:grid;height:100vh;height:100dvh;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:radial-gradient(ellipse 87% 87% at 45% 23%,#f3f4f5 7%,#d6d9dd 68%,#bfc3c8)}
+body.full-train{background:linear-gradient(#c1c9d1,#e6e8eb 56%,#b8bec6)}
+header,footer,.model,.cluster,.options,dl,.specs,.tools,.picker{display:flex;align-items:center}
+header,footer{padding:24px var(--inset);justify-content:space-between;gap:20px}
+header{padding-bottom:8px}
+.model{gap:15px}
+#bullet{display:flex;font-size:52px}
+h1{font-size:25px;line-height:1.12;letter-spacing:-.8px;margin:0}
+p{font-size:13px;margin:4px 0 0;color:#474d53}
+select,button{font:inherit;font-weight:550;color:inherit;cursor:pointer;border:0;border-radius:6px;min-height:34px;padding:7px 14px;white-space:nowrap}
+button,select,.cluster{background:#ffffff87}
+.cluster{border-radius:9px;box-shadow:0 0 0 1px #1c20311a;padding:3px;gap:1px}
+.cluster button{background:none}
+button:hover,select:hover{background:#fff}
+button[aria-pressed=true],#doors{background:#171b21;color:white}
+#call{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:16px;white-space:nowrap;background:#101419ef;padding:6px 7px 6px 15px;border-radius:10px;font-weight:550}
+#advance{background:white;color:#1a1e23;min-height:27px;padding:4px 10px;font-size:12px}
+#carIndex{min-height:27px;padding:4px 7px;font-size:12px}
+#call:has(#carIndex:not([hidden])){padding-left:7px;gap:11px;max-width:calc(100% - 24px)}
+#run{font-size:13px;padding:3px 6px;min-height:28px;margin-top:4px;max-width:50vw}
+.model:has(#run:not([hidden])) p{display:none}
+.inside #call{display:flex}
+#stop{overflow:hidden;text-overflow:ellipsis;max-width:50vw}
+#curve,#drive,#cab-ends{position:absolute;left:var(--inset);bottom:8px;background:#f6f8faef;box-shadow:0 1px 5px #13192422,0 0 0 1px #1c20311a}
+#curve,#drive{color:#1b2026;display:flex;align-items:center;gap:10px;border-radius:9px;padding:3px 4px 3px 14px;max-width:calc(100% - 2 * var(--inset));font-size:13px;font-weight:550}
+#curve label{white-space:nowrap}
+#drive{color:#1b2026;padding-right:12px}
+#drive input{min-width:0;max-width:17vw;margin:0;accent-color:#005cc5;cursor:pointer}
+#drive output{min-width:2.1em}
+.inside.hide-call #call{display:none}
+#bend{min-width:0;width:clamp(96px,16vw,220px);height:38px;margin:0;cursor:pointer;accent-color:#005cc5}
+#degrees{min-width:3.3em;text-align:center}
+#straight{background:#e0e5eb;padding-inline:11px}
+#straight:hover{background:#d3dae2}
+button:disabled,select:disabled{opacity:.5;cursor:progress}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #005bc4;outline-offset:2px}
+.tools{gap:12px}
+#doors{min-width:118px}
+#doors:hover{background:#39414d}
+#doors[aria-pressed=true]{background:#005cc5}
+main{min-height:0;min-width:0;position:relative}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+#status{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#14191ee8;color:white;padding:14px 22px;border-radius:9px}
+footer{display:grid;grid-template-columns:1fr;padding-top:8px;gap:19px}
+.options{gap:10px;justify-content:center}
+.options .cluster{flex-wrap:wrap;justify-content:center}
+.specs{justify-content:space-between;border-top:1px solid #1a243332;padding-top:14px;gap:28px}
+dl{margin:0;gap:clamp(20px,4vw,80px)}
+dt{font-size:12px;color:#424950}
+dd{font-size:16px;margin:3px 0 0;letter-spacing:-.2px;font-weight:600}
+#layout{display:flex;align-items:center;gap:14px;font-weight:500}
+#plan{display:block;max-width:26vw;width:216px;height:32px}
+#hint{margin:0;font-size:12px;color:#41474f}
+#reset{background:transparent;color:#323940}
+#reset:hover{text-decoration:underline}
+[hidden]{display:none!important}
+body.inside{background:#20262d;color:#f4f6f8}
+.inside .cluster,.inside select{background:#40474f}
+.inside select option{color:#1b2026;background:white}
+.inside button:hover{background:#5d656c}
+.inside .cluster button[aria-pressed=true]{background:#fafafa;color:#12161a}
+.inside #doors{background:#fafafa;color:#1a1d24}
+.inside #reset,.inside p,.inside dt,.inside #hint{color:#ccd1d6}
+.inside .specs{border-color:#ffffff35}
+@media(max-width:1160px){#hint{display:none}}
+@media(max-width:1260px){.options button{padding:6px 8px;font-size:12px}}
+@media(max-width:880px){
+  header,footer{padding:14px var(--inset);gap:10px}
+  header{align-items:flex-start;flex-wrap:wrap;justify-content:space-between}
+  button,select{font-size:12px;padding:6px 10px}
+  #doors{min-width:98px}
+  .tools{gap:8px}
+  #bullet{font-size:40px}
+  #run{font-size:12px;max-width:64vw}
+  h1{font-size:21px}
+  .model{gap:10px}
+  p,dt{font-size:11px}
+  dd{font-size:13px}
+  .specs{flex-wrap:wrap;gap:10px;padding-top:10px}
+  dl{flex:1;justify-content:space-between}
+  #layout{font-size:12px;gap:8px}
+}
+@media(max-width:660px){
+  .tools,.options{width:100%;justify-content:space-between}
+  .options .cluster{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #drive{padding-inline:9px;gap:6px;font-size:11px}
+  #drive input{max-width:16vw}
+  .options{gap:4px;display:grid;grid-template-columns:1fr}
+  #reset{display:none}
+  .options .cluster button{padding:3px;font-size:10px;white-space:normal}
+  .tools .cluster{flex:1}
+  .tools .cluster button{flex:1}
+  .options button{padding:4px 7px;min-height:29px}
+  #layout{width:100%;justify-content:space-between}
+  #plan{max-width:52vw;height:23px}
+  .specs{gap:8px}
+  #reset{padding-inline:4px}
+  #curve{padding-left:10px;gap:6px;font-size:12px}
+  #curve button,#cab-ends button{min-height:38px}
+  dl{gap:6px}
+}
+.options .cluster{display:grid;width:min(100%,1160px);grid-template-columns:repeat(10,minmax(0,1fr))}
+.options .cluster button{padding-inline:4px;white-space:normal}
+@media(min-width:991px){
+  .options .cluster:is([data-count="17"],[data-count="18"]){grid-template-columns:repeat(9,minmax(0,1fr));width:min(100%,1070px)}
+  .options [data-count="19"] [data-view="display"],.options [data-count="17"] [data-view="angle"]{grid-column:span 2}
+}
+@media(min-width:661px) and (max-width:990px){
+  .options .cluster{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .options .cluster:is([data-count="17"],[data-count="18"]){grid-template-columns:repeat(6,minmax(0,1fr))}
+  .options [data-count="19"] :is([data-view="display"],[data-view="angle"]),.options [data-count="17"] [data-view="angle"],.options [data-count="20"] [data-view="angle"]{grid-column:span 2}
+}
+@media(max-width:660px){
+  .options .cluster{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .options [data-count="18"] :is([data-view="angle"],[data-view="display"]),.options [data-count="17"] :is([data-view="angle"],[data-view="display"],[data-view="scale"]),.options [data-count="19"] [data-view="angle"]{grid-column:span 2}
+}
+@media(max-width:384px){
+  :root{--inset:9px}
+  .tools{gap:4px}
+  .tools button,.tools select{padding-inline:6px;font-size:11px}
+  #doors{min-width:83px}
+  #call:has(#carIndex:not([hidden])){gap:6px;font-size:12px}
+  #layout,dt{font-size:10px}
+  dd{font-size:12px}
+}
+@media(max-height:580px){header,footer{padding-block:7px}.specs,p{display:none}}
+body[data-study="interiors"] .options [data-view]:not(:is([data-view="inside"],[data-view="seats"],[data-view="reveal"],[data-view="armrest"],[data-view="vestibule"],[data-view="display"],[data-view="maps"],[data-view="window"],[data-view="bulkhead"],[data-view="rack"],[data-view="hvac"],[data-view="perch"],[data-view="passage"],[data-view="led"],[data-view="doorway"])){display:none}
+#positions{display:flex;align-items:center;position:absolute;left:50%;top:12px;transform:translateX(-50%);gap:3px;border-radius:10px;background:#151a21ef;color:white;padding:3px;box-shadow:0 1px 4px #0003}
+#place{min-width:92px;text-align:center;font-size:13px;font-weight:550;white-space:nowrap}
+#positions button{padding:0 4px;background:transparent;min-width:34px;min-height:32px;color:white;font-size:24px;line-height:1}
+#positions button:hover{background:#ffffff32}
+.hide-call #positions{top:auto;bottom:10px}
+@media(max-height:580px){#positions{left:8px;top:5px;transform:none}#positions button{min-height:27px}#place{font-size:11px;min-width:72px}}
+#tunnel{display:inline-flex;align-items:center;gap:7px;border:1px solid #88939e;background:transparent;font-size:13px}
+#tunnel:hover{background:#7e8c9c36}
+#tunnel[aria-pressed="true"]{color:#15243b;background:#adcdf8;border-color:#adcdf8}
+body[data-study="interiors"] header{padding-block:15px}
+body[data-study="interiors"] footer{padding-block:11px 16px}
+body[data-study="interiors"] .options .cluster{grid-template-columns:repeat(var(--views,11),minmax(0,1fr));width:100%}
+body[data-study="interiors"] [data-view="inside"]{order:-10}
+body[data-study="interiors"] [data-view="seats"]{order:-9}
+body[data-study="interiors"] [data-view="reveal"]{order:-8}
+body[data-study="interiors"] [data-view="armrest"]{order:-7}
+body[data-study="interiors"] [data-view="display"]{order:-6}
+body[data-study="interiors"] [data-view="maps"]{order:-5}
+body[data-study="interiors"] [data-view="window"]{order:-4}
+body[data-study="interiors"] [data-view="rack"]{order:-3}
+body[data-study="interiors"] [data-view="hvac"]{order:-2}
+body[data-study="interiors"] [data-view="led"]{order:2}
+body[data-study="interiors"] .options .cluster button{grid-column:auto;font-size:clamp(11px,1vw,14px)}
+body[data-study="interiors"] #call{bottom:15px}
+@media(max-width:1030px){
+  body[data-study="interiors"] .options .cluster{grid-template-columns:repeat(6,minmax(0,1fr))}
+  body[data-study="interiors"] header{gap:9px}
+  body[data-study="interiors"] .tools{gap:7px}
+  body[data-study="interiors"] #tunnel{padding-inline:10px}
+}
+@media(min-width:661px) and (max-width:1030px){
+  body[data-study="interiors"] .options .cluster[data-views="13"]{grid-template-columns:repeat(7,minmax(0,1fr))}
+  body[data-study="interiors"] .options .cluster[data-views="13"] [data-view="reveal"]{grid-column:span 2}
+}
+@media(max-width:660px){
+  body[data-study="interiors"] .options .cluster{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body[data-study="interiors"] .options .cluster[data-views="13"] :is([data-view="reveal"],[data-view="display"],[data-view="maps"]){grid-column:span 2}
+  body[data-study="interiors"] #tunnel span{display:none}
+  body[data-study="interiors"] #tunnel{padding-inline:7px}
+  body[data-study="interiors"] .tools{gap:5px}
+  body[data-study="interiors"] .specs{display:none}
+  body[data-study="interiors"] #run{max-width:72vw}
+  body[data-study="interiors"] header{padding-block:9px}
+  body[data-study="interiors"] footer{padding-block:7px 10px}
+  body[data-study="interiors"] #call{bottom:7px;font-size:12px;max-width:95vw}
+}
+@media(max-height:520px){
+  body[data-study="interiors"] header,body[data-study="interiors"] footer{padding-block:5px}
+  body[data-study="interiors"] .options .cluster button{min-height:26px;padding-block:3px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="model">
+    <span id="bullet"></span>
+    <div><h1 id="title">NYC Subway Sim</h1><p id="caption">Fleet study</p>
+      <select id="run" aria-label="Display service and destination" hidden></select>
+    </div>
+  </div>
+  <div class="tools">
+    <button id="tunnel" hidden aria-label="Tunnel lighting" aria-pressed="false" title="Dim the surrounding studio to compare car lighting">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 17V9a7 7 0 0 1 14 0v8m-16 0h18M7 17l2-5m4 5-2-5M7.8 6h4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Tunnel</span>
+    </button>
+    <select id="series" aria-label="Train class"></select>
+    <div class="cluster" role="group" aria-label="Car type">
+      <button data-car="0" aria-pressed="true">Cab car</button>
+      <button data-car="1" aria-pressed="false">Coach</button>
+    </div>
+    <button id="doors" aria-pressed="false">Open doors</button>
+  </div>
+</header>
+<main>
+  <canvas id="stage" aria-label="3D subway car. Drag to rotate, scroll to zoom, right-drag to pan."></canvas>
+  <div id="positions" role="group" aria-label="Viewpoint in this car" hidden>
+    <button id="previous-place" aria-label="Previous position" title="Previous position">‹</button>
+    <span id="place" aria-live="polite"></span>
+    <button id="next-place" aria-label="Next position" title="Next position">›</button>
+  </div>
+  <div id="call"><select id="carIndex" aria-label="Car position" hidden></select><span id="stop"></span><button id="advance">Next stop →</button></div>
+  <div id="cab-ends" class="cluster" role="group" aria-label="Cab position" hidden>
+    <button data-end="lead" aria-pressed="true">Lead cab</button>
+    <button data-end="rear" aria-pressed="false">Rear cab</button>
+    <button data-end="train" aria-pressed="false" hidden>Full train</button>
+  </div>
+  <div id="curve" hidden>
+    <label for="bend">Car angle</label>
+    <input id="bend" type="range" min="-12" max="12" value="0" step=".5" aria-label="Angle between cars">
+    <output id="degrees" for="bend">0°</output>
+    <button id="straight">Straight</button>
+  </div>
+  <div id="drive" hidden>
+    <label for="notch">Handle</label>
+    <input id="notch" type="range" min="-9" max="5" step="1" value="0">
+    <output for="notch" id="position">N</output>
+    <label for="speed">mph</label>
+    <input id="speed" type="range" min="0" max="60" step="1" value="0">
+    <output for="speed" id="mph">0</output>
+  </div>
+  <div id="status" role="status">Preparing the fleet…</div>
+</main>
+<footer>
+  <div class="options">
+    <div class="cluster" role="group" aria-label="Camera view">
+      <button data-view="angle" aria-pressed="true">Three-quarter</button>
+      <button data-view="front">Front</button>
+      <button data-view="nose">Nose</button>
+      <button data-view="bonnet">Bonnet</button>
+      <button data-view="route" hidden title="Route bullet and curved fascia">Route LED</button>
+      <button data-view="led">Side LED</button>
+      <button data-view="coupled">Coupled ends</button>
+      <button data-view="truck">Truck</button>
+      <button data-view="left">Left side</button>
+      <button data-view="right">Right side</button>
+      <button data-view="doorway">Doorway</button>
+      <button data-view="roof">Roof</button>
+      <button data-view="scale">Same scale</button>
+      <button data-view="inside">Interior</button>
+      <button data-view="vestibule">Vestibule</button>
+      <button data-view="seats">Seats</button>
+      <button data-view="reveal" id="reveal-view" hidden>Window recess</button>
+      <button data-view="armrest" id="armrest-view" hidden>Armrest</button>
+      <button data-view="passage" hidden>Gangway</button>
+      <button data-view="perch" hidden>End perch</button>
+      <button id="bulkhead-view" data-view="bulkhead" hidden>End wall</button>
+      <button data-view="hvac" title="End HVAC enclosure and aisle display">HVAC</button>
+      <button id="display-view" data-view="display">Route board</button>
+      <button id="map-view" data-view="maps">System map</button>
+      <button id="window-view" data-view="window">Inside sign</button>
+      <button data-view="rack">Ads</button>
+      <button data-view="desk" hidden>Operator</button>
+    </div>
+    <button id="reset">Reset view</button>
+  </div>
+  <div class="specs">
+    <dl>
+      <div><dt>Car pitch</dt><dd id="length"></dd></div>
+      <div><dt>Body width</dt><dd id="width"></dd></div>
+      <div><dt>Height</dt><dd id="height"></dd></div>
+      <div><dt>Door opening</dt><dd id="opening"></dd></div>
+    </dl>
+    <div id="layout"><svg id="plan" role="img" viewBox="0 0 216 32" aria-label="Plan of door openings"></svg><span id="banks"></span></div>
+    <p id="hint">Drag to orbit · Scroll to zoom · Right-drag to pan</p>
+  </div>
+</footer>
+<!-- FILES -->
+<script>/* CODE */</script>
+</body>
+</html>

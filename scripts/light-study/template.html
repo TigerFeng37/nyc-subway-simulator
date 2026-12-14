@@ -1,0 +1,28 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light study · NYC Subway Sim</title>
+<style>
+*{box-sizing:border-box}html,body{background:#070b11;color:#fff;margin:0;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+#stage{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}#stage:active{cursor:grabbing}
+header,footer,#loading{position:fixed;left:0;right:0;padding:22px clamp(15px,3vw,55px);pointer-events:none;display:flex;align-items:center;gap:14px}
+header{top:0;background:linear-gradient(#070a10bf,transparent);padding-bottom:52px}strong{font-size:19px;letter-spacing:-.5px}
+p{font-size:12px;margin:4px 0;color:#d9dee9}#mark{font-size:42px;display:flex}button,input{font:inherit;pointer-events:auto;cursor:pointer;accent-color:#caa3ff}
+button{appearance:none;border:1px solid #ffffff40;background:#141820ba;color:white;border-radius:7px;padding:8px 14px;white-space:nowrap;font-weight:580;font-size:13px}
+button:hover{background:#4e5157}button[aria-pressed=true],#play{background:#f8fafc;color:#101521}
+.spacer{flex:1}footer{bottom:0;flex-direction:column;background:linear-gradient(transparent,#04080bde 50%);padding-top:66px;gap:12px}
+.strip{width:min(932px,100%);display:flex;align-items:center;gap:8px;overflow:auto;pointer-events:auto}#time{flex:1;min-width:48px}
+#at,#alt{font-variant-numeric:tabular-nums}#at{font-size:27px;letter-spacing:-1px}#alt{font-size:14px;display:inline-block;width:50px;text-align:right}
+#loading{inset:0;background:#0c1017;justify-content:center;flex-direction:column;pointer-events:auto}#loading[hidden]{display:none}
+#status{color:#bbc8d8}small{font-size:11px;color:#bcc6d3;text-align:center;line-height:1.4}
+@media(max-width:660px){button{padding:7px 9px}header p,.hint,#alt,.sun{display:none}footer{padding-bottom:14px}.strip{gap:6px}header strong{font-size:16px}#at{font-size:23px}}
+</style>
+<canvas id="stage"></canvas>
+<header><div id="mark"></div><div><strong>R188 &nbsp; Flushing Local</strong><p>NYC Subway Sim &nbsp; / &nbsp; Lighting study</p></div><div class="spacer"></div><span class="hint">Drag to look around &nbsp; · &nbsp; Scroll to zoom</span><button id="reset">Reset view</button></header>
+<footer>
+<div class="strip"><button data-id="0">Viaduct</button><button data-id="1">Waterfront</button><button data-id="2">Platform</button><button data-id="3">Cab</button><button data-id="4">Aisle</button><button data-id="5">Tunnel</button><button data-id="6">Mosaic</button><button data-id="7">Skyline</button><div class="spacer"></div><span class="sun">Sun <b id="alt"></b></span></div>
+<div class="strip"><strong id="at"></strong><input aria-label="New York local time" id="time" type="range" min="0" max="1439" value="1185"><button id="play">Play day</button><button data-at="320">Dawn</button><button data-at="775">Day</button><button data-at="1230">Dusk</button><button data-at="1350">Night</button></div>
+<small>June 21 · New York time &nbsp; / &nbsp; Sample 7 train displays on a test alignment &nbsp; / &nbsp; © OpenStreetMap contributors · ODbL</small>
+</footer>
+<div id="loading"><strong>Preparing the R188</strong><span id="status">Reading local materials</span></div>
+<!-- FILES -->
+<script>/* CODE */</script>
+</html>

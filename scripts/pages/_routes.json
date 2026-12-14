@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/", "/index.html", "/api/health", "/_worker.js", "/_headers", "/_routes.json"],
+  "exclude": []
+}

@@ -1,11 +1,25 @@
-import {build} from 'vite'
-import {readFile,writeFile,copyFile} from 'node:fs/promises'
+import {build,normalizePath,runnerImport} from 'vite'
+import {cp,readFile,writeFile,copyFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
+import {stationData} from './nyc-stations/datasets.mjs'
 
 const common={configFile:false,logLevel:'warn'}
-await build({...common,build:{outDir:'dist/client',emptyOutDir:true,chunkSizeWarningLimit:950,target:'es2022'}})
+// Resolve the public station names, signs, and service patterns once. Keep
+// the full simulation atlas out of the planner's entry chunk.
+const directory=normalizePath(resolve('src/planner-data.ts'))
+const {module:planner}=await runnerImport(directory,common)
+await build({...common,plugins:[{
+  name:'planner-directory',
+  load(id){
+    if(id===directory)return 'export default JSON.parse('+JSON.stringify(JSON.stringify(planner.default))+')'
+  }
+}],build:{outDir:'dist/client',emptyOutDir:true,copyPublicDir:false,chunkSizeWarningLimit:950,target:'es2022'}})
+// Other alignments in public/data are fixtures for offline studies and tests.
+await cp('public','dist/client',{recursive:true,filter:path=>
+  !path.startsWith('public/data/')||/^public\/data\/(nyc[^/]*|blocks(?:\/.*)?|README\.md)$/.test(path)})
 await copyFile('LICENSE','dist/client/licenses/MIT.txt')
 await copyFile('ASSETS.md','dist/client/licenses/ASSETS.md')
+await Promise.all(stationData.map(name=>copyFile('src/data/'+name,'dist/client/data/'+name)))
 const shell=await readFile('dist/client/index.html','utf8')
 await build({...common,publicDir:false,plugins:[{
   name:'embedded-index',
@@ -19,6 +33,6 @@ await build({...common,publicDir:false,plugins:[{
 const code=await readFile('dist/server/index.js','utf8')
 if(code.includes('node:fs')||code.includes('node:zlib')||code.includes('process.env.')||code.includes('__vite-browser-external'))
   throw Error('Server build contains local-only runtime dependencies')
-await writeFile('dist/server/wrangler.json',JSON.stringify({name:'tokyo-railways',main:'index.js',
+await writeFile('dist/server/wrangler.json',JSON.stringify({name:'nyc-subway-simulator',main:'index.js',
  compatibility_date:'2026-05-01',assets:{directory:'../client',binding:'ASSETS',run_worker_first:['/','/index.html']}}))
 console.log('Client and Worker ready. Worker bytes',Buffer.byteLength(code))

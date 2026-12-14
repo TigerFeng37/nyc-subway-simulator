@@ -5,7 +5,7 @@ export type Phase='open'|'closing'|'closed'|'driving'|'stopped'|'opening'|'misse
 export type Mode='ride'|'drive'
 export type EventName='close'|'lock'|'unlock'|'opened'|'depart'|'arrival'|'brake'|'miss'|'approach'|'change'
 export type Result={name:string;error:number;corrected:boolean;time:number;maxSpeed:number;score:number;automatic:boolean}
-export const notchLabel=(n:number)=>n===-9?'非常':n<0?'B'+(-n):n>0?'P'+n:'N'
+export const notchLabel=(n:number)=>n===-9?'EB':n<0?'B'+(-n):n>0?'P'+n:'N'
 export const smooth=(t:number)=>.5-.5*Math.cos(clamp(t,0,1)*Math.PI)
 export const arrivalWindow=1.25
 
@@ -21,6 +21,7 @@ export class Simulation {
   notch=0
   doors=1
   dwell=5
+  platformHold=false
   elapsed=0
   stage=0
   current:Platform
@@ -72,6 +73,13 @@ export class Simulation {
   get velocity(){return this.speed*3.6}
   get lineSpeed(){return this.course.limit(this.position)}
   get remaining(){return this.target.d-this.position}
+  // The PA can lead an automatic door cycle. A driver command or a held
+  // platform has no scheduled closing time.
+  get autoCloseIn(){
+    return this.mode==='ride'&&this.phase==='open'&&!this.platformHold?
+      Math.max(0,this.dwell,this.referenceHold?41-this.stage:0):Infinity
+  }
+  get approaching(){return this.phase==='driving'&&this.announcer}
   get stopped(){return this.phase!=='driving'&&this.phase!=='missed'}
   get score(){return this.results.length?Math.round(this.results.reduce((a,b)=>a+b.score,0)/this.results.length):0}
   get destination(){return this.final.stop.name}
@@ -160,7 +168,7 @@ export class Simulation {
     const auto=this.mode==='ride',t=this.stage
     switch(this.phase){
       case 'open':
-        if(auto&&(this.dwell-=dt)<=0&&(!this.referenceHold||this.stage>=41))this.useDoor()
+        if(auto&&!this.platformHold&&(this.dwell-=dt)<=0&&(!this.referenceHold||this.stage>=41))this.useDoor()
         return
       case 'closing':
         this.doors=1-smooth((t-1.48)/1.9)

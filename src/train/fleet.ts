@@ -1,21 +1,30 @@
-/**
- * Metres. Pitch is the nominal space per car, width the bodyshell (excluding
- * marker lights), height the roof (excluding HVAC housings and pantographs).
- * See scripts/train/README.md for rolling stock references and approximations.
- */
+import measurements from './dimensions.json' with {type:'json'}
+import {routeColor} from '../nyc-brand.ts'
+
+/** Metres in the local rail frame. A car's pitch includes the coupling gap. */
 export interface TrainSpec {
   code:string
   series:string
   count:number
   length:number
+  truckSpacing:number
+  endSetback:number
   width:number
+  thresholdWidth:number
+  waist:number
+  sideSlope:number
+  lowerSlope:number
   height:number
   floor:number
   gauge:number
   wire:number
+  // Unrotated cab and intermediate car positions, from front to rear.
   doors:number[]
+  coachDoors:number[]
+  // On R142-family intermediate cars the left bank mirrors the right
+  // longitudinally. A cab car uses the right-hand pattern on both sides.
+  coachLeft?:number[]
   doorWidth:number
-  /** Enamel, waist band, secondary stripe, seats, backrest, deck, grab handles. */
   body:number
   band:number
   accent:number
@@ -26,33 +35,104 @@ export interface TrainSpec {
   number:string
 }
 
-const fleet:Record<string,TrainSpec>={}
-const silver=0xc8d0d4
-function car(code:string, series:string, number:string, count:number, length:number, width:number,height:number,floor:number,gauge:number,
-             doorCount:number,doorWidth:number,body:number,band:number,accent:number,seat:number,back:number,deck:number,grip:number){
-  // The same door stations are used on every car, including the two end cars.
-  const pitch=code==='E'?5.11:code==='S'?4.82:doorCount===4?4.72:length===18?6:5.18
-  const doors=Array.from({length:doorCount},(_,i)=>(i-(doorCount-1)/2)*pitch)
-  const wire=code==='M'||code==='G'?0:code==='E'?3.60:4.60
-  fleet[code]={code,series,number,count,length,width,height,floor,gauge,wire,doors,doorWidth,body,band,accent,seat,back,deck,grip}
+// The Python generator reads this same table. A trip gets its own mutable
+// copies of the door arrays so changes never leak between service selections.
+const {series:dimensions,profiles}=measurements
+export const {R160:r160Profile,R211:r211Profile}=profiles
+
+// Use fixed drawbar lengths to place closed units. The R211T keeps its
+// passage at the nominal pitch and lets the link take up residual travel.
+export function drawgearProfile(series:string){
+  if(series==='R211T'||!Object.hasOwn(dimensions,series))return
+  const profile=dimensions[series as keyof typeof dimensions]
+  return profiles[profile as keyof typeof profiles]
 }
 
-car('G','1000','1025',6,16,2.598,3.465,1.06,1.435,3,1.30,0xffbf17,0xb12828,0xfcf8e9,0xd99334,0xe5a341,0xd9bd97,0xf1ebe1)
-car('M','2000','2026',6,18,2.78,3.48,1.065,1.435,3,1.40,0xe00d27,0xf3f3ed,0x61212a,0x343338,0xd72146,0xb16a74,0x282326)
-car('H','13000','13111',7,20,2.78,3.585,1.14,1.067,4,1.30,silver,0xbccbd4,0x7b9aab,0x4c596e,0x617284,0x38476b,0xf0edeb)
-car('T','15000','15001',10,20,2.80,3.635,1.14,1.067,4,1.80,silver,0x079edc,0x143c76,0x21448d,0x294fa5,0x827f76,0xece7db)
-car('C','16000','16030',10,20,2.80,3.635,1.14,1.067,4,1.30,silver,0x00a582,0xb7df64,0x204886,0x254e96,0x465477,0xe1e3e3)
-car('Y','17000','17105',10,20,2.80,3.585,1.14,1.067,4,1.30,silver,0xc95c2d,0xedd02d,0x35313a,0xffce12,0x4f5053,0x9d3b23)
-car('F','17000','17188',8,20,2.80,3.585,1.14,1.067,4,1.30,silver,0xc95c2d,0xedd02d,0x35313a,0xffce12,0x4f5053,0x9d3b23)
-car('Z','18000','18007',10,20,2.78,3.585,1.14,1.067,4,1.30,silver,0xb9a8e0,0x6d499b,0x623b87,0x92469a,0x67598b,0x5f4099)
-car('N','9000','9803',8,20,2.78,3.635,1.14,1.067,4,1.30,silver,0x00acb2,0x008e7a,0x2d8987,0x389986,0x77847e,0xf2eee9)
-car('A','5500','5503-8',8,18,2.76,3.62,1.13,1.435,3,1.30,0xf2efe5,0xe64a43,0xcfaa6a,0x9a3549,0xb13f53,0x757374,0xedece9)
-car('I','6500','6510-8',8,20,2.78,3.63,1.13,1.067,4,1.30,silver,0x0068e8,0x124ea7,0x2858a0,0x3664aa,0x676d77,0xededeb)
-car('S','10-300','10-450',10,20,2.77,3.64,1.13,1.372,4,1.30,silver,0x7ebc31,0x285d93,0x467e77,0x519171,0x777c77,0xe9e8dd)
-car('E','12-600','12-691',8,16.5,2.49,3.138,.80,1.435,3,1.30,silver,0xb82c61,0xd87192,0x972b53,0xb63968,0x444b60,0xefede2)
+// Provisional equipment assignments while the original track and feed IDs
+// remain in service. The second value is the route displayed on the train.
+// Only the two files for the chosen class are loaded on boarding.
+type Assignment=[keyof typeof dimensions,string,number,string]
+const assignments:Record<string,Assignment>={
+  //       Class    Route Cars   Base no.
+  G:     ['R211T',  'G',  5,     '4040'],
+  M:     ['R160',   'M',  8,     '8313'],
+  Mb:    ['R62A',   '6',  6,     '1961'],
+  H:     ['R62',    '3',  10,    '1551'],
+  T:     ['R188',   '7',  11,    '7861'],
+  C:     ['R211A',  'C',  10,    '4090'],
+  Y:     ['R142',   '2',  10,    '6301'],
+  Z:     ['R68',    'D',  8,     '2704'],
+  N:     ['R142A',  '4',  10,    '7591'],
+  F:     ['R160',   'F',  10,    '9013'],
+  A:     ['R211A',  'A',  10,    '4060'],
+  I:     ['R143',   'L',  8,     '8281'],
+  S:     ['R211S',  'SIR',5,     '100'],
+  E:     ['R160',   'E',  10,    '8713'],
+  // Additional train selections share the existing course and timetable.
+  R:     ['R160',   'R',  10,    '9193'],
+  R46:   ['R46',    'N',  8,     '5482'],
+  R68A:  ['R68A',   'B',  8,     '5001'],
+  R160A: ['R160A',  'M',  8,     '8525'],
+  R160B: ['R160B',  'F',  10,    '8888'],
+  R179:  ['R179',   'C',  8,     '3138']
+}
+// Offer alternatives on compatible B Division test routes only. Keep feed
+// keys separate so choosing a vehicle never changes service or live data.
+export const stockChoices:Readonly<Partial<Record<string,readonly string[]>>>={
+  Z:['Z','R68A','R46'],M:['M','R160A'],F:['F','R160B'],C:['C','R179']
+}
+function assignment(code:string){
+  if(!Object.hasOwn(assignments,code))throw new RangeError('Unknown metro line '+code)
+  return assignments[code]
+}
+export const nycRoute=(code:string)=>assignment(code)[1]
+
+// R46 A–B–B–A units put their even-numbered driving cars at the ends.
+export function carNumber(f:Pick<TrainSpec,'series'|'number'>,index:number){
+  const offset=f.series==='R46'?[0,1,3,2][index%4]+4*Math.floor(index/4):index
+  return Number(f.number)+offset
+}
+
+// A complete unit has a driving cab at each end. The two units on the 7
+// have different lengths, with the C car in the six-car unit.
+export function carLayout(f:TrainSpec,i:number,dir=1){
+  const split=f.series==='R188'?(dir>0?6:5):f.count>=8?f.count/2:f.count
+  const last=i===split-1||i===f.count-1
+  const cab=i===0||i===split||last
+  const type=cab?'A':f.series==='R188'&&i===(dir>0?1:f.count-2)?'C':'B'
+  // R46 units are A-B-B-A. The second B faces the other way, so its
+  // asymmetric row of doors must turn with the body, too.
+  const reversed=last||(f.series==='R46'&&i%4===2)
+  const right=cab?f.doors:f.coachDoors
+  const left=cab?f.doors:f.coachLeft??right
+  if(!reversed)return {type,cab,reversed,left,right}
+  const flip=(row:number[])=>row.toReversed().map(x=>-x)
+  return {type,cab,reversed,left:flip(right),right:flip(left)}
+}
+
+export function doorCentres(f:TrainSpec,i:number,side:number,dir=1){
+  const layout=carLayout(f,i,dir)
+  return side<0?layout.left:layout.right
+}
 
 export function getTrainSpec(code:string):TrainSpec {
-  const spec=fleet[code==='Mb'?'M':code]
-  if(!spec) throw new RangeError('Unknown metro line '+code)
-  return {...spec,doors:spec.doors.slice()}
+  const [series,route,count,number]=assignment(code)
+  const band=Number.parseInt(routeColor(route).slice(1),16)
+  const profile=profiles[dimensions[series] as keyof typeof profiles]
+  const {length,width,thresholdWidth,height,floor,doorWidth,doors}=profile
+  const endSetback='endSetback' in profile?profile.endSetback:.22
+  const waist='waist' in profile?profile.waist:0
+  const sideSlope='sideSlope' in profile?profile.sideSlope:0
+  const lowerSlope='lowerSlope' in profile?profile.lowerSlope:0
+  const coachDoors='coachDoors' in profile?profile.coachDoors:doors
+  const modern=series.startsWith('R211'),legacy=series==='R46'||series.startsWith('R6')
+  const seat=modern?0x18268e:legacy?0xf0792e:0x969bb6
+  // Match the two truck centres in scripts/train/nyc/equipment.py. The
+  // overhang beyond each truck varies between the 51, 60 and 75 ft cars.
+  const truckSpacing=(length<16?36:length>22?54:44+7/12)*.3048
+  return {code,series,number,count,length,truckSpacing,endSetback,width,thresholdWidth,waist,sideSlope,lowerSlope,height,floor,doors:[...doors],doorWidth,
+    coachDoors:[...coachDoors],
+    coachLeft:'staggered' in profile&&profile.staggered?coachDoors.toReversed().map(z=>-z):undefined,
+    gauge:1.435,wire:0,band,body:0xb4b7b6,accent:modern?0xffc62c:0xe3e7e6,seat,back:seat,
+    deck:modern?0x343d87:series==='R46'?0x3b302a:legacy?0x232429:0x48464a,grip:series==='R160'?0xffc908:0xcbd0d1}
 }

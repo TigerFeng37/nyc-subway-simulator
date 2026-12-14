@@ -1,303 +1,328 @@
-import * as T from 'three'
-import {Batch,PI,random,tint,type ProfilePoint} from './geometry.ts'
-import {canvasMap,latin,type Surfaces} from './materials.ts'
-import {clamp,smoothstep} from '../lines.ts'
-import {Course} from '../course.ts'
-import {spans,onTruss} from './bridges.ts'
+import {tubeAt,tubeSections} from '../nyc-tubes.ts'
+import {insideBore,portalView} from './nyc-bore.ts'
+import {shuttleBores} from './shuttle-track.ts'
+import {wilsonGround} from './wilson.ts'
+import {aquariumSection,coneyCuts,coneySection} from './outdoor-coney-approach.ts'
+import {coneyRunning} from '../nyc-coney.ts'
+import {plazaCuts,plazaSection} from './queensboro.ts'
+import {plazaRunning} from '../nyc-plaza.ts'
+import {crossovers} from '../nyc-crossovers.ts'
+import {crossingDetail} from './nyc-points.ts'
+import {junctionAt,junctionPlan} from '../nyc-junctions.ts'
+import {junctionTrack} from './nyc-junction.ts'
+import {sump} from './nyc-cut-cover.ts'
+import {tunnelFinish} from './nyc-tunnel-finish.ts'
+import {citySpans,spanAt} from '../nyc-land.ts'
+import {bridgeSection} from './nyc-bridges.ts'
+import {openTrack,cityPortal,streetScene,elevatedTrack} from './nyc-open.ts'
+import {terminalConcourse,terminalLimits,terminalCuts,terminalPowerGap,terminalRail} from './nyc-terminal.ts'
+import {crossover,eighthEnd,innerVoid,outerRail,railElevation,splitBroadway,switchProgress,trackCuts,trunk} from '../nyc-trackwork.ts'
+import {bridgeApproaches,section,trackOffsets} from '../union.ts'
+import {forkDistance,forkRail} from '../nyc-canarsie-fork.ts'
+import {Batch,tint} from './geometry.ts'
+import {guardSurface,railSeat,runningSurface,slabChannel} from './rail-seats.ts'
+import {ballastBed,tiePitch as pitch} from './track-ballast.ts'
+import type {Surfaces} from './materials.ts'
+import type {Course} from '../course.ts'
+import {openDeck,viaduct} from './viaduct.ts'
+import {drain,gapAt,interval,isTube,portal,proportions,returnBore,throatLength,tunnel} from './tunnels.ts'
+export {gapAt,isTube,proportions,gateOfTunnel,tunnelLight} from './tunnels.ts'
 
-const offset=(x:number)=>()=>x
-export function gapAt(c:Course,d:number){
-  const s=c.nearest(d)
-  if(s.side<0)return 3.86
-  const width=clamp(s.width||8,7.4,11.4)
-  return 3.86+(width-.92)*(1-smoothstep(s.half,s.half+85,Math.abs(d-s.d)))
-}
-export function isTube(c:Course,d:number){
-  return ['E','Z','N','F','Y','I'].includes(c.line.code) || (c.line.code!=='G'&&Math.floor(c.before(d).d/1000)%4===2)
-}
-export function proportions(c:Course){
-  const small=c.line.code==='E',older=c.line.code==='G'
-  return {roof:small?4.45:older?4.78:5.48,side:small?2.38:2.66,tubeR:small?2.44:2.83,cy:small?1.87:2.2}
-}
-const interval=(a:number,b:number,step:number,fn:(d:number,i:number)=>void,off=0)=>{
-  for(let i=Math.ceil((a-off)/step);i*step+off<b-1e-5;i++)fn(i*step+off,i)
-}
-function plate(kit:Surfaces,key:string,text:string,dark=false){
-  if(!kit.has(key))kit.sign(key,canvasMap(256,128,(ctx,w,h)=>{
-    ctx.fillStyle=dark?'#121c25':'#e0dfd3';ctx.fillRect(0,0,w,h)
-    ctx.fillStyle=dark?'#fcab33':'#20242b';ctx.textAlign='center';ctx.textBaseline='middle'
-    ctx.font='800 88px '+latin;ctx.fillText(text,w/2,h*.53,w*.94)
-  }),dark?.87:.57)
-  return key
-}
-function rails(b:Batch,a:number,z:number,second:boolean){
-  const c=b.course,t=c.line.train
-  const x0=second?(d:number)=>gapAt(c,d):offset(0)
-  const g=(t.gauge+.067)/2
-  const m=c.nearest((a+z)/2)
-  const ground=!c.tunnel((a+z)*.5)
-  const bridge=ground&&c.line.code==='T'&&onTruss(c,(a+z)/2)
-  const stone=ground&&c.line.code!=='G'&&!bridge
-  const width=1.82
-  const pat=(d:number)=>ground?1:.54+.12*Math.cos(d*.83)**2
-  if(bridge){
-    // The open deck shows dark steel stringers and a narrow grated walk.
-    for(const side of [-1,1]){
-      const q=g*side
-      b.sweep('paint',a,z,[[q-.17,-.57],[q-.17,-.29],[q+.17,-.29],[q+.17,-.57]],0x633e2e,1,2.4,x0)
-      const guard=q-side*.216
-      b.sweep('grime',a,z,[[guard-.055,-.149],[guard-.053,-.048],[guard+.045,-.048],[guard+.047,-.149]],0x995a35,.71,2.6,x0)
-      b.sweep('steel',a,z,[[guard-.045,-.044],[guard+.037,-.044]],0x886045,1,2.6,x0)
-    }
-    b.sweep('grime',a,z,[[-.23,-.124],[.23,-.124]],0x9d8171,.91,2.3,x0)
-    interval(a,z,1.25,d=>b.box('steel',d,x0(d),-.118,.466,.015,.023,0x4d413c))
-  }else b.sweep(stone?'stone':'bed',a,z,[[-width,-.32,.2],[-1.34,-.274,.64],[-1,-.264],[-.5,-.29],[0,-.28],[1.1,-.275],[1.5,-.28,.55],[width,-.32,.2]],stone?0xada9a5:0x9d9b99,stone?1.35:2.4,2.5,x0,pat)
-  if(!bridge)b.sweep('rubber',a,z,[[-1.77,-.42],[1.77,-.42]],0x252226,1,3,x0)
-  for(const s of [-1,1]){
-    const x=g*s
-    b.sweep('grime',a,z,[[x-.07,-.15,.4],[x-.068,-.132],[x-.012,-.112],[x-.011,-.052],[x-.035,-.044],[x-.033,-.013],[x+.032,-.013],[x+.035,-.044],[x+.011,-.052],[x+.012,-.112],[x+.071,-.132],[x+.07,-.15,.4]],0xa88570,.65,2.2,x0)
-    b.sweep('chrome',a,z,[[x-.034,-.02,.55],[x-.032,-.004],[x-.02,0],[x+.022,0],[x+.033,-.004],[x+.034,-.02,.52]],0xeceef2,1,2,x0)
-    b.sweep('rubber',a,z,[[x-.135,-.194,.25],[x,-.195,.06],[x+.135,-.194,.25]],0x392c22,1,2,x0)
-  }
-  if(c.line.code==='E'){
-    b.sweep('steel',a,z,[[-.18,-.095],[-.145,-.074],[.145,-.074],[.18,-.095]],0xa9a8a1,1,2,x0)
-  }
-  const rng=random(Math.round(a*112))
-  interval(a,z,.625,d=>{
-    const x=x0(d)
-    b.box('sleeper',d,x,-.212,2.26,.124,.216,tint(bridge?0x553d32:ground?0x716862:0x544f4a,.53+rng()*.51))
-    if(second)return
-    for(const side of [-1,1]){
-      b.box('steel',d,x+side*g,-.144,.266,.018,.151,0x50382b)
-      for(const clip of [-1,1]){
-        b.box('base',d,x+side*g+clip*.092,-.119,.05,.044,.075,0x594336,0,.14)
-      }
-    }
+type Offset=(d:number)=>number
+
+// The cover is a separate board, held clear of the conductor on brackets.
+// Mirror the entire assembly on the opposing line to stay off both platforms.
+function thirdRail(b:Batch,a:number,z:number,x0:Offset,side:number,slab:boolean){
+  const x=1.135*side
+  b.sweep('grime',a,z,[[x-.065,-.018],[x-.065,.003],[x-.013,.019],[x-.012,.072],
+    [x-.055,.084],[x-.055,.114],[x+.055,.114],[x+.055,.084],[x+.012,.072],
+    [x+.013,.019],[x+.065,.003],[x+.065,-.018]],0x887260,1,2,x0)
+  b.sweep(slab?'column':'sleeper',a,z,[[x-.118,.181,.7],[x-.118,.223],[x-.11,.23],
+    [x+.109,.23],[x+.118,.223],[x+.118,.181,.7],[x-.118,.181,.48]],slab?0x544e48:0x867e69,1,2,x0)
+  b.sweep('rubber',a,z,[[x+.11*side,.213],[x+.123*side,.204],[x+.123*side,.067]],
+    0x524636,1,2,x0)
+  interval(a,z,4*pitch,(d,i)=>{
+    const u=x0(d)+x
+    b.box('steel',d,u,-.15,.225,.04,.165,0x614735)
+    b.pole('paint',d,u,-.074,.061,.12,0xb0a187)
+    b.pole('paint',d,u,-.05,.079,.033,0x8d806c)
+    b.box('column',d,u+side*.135,.033,.031,.395,.062,0x564636)
+    b.box('steel',d,u,.236,.307,.015,.067,0x6c5844)
+    if(b.course.line.nyc)for(const s of [-1,1])
+      b.box('steel',d,u+s*.091,.25,.031,.016,.029,i%6?0x8d755c:0x685443)
+    if(i%3===1)b.box('rubber',d+.137,u,.231,.237,.005,.018,0x372c24)
   })
-  if(t.wire){
-    const h=t.wire
-    b.sweep('steel',a,z,[[-.019,h-.013,.64],[-.012,h+.02],[.012,h+.02],[.019,h-.013,.64]],0x958679,1,2,x0)
-    b.sweep('steel',a,z,[[-.035,h+.045],[-.035,h+.13],[.035,h+.13],[.035,h+.045]],0x75756e,1,2,x0)
-    interval(a,z,7.5,d=>{
-      const x=x0(d),top=proportions(c).roof
-      b.box('steel',d,x,h+.141,.23,.055,.126,0xa8acac)
-      if(c.tunnel(d)||Math.abs(d-m.d)<=m.half){
-        b.box('steel',d,x,(top+h)/2,.053,top-h-.2,.05,0x515357)
-        b.pole('base',d,x,h+.26,.077,.16,0x968c6e)
-        b.box('steel',d,x,top-.17,1.75,.087,.08,0x7b7d7c)
-      }
-    },.23)
-  }else{
-    const side=m.side>0?-1:1
-    const x=1.15*side
-    b.sweep('rubber',a,z,[[x-.085,.064],[x-.087,.177],[x+.085,.177],[x+.085,.064]],0x77654e,1,2,x0)
-    b.sweep('steel',a,z,[[x-.055,.085],[x-.055,.117],[x+.055,.117],[x+.055,.085]],0x847661,1,2,x0)
-    interval(a,z,2.5,d=>{
-      b.box('base',d,x0(d)+x,.006,.115,.29,.09,0x4c3c36)
-      b.box('base',d,x0(d)+x,.195,.18,.02,.063,0x423c34)
-    })
-  }
 }
-function tunnel(b:Batch,a:number,z:number,tube:boolean){
-  const c=b.course,dim=proportions(c),r=dim.tubeR,cy=dim.cy
-  const h=dim.roof,wall=tube?r:dim.side
-  const other=(d:number)=>gapAt(c,d)
-  const pow=(d:number,_x:number,y:number)=>{
-    return (.26+.74*Math.pow(.5+.5*Math.cos((d-1.25)*PI/7.5),3))*(.48+.4*Math.min(1,y/1.2))*(.89+.11*Math.sin(d*.24))
-  }
-  // Close the structure under both tracks, including the centre service path
-  // where tracks diverge to wrap around island platforms.
-  b.sweep('bed',a,z,[[-wall-.4,-.39],[tube?wall+.2:wall+17,-.39]],0x474444,2.6)
-  if(tube){
-    const profile:ProfilePoint[]=[]
-    for(let i=0;i<=28;i++){
-      const t=-.34*PI+i/28*PI*1.68
-      profile.push([r*Math.cos(t),cy+r*Math.sin(t)])
+function roadbed(b:Batch,a:number,z:number,x0:Offset,deck:boolean,outside:boolean,rail:number){
+  if(deck){
+    for(const s of [-1,1]){
+      const guard=s*(rail-.214)
+      b.sweep('grime',a,z,[[guard-.055,-.167],[guard-.048,-.077],[guard+.046,-.077],[guard+.054,-.167]],
+        0x79523a,.71,2,x0)
+      b.sweep(b.course.line.nyc?guardSurface(b.kit):'steel',a,z,[[guard-.046,-.077,.68],
+        [guard-.037,-.058],[guard+.037,-.058],[guard+.046,-.077,.68]],0x886045,1,2,x0)
     }
-    b.sweep('liner',a,z,profile,0xadafb5,2.4,1.6,undefined,pow)
-    interval(a,z,1.25,(d,j)=>{
-      let prev=b.coord(d,r*Math.cos(-.33*PI),cy+r*Math.sin(-.33*PI))
-      for(let i=1;i<=16;i++){
-        const theta=(-.33+i/16*1.66)*PI
-        const next=b.coord(d,r*Math.cos(theta),cy+r*Math.sin(theta))
-        b.rod('rubber',prev,next,j%6===0?.04:.017,0x302d2a)
-        if(i%2===0&&j%3===0)b.box('steel',d,(r-.04)*Math.cos(theta),cy+(r-.04)*Math.sin(theta),.095,.08,.16,0x625b52)
-        prev=next
-      }
-    })
-  }else{
-    b.sweep('cement',a,z,[[-wall,-.3,.36],[-wall,.1],[-wall,h-.59],[-wall+.32,h-.25]],0x948884,2.55,1.5,undefined,pow)
-    b.sweep('cement',a,z,[[wall-.32,h-.25],[wall,h-.59],[wall,.1],[wall,-.3,.36]],0x928a85,2.55,1.5,other,pow)
-    b.sweep('liner',a,z,[[-wall+.25,h-.22,.57],[1.94,h],[wall+15,h+.55,.56]],0x868178,2.55,2.25,undefined,pow)
-    b.sweep('liner',a,z,[[-2.3,h-.015,.57],[wall-.24,h-.21,.57]],0x766e62,2.55,2.25,other,pow)
-    b.sweep('bed',a,z,[[.75,-.355],[wall+1,-.355]],0x575450,3.4)
-    interval(a,z,4.4,(d,i)=>{
-      const x=other(d)/2
-      if(x>1.83){
-        b.box('column',d,x,h/2-.27,.28,h+.22,.26,0x494746)
-        b.box('base',d,x,h-.39,.56,.26,.42,0x5a5149)
-        if(i%4===1)b.box('paint',d,x,.81,.306,.116,.274,0xbaa266)
-        b.box('base',d,x,h-.24,other(d)+wall*2,.23,.24,0x443e38)
-      }
-    })
-  }
-  const intervalX=(s:number,d:number)=>s*(wall-(tube?.36:.04))+(s===1&&!tube?other(d):0)
-  for(const side of [-1,1]){
-    const shift=(d:number)=>intervalX(side,d)
-    const w=.41*side
-    b.sweep('cement',a,z,[[-w,-.29,.45],[-w,.06],[w*.95,.06,.2]],0x77736d,1.8,2.6,shift,pow)
-    for(let i=0;i<8;i++){
-      const y=.43+i*.124+(i>4?.44:0)
-      const x=-side*(.15+(i%2)*.035)
-      const rr=i===5?.062:.041
-      b.sweep(i>4?'steel':'rubber',a,z,[[x-rr,y],[x-rr*.65,y+rr],[x+rr*.63,y+rr],[x+rr,y],[x+rr*.55,y-rr],[x-rr*.64,y-rr],[x-rr,y]],i===7?0x633326:i>4?0x595354:0x26272c,1,3.25,shift)
-    }
-    interval(a,z,2.5,(d,i)=>{
-      const x=shift(d)
-      b.box('steel',d,x-side*.055,1.14,.085,1.72,.058,0x5c564c)
-      for(const y of [.35,1.41,1.96])b.box('steel',d,x-side*.13,y,.34,.05,.061,0x6d635a)
-      if(i%8===4){
-        b.box('paint',d,x-side*.201,1.05,.22,.55,.46,0x7a2921)
-        b.box('dim',d,x-side*.32,1.22,.03,.06,.31,0xd3c7ad)
-      }
-    })
-  }
-  interval(a,z,7.5,(d,i)=>{
-    const s=i%2===0?-1:1
-    const y=tube?cy+.67:2.85
-    const x=intervalX(s,d)-s*.135
-    b.box('steel',d,x,y,.143,.21,1.64,0x54544f)
-    b.box('lamp',d,x-s*.09,y,.058,.084,1.45,i%9===0?0xffc85c:0xc4e4fe)
-    b.box('base',d,x-s*.09,y,.07,.12,.022,0x6d7275)
-    if(i%2===0)b.box('dim',d,-1.73,.09,.085,.1,.14,0xffdab1)
-  },1.25)
-  interval(a,z,50,(d)=>{
-    const x=intervalX(-1,d)+.34
-    const km=Math.floor(c.chainage(d)/100)
-    const key=plate(b.kit,'km'+km,(km/10).toFixed(1))
-    b.ownSign(key)
-    b.box('paint',d,x,1.83,.38,.22,.045,0x433f39)
-    b.face(key,d-.026,x,1.83,.35,.185,0)
-  })
-  interval(a,z,137.5,d=>{
-    const x=1.8
-    b.box('rubber',d,x,1.56,.21,.63,.125,0x151719)
-    b.box('steel',d,x,.68,.055,1.6,.051,0x635e5d)
-    b.box('light',d-.077,x,1.72,.086,.086,.036,new T.Color(.025,2.52,1.16))
-    b.box('base',d-.077,x,1.49,.084,.084,.036,0x422d28)
-  },42)
-}
-function viaduct(b:Batch,a:number,z:number){
-  const c=b.course
-  if(c.line.code==='T'&&onTruss(c,(a+z)/2)){
-    const width=gapAt(c,(a+z)/2)
-    for(const [x,s] of [[-2.42,-1],[width+2.42,1]]){
-      b.sweep('steel',a,z,[[x-.52,-.24],[x-.52,-.14],[x+.52,-.14],[x+.52,-.24]],0x8c8984,1)
-      b.sweep('paint',a,z,[[x-.43,-.84],[x-.43,-.44],[x+.43,-.44],[x+.43,-.84]],0x828c90,1)
-      for(const y of [.32,.7,.99]){
-        b.sweep('steel',a,z,[[x+s*.12,y-.014],[x+s*.12,y+.014],[x+s*.164,y+.014],[x+s*.164,y-.014]],0x83888a,.72)
-      }
-      interval(a,z,2.5,d=>b.box('steel',d,x+s*.131,.431,.051,1.167,.06,0x979fa2))
-      interval(a,z,.89,d=>b.box('rubber',d,x,-.13,1.04,.018,.015,0x474342))
-    }
-    b.sweep('grime',a,z,[[1.47,-.22],[1.47,-.12],[width-1.47,-.12],[width-1.47,-.22]],0x938777,1.18)
-    interval(a,z,2.575,d=>b.box('paint',d,width*.5,-.613,width+5.84,.569,.244,0x778489))
     return
   }
-  // From an open portal the rails climb through a concrete cutting before
-  // reaching viaduct level. Follow the modelled ground instead of the camera.
-  const banks=Math.max(1,Math.ceil((z-a)/4))
-  for(let n=0;n<banks;n++){
-    const start=a+n*(z-a)/banks,end=a+(n+1)*(z-a)/banks
-    const d=(start+end)*.5,span=end-start+.09,p=c.frame(d)
-    const upper=c.surfaceLevel(d)-p.y
-    const river=c.track.water?.some(([q,r])=>d>q-10&&d<r+10)
+  const lum=(d:number)=>outside?1:.53+.25*Math.cos((d-1.25)*Math.PI/7.5)**4
+  if(outside){
+    ballastBed(b,a,z,x0)
+  }else{
+    const nyc=b.course.line.nyc
+    const bed=nyc?tunnelFinish(b.kit,'invert'):{key:'bed',tile:1.74}
+    b.sweep(bed.key,a,z,[[-1.82,-.362,.4],[-1.5,-.248],[-.76,-.246,.6],[-.193,-.276],[-.172,-.349,.44],
+      [.172,-.349,.44],[.193,-.276],[.76,-.246,.6],[1.5,-.248],[1.82,-.362,.4]],nyc?0x99958d:0x928a80,bed.tile,2,x0,lum)
+    if(nyc)sump(b,a,z,x0)
+    const wet=drain(b.kit)
+    b.sweep(nyc?slabChannel(b.kit,wet):wet,a,z,[[-.184,-.317,.32],[-.12,-.317],[.118,-.317],[.184,-.317,.32]],nyc?0xb09e89:0x5a6060,1.67,2,x0,
+      d=>nyc?.71+.27*Math.sin(d*.41)+.12*Math.sin(d):.72+.26*Math.sin(d*.41))
+  }
+  b.sweep('rubber',a,z,[[-1.82,-.361],[1.82,-.361]],0x211e1b,1,2,x0)
+}
+export function railsAt(b:Batch,a:number,z:number,second:boolean,deck:boolean,outside:boolean,offset?:Offset,powerSide?:number,diverging=false){
+  const c=b.course,mid=(a+z)*.5
+  const x0=offset??(second?(d:number)=>gapAt(c,d):()=>0)
+  // Gauge is measured between the inside faces, not between rail centres.
+  const rail=(c.line.train.gauge+.068)*.5
+  if(!diverging)roadbed(b,a,z,x0,deck,outside,rail)
+  for(const s of [-1,1]){
+    const x=rail*s
+    b.sweep('grime',a,z,[[x-.073,-.15,.4],[x-.072,-.132],[x-.012,-.112],[x-.011,-.052],[x-.034,-.044],[x-.034,-.019],
+      [x+.034,-.019],[x+.034,-.044],[x+.011,-.052],[x+.012,-.112],[x+.072,-.132],[x+.073,-.15,.4]],
+      0xa88468,.65,2,x0)
+    b.sweep(runningSurface(b.kit),a,z,[[x-.034,-.019,.52],[x-.034,-.008,.79],[x-.029,-.0024],
+      [x-.022,0],[x+.022,0],[x+.029,-.0024],[x+.034,-.008,.79],[x+.034,-.019,.52]],
+      0xe9e8e3,1,2,x0,undefined,(d,u)=>[(u-x0(d)-x)*s,d-s*.62])
+    interval(a,z,11.887,d=>{
+      const joint=x0(d)+x+s*.028
+      b.box('grime',d,joint,-.085,.038,.066,.59,0x865338)
+      for(const off of [-.219,-.075,.075,.219]){
+        b.box('steel',d+off,joint+s*.025,-.088,.026,.038,.041,0x645340)
+      }
+    },s*.62)
+  }
+  if(diverging)return
+  const side=powerSide??(c.nearest(mid).side>0?-1:1)*(second?-1:1)
+  const slab=!!c.line.nyc&&!outside&&!deck
+  interval(a,z,pitch,(d,i)=>{
+    const x=x0(d),dark=.79+.23*Math.sin(i*25.79)
+    if(slab){
+      // The central trough stays open except for occasional gauge bars.
+      if(i%5===0)b.box('steel',d,x,-.203,rail*2-.42,.054,.105,tint(0x473c32,dark))
+    }else{
+      const height=deck?.17:.142
+      b.box('sleeper',d,x,-.17-height/2,deck?2.77:2.61,height,.225,
+        tint(deck?0x514239:outside?0x6b6055:0x54473c,dark))
+    }
     for(const s of [-1,1]){
-      const x=s<0?-2.83:gapAt(c,d)+2.83
-      if(upper>-.8){
-        b.box('cement',d,x,(upper-.8)*.5,.38,upper+1.6,span,0x958d82)
-        b.box('column',d,x,upper+.45,.46,.78,span,0x777675)
-        b.box('steel',d,x,upper+.89,.44,.09,span,0x52565a)
-        b.box('column',d,x-s*.22,(upper+.78)*.5,.084,upper+.91,.087,0x514e48)
+      const q=x+s*rail
+      if(c.line.nyc){
+        if(deck&&i%2===0){
+          const shoe=x+s*(rail-.278)
+          b.box('column',d,shoe,-.15,.083,.052,.103,tint(0x684333,dark))
+          b.box('steel',d,shoe-s*.018,-.12,.039,.026,.042,tint(0x8b745d,dark))
+        }
+        railSeat(b,d,q,i,s,slab,side)
+        continue
       }
-      if(!river){
-        b.box('base',d,x+s*12.54,upper-.32,25,.53,span+1.31,0x696c67)
-        b.box('base',d,x+s*2.4,upper-.08,4,.12,span+.25,0x777976)
+      b.box('steel',d,q,-.16,.255,.024,.173,0x513b30)
+      for(const clip of [-1,1]){
+        b.box('base',d,q+clip*.087,-.131,.055,.052,.086,0x6d4c36,0,0,.21*clip)
       }
     }
-  }
-  b.sweep('cement',a,z,[[-2.72,-1.33],[-2.72,-.35],[-2.6,-.35],[2.52,-.35],[2.52,-1.33]],0xacaaa2,2)
-  b.sweep('cement',a,z,[[-2.52,-1.33],[-2.52,-.35],[2.72,-.35],[2.72,-1.33]],0xacaaa2,2,3.2,d=>gapAt(c,d))
-  for(const side of [-1,1]){
-    const edge=side*2.48
-    const x0=side===-1?offset(0):(d:number)=>gapAt(c,d)
-    b.sweep('cement',a,z,[[edge,-.4,.7],[edge,.83],[edge+side*.23,.83],[edge+side*.23,-.4]],0xdadbd7,2,2.5,x0)
-    for(const y of [1.02,1.23])b.sweep('steel',a,z,[[edge,y-.03],[edge,y+.03],[edge+.04,y+.03]],0xbec6c6,1,2,x0)
-    interval(a,z,2.4,d=>b.box('steel',d,x0(d)+edge,1.02,.05,.5,.05,0x6b7073))
-  }
-  interval(a,z,30,d=>{
-    if(c.line.code==='T'&&c.track.water?.some(([u,v])=>v-u>400&&Math.abs((u+v)*.5-d)<529))return
-    const h=6.5
-    for(const x of [-2.29,gapAt(c,d)+2.29]){
-      b.box('steel',d,x,h*.5,.18,h,.18,0x737778)
-      b.box('base',d,x,.45,.33,.92,.33,0x999a91)
-    }
-    b.box('steel',d,gapAt(c,d)/2,h-.18,gapAt(c,d)+4.86,.31,.21,0x777f83)
-    for(const x of [0,gapAt(c,d)]){
-      b.box('rubber',d,x,5.42,.039,1.66,.039,0x474b47)
-      b.pole('paint',d,x,5.9,.09,.42,0xada99f)
-    }
-  },2)
+  })
+  if(side)thirdRail(b,a,z,x0,side,slab)
 }
-function portal(b:Batch,d:number,narrow:boolean){
-  const c=b.course,{roof,side,tubeR,cy}=proportions(c)
-  const other=gapAt(c,d)
-  const h=narrow?tubeR+cy-.16:roof-.19
-  const wall=narrow?tubeR-.1:side
-  for(const x of [-wall-.45,wall+other+.45]){
-    b.box('cement',d,x,h/2,.96,h+1,.55,0x88827d)
-    b.box('rubber',d,x,h*.5,1.04,h-1.3,.57,0x333847)
-  }
-  if(narrow)b.box('liner',d,other,h/2,Math.max(.1,other),h+1,.45,0x7a736e)
-  b.box('cement',d,other/2,h+.85,other+2*wall+4.5,1.78,.7,0x7a7c78)
-  b.box('steel',d,other/2,h-.11,other+2*wall,.15,.18,0x403732)
-  for(const side of [-1,1]){
-    const x=side<0?-1.82:1.81
-    b.box('dim',d-.4,x,.54,.13,.22,.04,0xffbd42)
+// Both Broadway routes pass the same installation. The outer straight
+// track carries the R. N trains follow the turnout to the inside pair.
+function broadwaySwitch(b:Batch,a:number,z:number){
+  const c=b.course
+  for(const left of [false,true]){
+    const at=(d:number)=>{
+      const t=switchProgress(trunk(c,d)),relative=c.line.code==='NYCN'?t:0
+      return 3.86*(relative+(left?t-3:-t))
+    }
+    railsAt(b,a,z,false,false,false,at,0,true)
+    interval(a,z,pitch,(d,i)=>{
+      const t=switchProgress(trunk(c,d))
+      if(t<.06||t>.94)return
+      const x=at(d)
+      b.box('sleeper',d,x,-.246,2.74,.14,.195,i%4===0?0x534233:0x49392f)
+      for(const s of [-1,1])b.box('steel',d,x+s*.752,-.16,.249,.022,.207,0x6e6054)
+    })
+    for(const side of [-1,1]){
+      for(let i=0;i<2;i++){
+        const [first,last]=i?[.555,.628]:[.372,.445],k=left?side:-side
+        const start=c.dir*(crossover[0]+(crossover[1]-crossover[0])*first-trunk(c,0))
+        const end=c.dir*(crossover[0]+(crossover[1]-crossover[0])*last-trunk(c,0))
+        const u=Math.max(a,Math.min(start,end)),v=Math.min(z,Math.max(start,end))
+        if(v<=u)continue
+        const x=k*.645
+        b.sweep('grime',u,v,[[x-.034,-.142],[x-.032,-.022],[x+.032,-.022],[x+.034,-.142]],0x736253,1,.8,at)
+      }
+    }
   }
 }
+
 export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
   const b=new Batch(c,kit,'Track '+Math.round(a))
   const split:number[]=[a,z]
   const transitions:number[]=[]
-  if(c.line.code==='T')for(const span of spans(c))if(span.truss)for(const d of [span.a,span.b])if(d>a&&d<z)split.push(d)
-  for(const st of c.stations){
-    if(st.d-st.half>=z||st.d+st.half<=a)continue
-    for(const d of [st.d-st.half,st.d+st.half])if(d>a&&d<z)split.push(d)
+  const limits=c.line.nyc?terminalLimits(c):undefined
+  if(limits){
+    coneyCuts(c,a,z,split)
+    plazaCuts(c,a,z,split)
+    for(const d of junctionPlan(c).cuts)if(d>a&&d<z)split.push(d)
+    for(const section of crossovers(c))for(const d of [section.a,section.z])if(d>a&&d<z)split.push(d)
+    for(const u of [limits.start,limits.end,...terminalCuts(c)])if(u>a&&u<z)split.push(u)
+    for(const {cut} of bridgeApproaches(c))if(cut>a&&cut<z)split.push(cut)
+    for(const span of citySpans(c))for(const u of [span.from,span.to,span.shore,span.farShore])
+      if(u>a&&u<z)split.push(u)
+  }
+  for(const {from,to,begin,end} of tubeSections(c))for(const u of [begin,from,from+portalView,to-portalView,to,end])
+    if(u>a&&u<z)split.push(u)
+  if(c.stations[0].nyc)for(const u of trackCuts(c))if(u>a&&u<z)split.push(u)
+  for(const [index,st] of c.scenery.entries()){
+    if(st.nyc){
+      const {a:start,z:end}=section(st)
+      const next=c.scenery[index+1]
+      if(st.nyc.id==='L20')for(const u of [-424,-326,-320,-309,231,259,330,470]){
+        const d=st.d+c.dir*u
+        if(d>a&&d<z)split.push(d)
+      }
+      for(const d of [start,end,next?c.sceneryBoundary(st,next):Infinity])if(d>a&&d<z)split.push(d)
+      continue
+    }
+    // Change power rail side midway between unlike platforms. The switch
+    // point stays fixed if the streamer regenerates differently sized chunks.
+    const next=c.scenery[index+1]
+    if(next&&next.side!==st.side){
+      const change=(st.d+next.d)*.5
+      if(change>a&&change<z)split.push(change)
+    }
+    for(const side of [-1,1]){
+      const gate=st.d+side*st.half
+      if(gate>a&&gate<z)split.push(gate)
+      const end=gate+side*throatLength
+      if(end>a&&end<z&&!st.outside&&st.layout!=='stacked'&&isTube(c,gate))split.push(end)
+    }
   }
   for(let i=1;i<c.track.zones.length;i++){
     const d=c.track.zones[i][0]
-    if(d>a&&d<z&&c.track.zones[i-1][1]!==c.track.zones[i][1]){
-      split.push(d);transitions.push(d)
+    if(d>=a&&d<z&&c.track.zones[i-1][1]!==c.track.zones[i][1]){
+      if(d>a)split.push(d)
+      transitions.push(d)
     }
   }
   split.sort((x,y)=>x-y)
   for(let j=0;j<split.length-1;j++){
     const start=split[j],end=split[j+1],mid=(start+end)/2
-    if(end-start<.02)continue
-    const st=c.nearest(mid),inPlatform=Math.abs(st.d-mid)<st.half
-    const underground=c.tunnel(mid)
-    const tube=isTube(c,mid)
-    rails(b,start,end,false)
-    if((!underground||!tube||inPlatform)&&!(inPlatform&&st.layout==='stacked'))rails(b,start,end,true)
+    if(end-start<.0001)continue
+    const st=c.nearestScenery(mid),inPlatform=Math.abs(st.d-mid)<st.half
+    if(st.nyc){
+      const u=trunk(c,mid)
+      if(c.line.code==='NYCL'&&u<eighthEnd)continue
+      const {a,z,site}=section(st),rails=trackOffsets(c,mid,st)
+      const platform=mid>=a&&mid<=z
+      const outside=!c.tunnel(mid)
+      const edge=limits&&(mid<limits.start||mid>limits.end)
+      if(edge){
+        if(outside)streetScene(b,start,end,true)
+        continue
+      }
+      const coney=coneyRunning(c,mid)
+      if(coney&&Math.abs(mid-coney.st.d)>coney.st.half){
+        coneySection(b,start,end,coney)
+        continue
+      }
+      if(aquariumSection(b,start,end)){
+        if(st.nyc?.id!=='D42'||Math.abs(mid-st.d)>202)streetScene(b,start,end,false)
+        continue
+      }
+      const plaza=plazaRunning(c,mid)
+      if(plaza&&(mid-plaza.st.d)*plaza.k>=-435){
+        plazaSection(b,start,end,plaza)
+        streetScene(b,start,end,false)
+        continue
+      }
+      const deck=outside&&elevatedTrack(c,mid)
+      const crossoverHere=splitBroadway(c)&&u>crossover[0]&&u<crossover[1]&&c.line.code!=='NYCQ'&&(!!c.line.nyc||c.line.stops[0].code==='R11')
+      const side=site.section[0]==='S'
+      const cross=crossovers(c).find(x=>x.a<mid&&mid<x.z)
+      const arms=junctionAt(c,mid)
+      // Planks, ballast, rails and fittings project onto the same few
+      // cross-sections. Resolve junctions once for each distance in a span.
+      const axes=new Map<number,number[]>([[mid,rails]])
+      const positions=(d:number)=>{
+        let row=axes.get(d)
+        if(!row){row=trackOffsets(c,d,st,mid);axes.set(d,row)}
+        return row
+      }
+      const tube=tubeAt(c,mid)
+      const enclosed=tube&&insideBore(tube,mid)
+      for(let i=0;i<rails.length;i++){
+        if(enclosed&&rails[i]!==0)continue
+        const offset=(d:number)=>positions(d)[i]
+        if(limits&&!terminalRail(c,mid,i))continue
+        const noPower=arms.some(p=>p.kind==='merge'&&p.target===i)
+        const power=crossoverHere||cross||noPower||limits&&terminalPowerGap(c,mid,i)?0:side?(i===0?-1:1):i%2===0?1:-1
+        if(!outerRail(i)&&innerVoid(c,mid))continue
+        const connection=arms.find(p=>p.index===i)
+        if(connection){
+          if(connection.kind==='merge'&&connection.into*(mid-connection.cut)>0)
+            roadbed(b,start,end,offset,deck,outside,(c.line.train.gauge+.068)*.5)
+          junctionTrack(b,connection,start,end,positions,
+            (x,feed,points)=>railsAt(b,start,end,false,deck,outside,x,feed,points),outside,power,proportions(c).roof)
+          continue
+        }
+        const fork=i===1?forkDistance(c,mid):undefined
+        if(fork!==undefined&&fork>0&&fork<395){
+          // Sweep the opposite road about its own normal. Its gauge
+          // must not narrow as the L viaducts curve apart.
+          b.onRail(d=>forkRail(c,d,c.dir>0),()=>railsAt(b,start,end,false,deck,outside,()=>0,power))
+          continue
+        }
+        const draw=()=>railsAt(b,start,end,false,deck,outside,offset,power)
+        if(railElevation(c,start,i,mid)||railElevation(c,end,i,mid)||railElevation(c,mid,i))
+          b.grade(d=>railElevation(c,d,i,mid),draw)
+        else draw()
+      }
+      if(crossoverHere)broadwaySwitch(b,start,end)
+      if(cross)crossingDetail(b,start,end,cross,x=>railsAt(b,start,end,false,deck,outside,x,0,true))
+      const atWilson=(mid-st.d)*c.dir
+      if(st.nyc.id==='L20'&&atWilson> -424&&atWilson<470){
+        if(outside)wilsonGround(b,start,end,st,platform)
+        else{
+          // Include the daylight view when climbing the stairs from below.
+          b.grade(()=>5.7,()=>wilsonGround(b,start,end,st,true))
+          if(!platform)tunnel(b,start,end,false)
+        }
+      }else if(outside){
+        if(platform||!bridgeSection(b,start,end)){
+          if(!platform)openTrack(b,start,end,positions)
+          const span=spanAt(c,mid)
+          // West 8 crosses a private right-of-way. The measured streets
+          // and station foot ramps occupy the ground under both decks.
+          if(!(platform&&(st.nyc.id==='D42'||st.nyc.id==='D43'))&&
+             (!span||span.kind!=='gowanus'||mid<span.shore||mid>span.farShore))streetScene(b,start,end,false)
+        }
+      }else if(!platform&&(!limits||!terminalConcourse(c,mid))&&!shuttleBores(b,start,end,st))tunnel(b,start,end,false)
+      continue
+    }
+    const underground=c.tunnel(mid),tube=isTube(c,mid)
+    const deck=!inPlatform&&!underground&&openDeck(c,mid)
+    railsAt(b,start,end,false,deck,!underground)
+    const stub=underground&&tube&&!inPlatform&&!st.outside&&st.layout!=='stacked'&&Math.abs(st.d-mid)<st.half+throatLength
+    if((!underground||!tube||inPlatform||stub)&&!(inPlatform&&st.layout==='stacked'))railsAt(b,start,end,true,deck,!underground)
+    if(stub)returnBore(b,start,end,st)
     if(!inPlatform){
       if(underground)tunnel(b,start,end,tube)
-      else viaduct(b,start,end)
+      else viaduct(b,start,end,gapAt)
     }
   }
-  for(const d of transitions)portal(b,d,isTube(c,d))
-  return b.finish()
-}
-export function gateOfTunnel(b:Batch,d:number){
-  if(b.course.tunnel(d))portal(b,d,isTube(b.course,d))
+  for(const d of transitions){
+    if(c.line.nyc)cityPortal(b,d)
+    else portal(b,d,isTube(c,d))
+  }
+  return b.finish(!c.tunnel(a)||!c.tunnel(z-.001)||transitions.length>0)
 }

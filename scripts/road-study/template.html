@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Road fleet · NYC Subway Simulator</title>
+<style>
+*{box-sizing:border-box}body{background:#11161b;color:#eff3f6;display:grid;grid-template-columns:254px 1fr;grid-template-rows:100dvh;font:14px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0}
+button,select{color:inherit;font:inherit;border:0;background:none;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #efc242;outline-offset:1px}
+aside{overflow:auto;padding:24px 15px 20px;border-right:1px solid #383d42}
+small,h2{font-size:10px;letter-spacing:1.32px;font-weight:700;text-transform:uppercase}small{color:#f9cd4c}
+h1,small{margin:0 12px}h1{font-size:30px;letter-spacing:-1.22px;margin-top:5px}
+h2{color:#97a6b3;margin:26px 12px 9px}
+nav button{display:flex;width:100%;text-align:left;gap:14px;padding:10px 12px;border-radius:6px;align-items:center;line-height:18px}
+nav span{font-size:12px;color:#7a8a99;font-variant-numeric:tabular-nums}
+button:hover{background:#28303a}nav [aria-current=true]{background:#f8cc49;color:#151819;font-weight:650}nav [aria-current=true] span{color:#594614}
+main{display:grid;grid-template-rows:auto 1fr auto;min-width:0;min-height:0;background:#181e24}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px}
+header{border-bottom:1px solid #373f46}footer{flex-wrap:wrap;border-top:1px solid #373f46}
+b{font-size:18px;letter-spacing:-.38px}#details{color:#b4bfca;margin-top:4px;font-size:13px;font-variant-numeric:tabular-nums}
+main button,select{border:1px solid #46505b;padding:8px 12px;border-radius:6px;background:#202932}main button[aria-pressed=true]{background:#394652;border-color:#657684;color:white}
+#sky{display:flex;gap:4px}#sky button{border-color:transparent}#sky [aria-pressed=true]{background:#f3f5f7;color:#171b21}
+#view{position:relative;overflow:hidden;min-height:1px;min-width:0;background:#242a31}
+canvas{position:absolute;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#loading{position:absolute;inset:45% 0 auto;text-align:center}
+#hint{position:absolute;bottom:16px;left:20px;color:#fff;opacity:.85;font-size:12px;text-shadow:0 1px 4px #000;pointer-events:none}
+#controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}#controls label{padding:7px 3px;cursor:pointer;white-space:nowrap}
+input{margin:0 6px 0 0;vertical-align:-1px;accent-color:#f9cd4c}select{max-width:100%}
+#choose{display:none}
+@media(max-width:870px){body{display:block;height:100dvh}main{height:100%}aside{display:none}#choose{display:inline}#name{display:none}header,footer{padding:10px 14px;gap:8px}#details{font-size:12px}button,select{font-size:13px}main button{padding:7px 9px}}
+@media(max-width:555px){header{flex-wrap:wrap}#details{display:none}#sky{flex-wrap:wrap}#hint{left:12px;bottom:11px}#controls{gap:5px}#choose{width:100%;font-size:16px}header>div:first-child{width:100%}}
+</style>
+<aside>
+<small>NYC Subway Simulator</small>
+<h1>Road fleet</h1>
+<nav aria-label="Choose a vehicle"></nav>
+</aside>
+<main>
+<header>
+  <div><b id="name"></b><select id="choose" aria-label="Vehicle"></select><div id="details"></div></div>
+  <div id="sky"><button>Day</button><button>Dusk</button><button>Night</button></div>
+</header>
+<div id="view">
+  <div id="loading">Preparing the vehicle models…</div>
+  <div id="hint">Drag to rotate · Scroll or pinch to zoom</div>
+</div>
+<footer>
+  <div id="controls">
+    <label><input id="running" type="checkbox" checked>Ignition</label>
+    <label><input id="brake" type="checkbox">Brake</label>
+    <select id="turn" aria-label="Turn signal"><option value="0">Signals off</option><option value="-1">Left signal</option><option value="1">Right signal</option></select>
+    <button id="pause">Pause</button>
+  </div>
+  <div><button id="side">Side</button> <button id="rear">Rear</button> <button id="reset">Reset view</button></div>
+</footer>
+</main>
+<script id="env" type="application/octet-stream">SKY_DATA</script>
+<script id="asphalt" type="application/octet-stream">PAVING_DATA</script>
+<script>/* STUDY */</script>
+</html>

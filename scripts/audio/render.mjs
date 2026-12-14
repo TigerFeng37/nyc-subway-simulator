@@ -3,8 +3,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { RailMixer } from '../../public/audio/rail.js'
-import { acousticFrame } from '../../src/audio.ts'
-import { networkFrom } from '../../src/lines.ts'
+import { acousticFrame, acousticEvent, soundVehicle } from '../../src/audio.ts'
+import { unionJourney, unionTracks } from '../../src/union.ts'
+import { selectStock } from '../../src/rolling-stock.ts'
 import { Course } from '../../src/course.ts'
 import { Simulation } from '../../src/simulation.ts'
 
@@ -13,19 +14,40 @@ const file = path => readFileSync(new URL('public/' + path, root))
 const index = JSON.parse(file('audio/regions.json'))
 const buf = file('audio/field.wav')
 const pcm = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
-const network = networkFrom(JSON.parse(file('data/rail.json')))
-const tracks = JSON.parse(file('data/courses.json'))
 
-export function mixer(code, hz) {
-  return new RailMixer(hz, { code, length: network[code].train.length, index, pcm })
+const banks = new Map()
+function loadBank(path) {
+  if (!banks.has(path)) {
+    const index = JSON.parse(readFileSync(new URL(path+'.json', root)))
+    const buffer = readFileSync(new URL(path+'.wav', root))
+    banks.set(path, {index, pcm:buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength)})
+  }
+  return banks.get(path)
 }
 
-export function ride({ code = 'M', station = 7, dir = 1, camera = 'passenger',
+export function mixer(code, hz, recorded=false) {
+  const line = typeof code !== 'string' ? code : unionJourney(code.replace(/^NYC/,''),1,false,true).line
+  const vehicle = soundVehicle(line)
+  const city = vehicle.route ? loadBank('public/audio/nyc') : undefined
+  const mix = new RailMixer(hz, { ...vehicle, index, pcm, city })
+  if (vehicle.route && vehicle.motor !== 'cam') {
+    const bank = loadBank(recorded ? 'artifacts/audio/recorded/pa' : 'public/audio/pa')
+    mix.receive({ type:'pa', bank })
+  }
+  return mix
+}
+
+export function ride({ code = 'NYC6', station, dir = 1, camera = 'passenger',
+  series, dwell, recorded=false, announcements=true,
   hz = 48000, rate = 1, volume = .74, seconds = 180, car = 0, passing = () => Infinity } = {}) {
-  const line = network[code]
-  const course = new Course(line, dir, tracks)
-  const sim = new Simulation(course, { line, start:station, dir }, 'ride')
-  const mix = mixer(code,hz)
+  const line = unionJourney(code.replace(/^NYC/,''),dir,true,true).line
+  if (series && !selectStock({[code]:line},line,series)) throw Error('Unavailable train: '+series)
+  const course = new Course(line, dir, unionTracks(line))
+  const start = typeof station === 'string' ? line.stops.findIndex(s=>s.code===station) : station ?? line.home
+  if (start < 0) throw Error('Unknown station: '+station)
+  const sim = new Simulation(course, { line, start, dir }, 'ride')
+  if (dwell !== undefined) sim.dwell = dwell
+  const mix = mixer(line,hz,recorded)
   const size = Math.ceil(hz*seconds)
   const l = new Float32Array(size), r = new Float32Array(size)
   const events = []
@@ -33,15 +55,15 @@ export function ride({ code = 'M', station = 7, dir = 1, camera = 'passenger',
   let end = size, ix = 0, frame = 0, previous = 0
   sim.events = name => {
     events.push([name, +(ix / hz).toFixed(3)])
-    mix.receive({ type:'event', name, side:sim.current.side, at:sim.elapsed })
-    if (name === 'opened') end = Math.min(size, ix + Math.round(hz*Math.min(2.6, 8/rate)))
+    mix.receive(acousticEvent(name,sim))
+    if (name === 'opened') end = Math.min(size, ix + Math.round(hz*Math.min(8, 8/rate)))
   }
   while (ix < end) {
     if (ix * 60 >= frame * hz) {
       const time = ix / hz
       sim.step((time - previous) * rate)
       const listener = typeof camera === 'function' ? camera(sim) : camera
-      mix.receive(acousticFrame(sim, listener, false, volume, rate, car, passing(sim)))
+      mix.receive(acousticFrame(sim, listener, false, volume, rate, car, passing(sim), {announcements}))
       if (frame % 60 === 0) markers.push([frame/60, +sim.velocity.toFixed(2), sim.notch])
       previous = time
       frame++
@@ -85,11 +107,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     { l:result.l.subarray(30*hz,50*hz), r:result.r.subarray(30*hz,50*hz), hz })
 } else if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const code = process.argv[2] || 'M'
-  const station = +(process.argv[3] ?? 7)
+  const station = code.startsWith('NYC') ? process.argv[3] : +(process.argv[3] ?? 7)
   const camera = process.argv[4] || 'passenger'
   const rate = +(process.argv[5] ?? 1)
   mkdirSync(new URL('./artifacts/audio/', root), { recursive:true })
-  const result = ride({ code, station, camera, rate })
+  const result = ride({ code, station, camera, rate, series:process.argv[7], recorded:process.env.VITE_RECORDED_PA==='1' })
   const dest = process.argv[6] || fileURLToPath(new URL('./artifacts/audio/demo.wav', root))
   writeWav(dest, result)
   console.log(dest, result.l.length/result.hz)

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>NYC Subway · Sound library</title>
+<style>
+*{box-sizing:border-box}
+body{background:#151718;color:#f8faf8;font:16px/1.45 "Helvetica Neue",Arial,sans-serif;margin:0}
+main{width:min(1040px,92%);margin:auto;padding:44px 0 56px}
+header{border-top:7px solid;padding-top:15px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(38px,7vw,74px);letter-spacing:-.046em;line-height:1.03}
+h1 span{display:block;font-size:19px;letter-spacing:-.02em;margin-bottom:11px;color:#ffbd3c}
+p{color:#c3c6c6;max-width:740px;margin-top:14px}
+.player{position:sticky;top:0;z-index:1;display:flex;gap:20px;align-items:center;background:#25292b;border-bottom:1px solid #505454;padding:14px 20px;margin-top:28px}
+.player div{flex:1}
+.player small{display:block;color:#ffbd3c;letter-spacing:.12em;font-size:11px;font-weight:bold}
+audio{width:min(49%,440px);height:42px}
+h2{display:flex;align-items:baseline;gap:6px;font-size:clamp(21px,3.5vw,30px);letter-spacing:-.035em;margin-top:38px;border-top:3px solid;padding:10px 0 12px}
+h2 span{color:#999fa1;font-size:16px;margin-left:5px}
+.track{display:grid;grid-template-columns:minmax(0,1fr) 190px 62px 70px;align-items:center;gap:14px;border-top:1px solid #393c3d;padding:7px 0}
+button{background:none;border:0;cursor:pointer;text-align:left;font:600 16px/1.24 "Helvetica Neue",Arial,sans-serif;display:flex;align-items:center;gap:15px;color:inherit;padding:4px 8px 4px 0;min-height:42px}
+b{font-size:13px;flex:none;background:#33393b;color:#f1f3f4;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+button:hover b,button.active b{background:#ffbd3c;color:#101214}
+button.active{color:#ffbd3c}
+a,small,time{color:#b4bcbd}
+a{text-decoration-color:#737779;text-underline-offset:3px}
+a:hover{color:#ffbd3c}
+time,.save{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.save{font-weight:bold;padding:10px 4px;color:#f1f3f4;text-decoration:none}
+footer{border-top:2px solid #777;margin-top:24px;font-size:14px}
+@media(max-width:790px){
+  main{padding-top:24px}
+  .player{display:block;padding:12px;margin-top:21px}
+  audio{width:100%;height:36px;display:block;margin-top:6px}
+  .track{grid-template-columns:minmax(0,1fr) 53px;gap:0 6px;padding:10px 0}
+  .track small{grid-row:2;margin-left:43px;font-size:12px}
+  button{font-size:15px;min-height:36px;gap:11px;padding:0}
+  b{width:32px;height:32px}
+  .save{padding:2px 0}
+}
+</style>
+<main>
+<header>
+<h1><span>NYC Subway Simulator</span>Sound library</h1>
+<p>Choose a track to hear it. Save a WAV or download the original Freesound preview. Artist names link to the recording pages. Source volumes vary, so start low.</p>
+</header>
+<div class="player">
+<div aria-live="polite"><small>NOW PLAYING</small><strong id="name">Choose a track</strong></div>
+<audio controls preload="none" aria-label="Selected track"></audio>
+</div>
+<!-- TRACKS -->
+<footer>
+<p>The game uses the 50th Street closing warning on newer trains. SMEE cars get only the chime. The licenses above come from the recordists. Separate rights to redistribute the onboard announcements remain unverified.</p>
+<p><a href="README.md">Edit notes and credits</a> · <a href="catalog.json">Source catalog and checksums</a></p>
+</footer>
+</main>
+<script>
+const audio=document.querySelector('audio'),label=document.querySelector('#name')
+let selected
+document.addEventListener('click',async e=>{
+  const item=e.target.closest('button[data-file]')
+  if(!item)return
+  if(item===selected&&!audio.paused){audio.pause();return}
+  if(item!==selected){
+    const level=Math.min(1,audio.volume/Number(selected?.dataset.gain||1))
+    if(selected){
+      selected.classList.remove('active')
+      selected.removeAttribute('aria-current')
+    }
+    selected=item
+    selected.classList.add('active')
+    selected.setAttribute('aria-current','true')
+    label.textContent=item.querySelector('span').textContent
+    audio.volume=level*Number(item.dataset.gain)
+    audio.src=item.dataset.file
+  }
+  try{await audio.play()}catch(err){
+    if(err.name!=='AbortError')label.textContent='Open the extracted folder to play audio'
+  }
+})
+</script>
+</html>

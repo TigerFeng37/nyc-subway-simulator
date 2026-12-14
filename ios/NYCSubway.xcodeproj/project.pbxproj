@@ -1,0 +1,471 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		16E61D53795DF8F3789ACA1B /* NYCSubwayApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CC653F0814F927D2A0C054A /* NYCSubwayApp.swift */; };
+		1FC5F38307001B2344687732 /* client in Resources */ = {isa = PBXBuildFile; fileRef = 239B1AD1751F82DF8CB88D68 /* client */; };
+		419A61D01A1727944B7EE6A8 /* GameAssets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DC6D08DC532D755459878BC /* GameAssets.swift */; };
+		4456A84DBD9547BE10401B60 /* NYCSubwayUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E81917DE71C591E6FF6B7D /* NYCSubwayUITests.swift */; };
+		4E8AC3C31417E4EC9D06ACBE /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FEEF16DBB6B24707B2FBB7B0 /* Foundation.framework */; };
+		5B8D7AC5E0E5D7EC6186B402 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0115975F633907AFBE9DCCAA /* Assets.xcassets */; };
+		E6790852D93FADF86EF93781 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FEEF16DBB6B24707B2FBB7B0 /* Foundation.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A809738410B453C87F978C4E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2D3AE33EB3028C5F0A1FDEC0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B520309519902B02221E46E9;
+			remoteInfo = NYCSubway;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0115975F633907AFBE9DCCAA /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		239B1AD1751F82DF8CB88D68 /* client */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = client; path = ../dist/client; sourceTree = "<group>"; };
+		23E81917DE71C591E6FF6B7D /* NYCSubwayUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NYCSubwayUITests.swift; sourceTree = "<group>"; };
+		2DC6D08DC532D755459878BC /* GameAssets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameAssets.swift; sourceTree = "<group>"; };
+		2E1BF551B3C387F695400F73 /* NYCSubway.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NYCSubway.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9CC653F0814F927D2A0C054A /* NYCSubwayApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NYCSubwayApp.swift; sourceTree = "<group>"; };
+		B70A7B2D2D9BD32BDB8705DE /* NYCSubwayUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NYCSubwayUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FEEF16DBB6B24707B2FBB7B0 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		BAC140F15DB5ED5FCDB57F60 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E6790852D93FADF86EF93781 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FCD1B5B6BB85465D59071086 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4E8AC3C31417E4EC9D06ACBE /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0DB9A1607A383602922CDE54 /* NYCSubwayUITests */ = {
+			isa = PBXGroup;
+			children = (
+				23E81917DE71C591E6FF6B7D /* NYCSubwayUITests.swift */,
+			);
+			name = NYCSubwayUITests;
+			path = NYCSubwayUITests;
+			sourceTree = "<group>";
+		};
+		1A79D6EF9B2C9F42664ADCC2 = {
+			isa = PBXGroup;
+			children = (
+				E0748F7DB2134783274BE301 /* Products */,
+				6CC9CDB6D7A8585CD93D9C39 /* Frameworks */,
+				F6BE9C5773885CF2F07080E1 /* NYCSubway */,
+				239B1AD1751F82DF8CB88D68 /* client */,
+				0DB9A1607A383602922CDE54 /* NYCSubwayUITests */,
+			);
+			sourceTree = "<group>";
+		};
+		6CC9CDB6D7A8585CD93D9C39 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				CC164FBFCECA2656F97D676E /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		CC164FBFCECA2656F97D676E /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				FEEF16DBB6B24707B2FBB7B0 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		E0748F7DB2134783274BE301 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2E1BF551B3C387F695400F73 /* NYCSubway.app */,
+				B70A7B2D2D9BD32BDB8705DE /* NYCSubwayUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F6BE9C5773885CF2F07080E1 /* NYCSubway */ = {
+			isa = PBXGroup;
+			children = (
+				9CC653F0814F927D2A0C054A /* NYCSubwayApp.swift */,
+				2DC6D08DC532D755459878BC /* GameAssets.swift */,
+				0115975F633907AFBE9DCCAA /* Assets.xcassets */,
+			);
+			name = NYCSubway;
+			path = NYCSubway;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		3AE6FC148CE5FEB6411DC0C4 /* NYCSubwayUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F37CE40A223E3AAC4D4F34C8 /* Build configuration list for PBXNativeTarget "NYCSubwayUITests" */;
+			buildPhases = (
+				C6308C0856E1DD13B5FB5E03 /* Sources */,
+				BAC140F15DB5ED5FCDB57F60 /* Frameworks */,
+				0BD049A0F93A57FB0764022D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C4F70053C3CDE68E29B25CE0 /* PBXTargetDependency */,
+			);
+			name = NYCSubwayUITests;
+			productName = NYCSubwayUITests;
+			productReference = B70A7B2D2D9BD32BDB8705DE /* NYCSubwayUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		B520309519902B02221E46E9 /* NYCSubway */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7AB60EBA598EAB5926D0053D /* Build configuration list for PBXNativeTarget "NYCSubway" */;
+			buildPhases = (
+				29D28D8F938D87F4D007B8F7 /* Sources */,
+				FCD1B5B6BB85465D59071086 /* Frameworks */,
+				A17E642FDA5CD913AA5D259A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NYCSubway;
+			productName = NYCSubway;
+			productReference = 2E1BF551B3C387F695400F73 /* NYCSubway.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2D3AE33EB3028C5F0A1FDEC0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1300;
+				LastUpgradeCheck = 2660;
+				TargetAttributes = {
+					3AE6FC148CE5FEB6411DC0C4 = {
+						TestTargetID = B520309519902B02221E46E9;
+					};
+				};
+			};
+			buildConfigurationList = BCB86D8D2BA1058E1C7B75CF /* Build configuration list for PBXProject "NYCSubway" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 1A79D6EF9B2C9F42664ADCC2;
+			productRefGroup = E0748F7DB2134783274BE301 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B520309519902B02221E46E9 /* NYCSubway */,
+				3AE6FC148CE5FEB6411DC0C4 /* NYCSubwayUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0BD049A0F93A57FB0764022D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A17E642FDA5CD913AA5D259A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5B8D7AC5E0E5D7EC6186B402 /* Assets.xcassets in Resources */,
+				1FC5F38307001B2344687732 /* client in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		29D28D8F938D87F4D007B8F7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				16E61D53795DF8F3789ACA1B /* NYCSubwayApp.swift in Sources */,
+				419A61D01A1727944B7EE6A8 /* GameAssets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C6308C0856E1DD13B5FB5E03 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4456A84DBD9547BE10401B60 /* NYCSubwayUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C4F70053C3CDE68E29B25CE0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = NYCSubway;
+			target = B520309519902B02221E46E9 /* NYCSubway */;
+			targetProxy = A809738410B453C87F978C4E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		05E803872873D4B0753D4AA0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		229435163D0BF7ECDC548C2F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "NYC Subway";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tigerfeng.NYCSubway;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5164BF0DF68ACB7BDAC9361C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tigerfeng.NYCSubwayUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = NYCSubway;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		5769CA7A38DC7343ED008739 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		8F9410B7FB14A5710B21FA52 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "NYC Subway";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tigerfeng.NYCSubway;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		97B0547CEE975BE2776A625E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tigerfeng.NYCSubwayUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = NYCSubway;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7AB60EBA598EAB5926D0053D /* Build configuration list for PBXNativeTarget "NYCSubway" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8F9410B7FB14A5710B21FA52 /* Release */,
+				229435163D0BF7ECDC548C2F /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BCB86D8D2BA1058E1C7B75CF /* Build configuration list for PBXProject "NYCSubway" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5769CA7A38DC7343ED008739 /* Debug */,
+				05E803872873D4B0753D4AA0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F37CE40A223E3AAC4D4F34C8 /* Build configuration list for PBXNativeTarget "NYCSubwayUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5164BF0DF68ACB7BDAC9361C /* Release */,
+				97B0547CEE975BE2776A625E /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2D3AE33EB3028C5F0A1FDEC0 /* Project object */;
+}
