@@ -1,9 +1,9 @@
 import './style.css'
 import './union-menu.css'
 import {bundledApp} from './ios.ts'
-import {type Journey,type Dir,type Line} from './lines.ts'
+import {hasCityHallLoop,type Journey,type Dir,type Line,type Point} from './lines.ts'
 import {RailMap} from './map.ts'
-import {callsAt,changeLine,departure,initialTrip,nycNetwork,variants} from './trip-planner.ts'
+import {callsAt,changeLine,cityHallTrip,departure,initialTrip,nycNetwork,variants} from './trip-planner.ts'
 import {icon,$,all,badge,prefs,savePrefs,toast,showError,volumeIcon,type Preferences} from './ui.ts'
 import {settings,help,credits} from './dialogs.ts'
 import {shell,renderChrome} from './shell.ts'
@@ -122,12 +122,12 @@ function init(){
     $('#game').hidden=true;hub.hidden=false
     select(journey);clock();tools()
   }
-  function chart(line:Line,d:number){
+  function chart(line:Line,d:number,loop?:Point[]){
     $('#game').hidden=true;hub.hidden=false
     showingPlayer=true
     hub.classList.remove('collapsed')
     renderCard()
-    map.showPlayer(net[line.code],d)
+    map.showPlayer(net[line.code],d,loop)
     clock();tools()
   }
   function continueGame(){
@@ -138,7 +138,8 @@ function init(){
   }
   async function play(mode:Mode,next=journey){
     // Keep the map selection on the matching georeferenced service.
-    if(next!==journey||showingPlayer)select(departure(net[next.line.code],next.start,next.dir))
+    if(next!==journey||showingPlayer)select(next.cityHall?cityHallTrip(net[next.line.code]):
+      departure(net[next.line.code],next.start,next.dir))
     // A new selection on the map must never change the in-progress train,
     // its camera bounds, or the course's already calculated stopping marks.
     const plan={...journey,line:{...journey.line}}
@@ -200,6 +201,10 @@ function init(){
       case 'train':trainDetails(journey);break
       case 'search':search(net,journey);break
       case 'stops':stopsDialog(net,journey);break
+      case 'city-hall':
+        select(cityHallTrip(hasCityHallLoop(journey.line)?journey.line:net.NYC6))
+        $('[data-do="ride"]').focus({preventScroll:true})
+        break
       case 'layers':layers();toggleLayers(!!$('#layers').hidden);break
       case 'locate':map.locate();break
       case 'fit':map.fit();break

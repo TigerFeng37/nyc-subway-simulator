@@ -1,5 +1,6 @@
 import {clamp, destIndex, mix, progressAt, type Journey, type Vehicle} from './lines.ts'
 import type {Course,Platform} from './course.ts'
+import type {CityHallLoop} from './nyc-city-hall.ts'
 
 export type Phase='open'|'closing'|'closed'|'driving'|'stopped'|'opening'|'missed'|'end'
 export type Mode='ride'|'drive'
@@ -28,6 +29,7 @@ export class Simulation {
   target:Platform
   calls:Platform[]
   final:Platform
+  cityHall?:CityHallLoop
   results:Result[]=[]
   events:(name:EventName)=>void=()=>{}
   driverAssist=false
@@ -53,7 +55,8 @@ export class Simulation {
     const start=course.travelIndex(plan.start)
     const last=course.travelIndex(destIndex(plan))
     this.final=stations[last>start?last:stations.length-1]
-    if(start>=this.final.index) throw new RangeError('Choose the other direction at the terminal')
+    const loopStart=plan.cityHall&&course.dir===1&&course.cityHall?.station===stations[start]&&!train
+    if(start>=this.final.index&&!loopStart) throw new RangeError('Choose the other direction at the terminal')
     const indices=train?.stopIndices??[]
     this.calls=stations.filter(st=>st.index>=start&&st.index<=this.final.index&&
       (st.index===start||st.index===this.final.index||!indices.length||indices.includes(st.i)))
@@ -61,6 +64,7 @@ export class Simulation {
     this.position=this.current.d
     this.notch=mode==='ride'?-4:0
     this.manual=mode==='drive'
+    if(loopStart)this.enterLoop(course.cityHall!)
     if(train&&train.to!==null){
       const next=stations[course.travelIndex(train.to)]
       if(next&&next.d>this.position){
@@ -70,8 +74,31 @@ export class Simulation {
       }
     }
   }
+  // Offer the continuation only after the normal southbound door cycle.
+  // Keep the rolling stock, camera car, clock and results of the same trip.
+  get canRideCityHall(){
+    return !this.cityHall&&this.phase==='end'&&this.course.dir===1&&
+      this.course.cityHall?.station===this.current
+  }
+  rideCityHall(){
+    if(!this.canRideCityHall)return false
+    this.enterLoop(this.course.cityHall!)
+    return true
+  }
+  private enterLoop(loop:CityHallLoop){
+    this.cityHall=loop
+    const st=loop.station
+    // This is a second visit to 640. The disused platform between visits
+    // has no stop, timetable index, passenger exchange or door command.
+    this.final=this.target={...st,d:loop.arrival,index:st.index+1,nyc:{...st.nyc!,uptown:true}}
+    this.calls.push(this.final)
+    this.following=this.followEnabled=this.referenceHold=this.platformHold=false
+    this.setStage('open')
+    this.dwell=4
+  }
+  get sceneryPosition(){return this.cityHall?this.cityHall.station.d:this.position}
   get velocity(){return this.speed*3.6}
-  get lineSpeed(){return this.course.limit(this.position)}
+  get lineSpeed(){return this.cityHall?.limit(this.position)??this.course.limit(this.position)}
   get remaining(){return this.target.d-this.position}
   // The PA can lead an automatic door cycle. A driver command or a held
   // platform has no scheduled closing time.
@@ -85,14 +112,18 @@ export class Simulation {
   get destination(){return this.final.stop.name}
   get progress(){return clamp((this.position-this.current.d)/(this.target.d-this.current.d||1),0,1)}
   get brakingDistance(){return this.speed*this.speed/(2*this.course.line.brake/3.6)+this.speed*.45}
-  get reference(){return Math.min(this.course.suggested(this.position),Math.sqrt(1.32*Math.max(0,this.remaining))*3.6)}
+  get reference(){
+    const guide=this.cityHall?Math.min(this.lineSpeed,this.cityHall.limit(this.position+6))-.9:
+      this.course.suggested(this.position)
+    return Math.min(guide,Math.sqrt(1.32*Math.max(0,this.remaining))*3.6)
+  }
   get left(){return this.current.side===-1?this.doors:0}
   get right(){return this.current.side===1?this.doors:0}
   /** Adapt cruise and dwell only. No received observation may move the train
    * by itself, override a player's controls or advance to a different stop. */
   observe(vehicle:Vehicle|undefined,sourceTime:number,now:number,rate:number){
     this.following=false;this.referenceHold=false;this.followError=0
-    if(!this.followEnabled||this.mode!=='ride'||rate!==1||!vehicle||vehicle.basis!=='live'||
+    if(this.cityHall||!this.followEnabled||this.mode!=='ride'||rate!==1||!vehicle||vehicle.basis!=='live'||
        this.plan.train?.id!==vehicle.id||vehicle.dir!==this.course.dir||vehicle.line!==this.course.line.code||
        now-vehicle.updatedAt>120000||now-sourceTime>40000)return
     const c=this.course,a=c.stations[c.travelIndex(vehicle.from)]

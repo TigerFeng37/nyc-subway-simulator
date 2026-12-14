@@ -156,16 +156,17 @@ export class WalkControls{
     this.lookout.title='Cycle platform views (O)'
     this.lookout.querySelector('span')!.textContent='Views'
   }
-  update(active:boolean,portal:Connection|undefined,held=false,choice?:PlatformChoice,scenic=false){
+  update(active:boolean,portal:Connection|undefined,held=false,choice?:PlatformChoice,scenic=false,viewsOnly=false){
     this.portal=portal;this.active=active
-    const key=[active,portal,held,scenic].join('/')
+    const key=[active,portal,held,scenic,viewsOnly].join('/')
     if(this.previous===key&&choice===this.choice)return
     this.previous=key
     this.choice=choice
     this.trains=undefined
     this.showTrains=undefined
-    this.root.hidden=!active
-    this.setLookout(active&&scenic&&!!this.onLookout)
+    this.root.hidden=!active&&!viewsOnly
+    this.root.classList.toggle('views-only',viewsOnly)
+    this.setLookout((active&&scenic||viewsOnly)&&!!this.onLookout)
     this.panel.replaceChildren()
     this.panel.removeAttribute('aria-label')
     if(!active){

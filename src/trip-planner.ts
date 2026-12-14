@@ -1,4 +1,4 @@
-import {home,terminal,type Dir,type Journey,type Line,type Network,type Point,type Stop} from './lines.ts'
+import {hasCityHallLoop,home,terminal,type Dir,type Journey,type Line,type Network,type Point,type Stop} from './lines.ts'
 import paths from './data/nyc-paths.json' with {type:'json'}
 import directory from './planner-data.ts'
 import {displayCode} from './identity.ts'
@@ -42,6 +42,10 @@ export function canBoard(line:Line,start:number,dir:Dir){
 export function departure(line:Line,start:number,dir:Dir):Journey{
   return {line,start,dir:canBoard(line,start,dir)?dir:dir===1?-1:1}
 }
+export function cityHallTrip(line:Line):Journey{
+  if(!hasCityHallLoop(line))throw new RangeError('Old City Hall requires a downtown 6')
+  return {line,start:line.stops.length-1,dir:1,cityHall:true}
+}
 export function directionName(line:Line,start:number,dir:Dir){
   return directory.headings[line.code][start][dir<0?1:0]
 }
@@ -67,6 +71,7 @@ export function initialTrip(net:Network,query:string):Journey{
   if(stock)selectStock(net,line,stock.toUpperCase())
   const dir=params.get('dir')==='-1'?-1:1
   const start=line.stops.findIndex(s=>s.code===id)
+  if(id==='640'&&hasCityHallLoop(line)&&params.get('loop')==='1')return cityHallTrip(line)
   if(start>=0)return departure(line,start,dir)
   if(selected&&entry){
     const linked=line.stops.findIndex(s=>complex(s)===entry.complex)

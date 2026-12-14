@@ -80,13 +80,13 @@ export class Commuters{
     if(train){
       const current=loaded.find(s=>s.st===sim.current&&!s.pending)
       const active=current&&passengerPlatforms(current.batch).find(room=>room.boardsHere)
-      const count=active?Math.round(active.demand(this.hour)*(this.low?.64:1)):0
+      const count=active&&!sim.cityHall?Math.round(active.demand(this.hour)*(this.low?.64:1)):0
       this.boarding.prepare(sim,train,active,count)
       this.boarding.draw(train,this.paint)
       saloon(train,sim.course.line.train,2391,this.hour,this.camera,this.paint,false,this.low)
     }
     for(const s of loaded){
-      if(s.pending||Math.abs(s.st.d-sim.position)>s.st.half+sim.course.halfTrain+this.far+22)continue
+      if(s.pending||Math.abs(s.st.d-sim.sceneryPosition)>s.st.half+sim.course.halfTrain+this.far+22)continue
       for(const b of [s.batch,s.steps]){
         if(!b.group.visible)continue
         for(const room of passengerPlatforms(b))this.platform(room)

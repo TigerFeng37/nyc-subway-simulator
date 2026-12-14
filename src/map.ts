@@ -1,5 +1,5 @@
 import {City,project,type Viewport} from './city.ts'
-import {clamp,mix,pointAt,smoothstep,terminal,type Journey,type Line,type Network} from './lines.ts'
+import {clamp,mix,pointAt,smoothstep,terminal,type Journey,type Line,type Network,type Point as TrackPoint} from './lines.ts'
 import {complex,type Call} from './trip-planner.ts'
 import {stationName} from './i18n.ts'
 import {displayCode} from './identity.ts'
@@ -76,6 +76,7 @@ export class RailMap {
   private overview=false
   private animation?:{from:Viewport;to:Point&{z:number};time:number}
   private player?:Point
+  private loop?:Path2D
   private label:HTMLElement
   private labelWidth=190
   private labelHeight=49
@@ -144,9 +145,15 @@ export class RailMap {
     if(x<55||x>w-70||y<90||y>h-48)this.locate()
     this.invalidate()
   }
-  showPlayer(line?:Line,d=0){
-    this.player=line?pointAt(line.path,d):undefined
-    if(this.player)this.locate()
+  showPlayer(line?:Line,d=0,loop?:TrackPoint[]){
+    this.player=line?pointAt(loop??line.path,d):undefined
+    this.loop=undefined
+    if(loop&&this.player){
+      const path=this.loop=new Path2D()
+      for(const [x,y] of loop)path.lineTo(x,y)
+      this.overview=false
+      this.goto(this.player,Math.max(.83,this.v.z))
+    }else if(this.player)this.locate()
     this.invalidate()
   }
   invalidate(){
@@ -280,6 +287,10 @@ export class RailMap {
       const width=(line===active?8.5:4.5)*clamp(Math.pow(z/.1,.36),.32,1.45)*(1-.24*smoothstep(.6,1.4,z))
       c.strokeStyle='#ffffff';c.lineWidth=(width+clamp(45*z,.95,3))/z;c.stroke(this.paths.get(line)!)
       c.strokeStyle=line.color;c.lineWidth=width/z;c.stroke(this.paths.get(line)!)
+    }
+    if(this.loop){
+      c.strokeStyle='#fff';c.lineWidth=8/z;c.stroke(this.loop)
+      c.strokeStyle=active.color;c.lineWidth=4/z;c.stroke(this.loop)
     }
     c.restore()
   }

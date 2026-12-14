@@ -1,6 +1,6 @@
 import {modal} from './dialogs.ts'
 import {lineName,stationName} from './i18n.ts'
-import {terminal,type Journey,type Line,type Network,type Dir} from './lines.ts'
+import {hasCityHallLoop,terminal,type Journey,type Line,type Network,type Dir} from './lines.ts'
 import {displayCode} from './identity.ts'
 import {borough,callsAt,canBoard,directionName,family,findTrips,itinerary,lineGrid,uniqueLines,variants,type Call} from './trip-planner.ts'
 import {$,badge,escape,icon} from './ui.ts'
@@ -17,7 +17,10 @@ const lineButton=(line:Line,selected:Line)=>{
 function grid(net:Network,selected:Line){
   return lineGrid.map(key=>lineButton(family(selected)===key?selected:net['NYC'+key],selected)).join('')
 }
-function direction({line,start,dir}:Journey,d:Dir){
+function direction({line,start,dir,cityHall}:Journey,d:Dir){
+  if(d===1&&hasCityHallLoop(line)&&start===line.stops.length-1)
+    return `<button data-do="city-hall" aria-pressed="${!!cityHall}">
+      <b>${icon('RotateCcw',17)}Old City Hall</b><span>Loop to uptown track</span></button>`
   const available=canBoard(line,start,d)
   const title=available?directionName(line,start,d):'No boarding'
   const end=stationName(line.stops[terminal(line,d)])
@@ -50,7 +53,7 @@ export function tripCard(net:Network,plan:Journey){
           </button>
         </span>
         <strong>${dir===1&&family(line)==='A'?names(line).split(' · ')[0]:names(line)}</strong>
-        <span class="destination">${('to '+destination)}</span>
+        <span class="destination">${plan.cityHall?'via the Old City Hall loop':'to '+destination}</span>
         <button class="change" data-do="services" aria-haspopup="dialog" aria-label="${choose} · ${serviceName(line)}">${choose}${icon('ChevronDown',16,2.5)}</button>
       </div>
       <button class="art" data-do="train" aria-haspopup="dialog" title="${details}" aria-label="${train.series} · Train details">
@@ -67,8 +70,8 @@ export function tripCard(net:Network,plan:Journey){
       <div class="section-title" id="dir-label">Direction</div>
       <div class="directions" role="group" aria-labelledby="dir-label">${direction(plan,1)}${direction(plan,-1)}</div>
       <button data-do="stops" class="run" aria-haspopup="dialog">
-        <span aria-live="polite">${count}${(count===1?' stop':' stops')} · ${miles} mi</span>
-        <b>View stops${arrow('right',15)}</b>
+        <span aria-live="polite">${plan.cityHall?'Ride through · No stop':count+(count===1?' stop':' stops')+' · '+miles+' mi'}</span>
+        <b>${plan.cityHall?'View loop':'View stops'}${arrow('right',15)}</b>
       </button>
     </div>
     <div class="actions">
@@ -142,6 +145,15 @@ export function transfer(calls:Call[],current:Line){
 
 export function stopsDialog(net:Network,plan:Journey){
   const {line,start,dir}=plan
+  if(plan.cityHall){
+    modal('Old City Hall loop',`<div class="trip-heading">${badge(line)}
+      <div><strong>Brooklyn Bridge to Brooklyn Bridge</strong>
+      <small>Leave the downtown platform and return on the uptown track.</small></div></div>
+      <p>Look out the right window for the tiled vaults, chandeliers and leaded glass. The 1904 station closed in 1945. The train passes without stopping.</p>
+      <p>Choose Platform to watch the train from the old station. Use Views to explore the stairway and mezzanine.</p>
+      <button class="btn amber done" data-do="dismiss">Done${arrow('right',16)}</button>`,'stops')
+    return
+  }
   const stopList=itinerary(plan).map(({index})=>{
     const s=line.stops[index],title=escape(stationName(s))
     const transfers=uniqueLines(callsAt(net,s)).filter(t=>displayCode(t.line.code)!==displayCode(line.code))
@@ -153,7 +165,8 @@ export function stopsDialog(net:Network,plan:Journey){
   })
   modal(lineName(line.code),`<div class="trip-heading">${badge(line)}<div><strong>${escape(directionName(line,start,dir))}</strong>
     <small>Select a stop to start there or a route symbol for transfers.</small></div></div>
-    <ol class="trip-stops" style="--route:${line.color}">${stopList.join('')}</ol>`,'stops')
+    <ol class="trip-stops" style="--route:${line.color}">${stopList.join('')}</ol>
+    ${dir===1&&hasCityHallLoop(line)?'<p>At Brooklyn Bridge, stay aboard to ride through Old City Hall.</p>':''}`,'stops')
 }
 
 function stationRow(net:Network,{line,index}:Call){
@@ -180,7 +193,10 @@ export function search(net:Network,plan:Journey){
     const {stations,lines,linesFirst}=findTrips(net,plan.line,query)
     const lineList=lines.length?`<h3>Lines</h3>`+lines.slice(0,limit).map(l=>lineRow(l,plan.line)).join(''):''
     const stationList=stations.length?`<h3>Stations</h3>`+stations.slice(0,limit).map(c=>stationRow(net,c)).join(''):''
-    list.innerHTML=(linesFirst?lineList+stationList:stationList+lineList)||
+    const loop=/^(?:old(?: city(?: hall)?)?|(?:old )?city hall(?: loop| station)?|cityhall)$/i.test(query)?
+      `<h3>Special ride</h3><button class="list-row" data-do="city-hall">${badge(hasCityHallLoop(plan.line)?plan.line:net.NYC6)}
+       <span class="value"><strong>Old City Hall</strong><small>Ride through from Brooklyn Bridge</small></span>${icon('ChevronRight',17)}</button>`:''
+    list.innerHTML=((linesFirst?lineList+stationList:stationList+lineList)+loop)||
       `<p class="empty">No matching stations or lines.</p>`
     if(Math.max(lines.length,stations.length)>limit){
       list.insertAdjacentHTML('beforeend',`<button class="link-row more">More results${arrow('down',15)}</button>`)

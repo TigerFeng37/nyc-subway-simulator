@@ -21,7 +21,8 @@ export function acousticFrame(sim:Simulation, camera:Listener, paused:boolean, v
   const ear = perspective.ear ?? (centre + (camera === 'cab' || camera === 'front' ? course.lengthOfCar * .4
     : camera === 'window' ? -(course.line.train.doors.at(-1) ?? 0) : 0))
   const nearest = course.nearestScenery?.(ear) ?? course.nearest(ear)
-  const clearance = Math.abs(ear - nearest.d) - nearest.half
+  const room=sim.cityHall?.room(ear)
+  const clearance = room?.clearance ?? Math.abs(ear - nearest.d) - nearest.half
   const station = Math.max(0, Math.min(1, (25 - clearance) / 36))
   const curve = (course.curvature(centre - 5) + 2 * course.curvature(centre) + course.curvature(centre + 5)) * .25
   const drive = sim.phase === 'driving' && sim.mode === 'drive'
@@ -37,7 +38,7 @@ export function acousticFrame(sim:Simulation, camera:Listener, paused:boolean, v
     next:sim.target===sim.current ? undefined : sim.target?.stop.code, destination:sim.final?.stop.code,
     announcements:perspective.announcements ?? true,
     power:Math.min(1, traction), brake:Math.min(1.3, Math.max(braking, sim.autoBraking ? -sim.accel : 0)),
-    side:nearest.side, doors:sim.doors, drive, notch:sim.notch,
+    side:room?.old?1:nearest.side, doors:sim.doors, drive, notch:sim.notch,
   }
 }
 

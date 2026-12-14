@@ -11,7 +11,7 @@ export type Line = {
   stops:Stop[]; path:Point[]; length:number
 }
 export type Network = Record<string,Line>
-export type Journey = { line:Line; start:number; dir:Dir; train?:Vehicle }
+export type Journey = { line:Line; start:number; dir:Dir; train?:Vehicle; cityHall?:boolean }
 export type Vehicle = {
   id:string; number:string; line:string; from:number; to:number|null; dir:Dir; destination:string; type:string
   delay:number|null; updatedAt:number; progress:number; segmentSeconds:number; destinationIndex:number
@@ -19,6 +19,7 @@ export type Vehicle = {
 }
 export const home = (line:Line):Journey=>({line,start:line.home,dir:line.home===line.stops.length-1?-1:1})
 export const terminal = (line:Line,dir:Dir)=>dir>0 ? line.stops.length-1 : 0
+export const hasCityHallLoop=(line:Line)=>!!line.nyc&&/^NYC6X?$/.test(line.code)&&line.stops.at(-1)?.code==='640'
 export const clamp = (v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v))
 export const mix = (a:number,b:number,t:number)=>a+(b-a)*t
 export const smoothstep = (a:number,b:number,x:number)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}

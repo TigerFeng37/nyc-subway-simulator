@@ -170,6 +170,8 @@
 .call:first-child>span:before{top:50%}
 .call:last-child>span:before{bottom:50%}
 .call i{width:14px;height:14px;border:2px solid var(--ink);background:white;border-radius:50%;position:relative}
+.call.pass{font-style:italic;font-weight:500}
+.call.pass>span:before{width:3px}
 .call.now i{width:21px;height:21px;background:var(--ink);box-shadow:inset 0 0 0 3px white}
 .call b{padding-block:7px}
 .call.past{color:#6b6d6e}

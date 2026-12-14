@@ -61,7 +61,7 @@ function build(c:Course,st:Platform,k:Direction):Terminal{
       cap(i,short?2.864:tail)
     }
   }
-  const loop=id==='640'&&/^NYC6X?$/.test(c.line.code)
+  const loop=c.cityHall?.station===st
   const end=loop?edge:id==='L01'?chain(c,eighthEnd):
     (buffers.length===count||id==='S31')?outward(tail):k*Infinity
   const next=c.scenery[c.scenery.indexOf(st)-k]

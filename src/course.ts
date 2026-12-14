@@ -1,6 +1,7 @@
 import type {BuiltDecks} from './nyc-decks.ts'
-import {clamp, mix, segment, type Dir, type Line, type Point, type Stop} from './lines.ts'
+import {clamp, hasCityHallLoop, mix, segment, type Dir, type Line, type Point, type Stop} from './lines.ts'
 import {drawgearProfile,type TrainSpec} from './train/fleet.ts'
+import {CityHallLoop} from './nyc-city-hall.ts'
 
 export interface TrackStop {
   d:number;i:number;side:Dir;src:number;span?:number;width?:number;level?:string
@@ -82,6 +83,7 @@ export class Course {
   length:number
   halfTrain:number
   lengthOfCar:number
+  readonly cityHall?:CityHallLoop
   private x:Float64Array
   private z:Float64Array
   private y:Float32Array
@@ -151,6 +153,9 @@ export class Course {
     this.scenery=data.passing?.length?[...this.stations,...data.passing.map((s,i)=>({
       ...s,index:-1-i,half:s.span!/2,outside:!this.tunnel(s.d),edge:s.nyc!.edge
     }))].sort((a,b)=>a.d-b.d):this.stations
+    const bridge=dir>0?this.stations.at(-1):this.stations[0]
+    if(hasCityHallLoop(line)&&bridge?.nyc?.id==='640')
+      this.cityHall=new CityHallLoop(this,bridge)
   }
   // Stream both halves of a staggered station together. The gap between
   // its outermost platform ends sets the room for approach curves.
@@ -219,9 +224,16 @@ export class Course {
   limit(d:number){return this.speed[this.ix(d)]}
   tunnel(d:number){return !!this.tunnels[this.ix(d)]}
   suggested(d:number){return this.advisory[this.ix(d)]}
-  curvature(d:number){return this.curves[this.ix(d)]}
-  grade(d:number){const i=this.ix(d);return (this.y[i+1]-this.y[i-1])/(2*STEP)}
+  curvature(d:number){
+    if(this.cityHall&&this.dir>0&&d>this.cityHall.edge)return this.cityHall.curvature(d)
+    return this.curves[this.ix(d)]
+  }
+  grade(d:number){
+    if(this.cityHall&&this.dir>0&&d>this.cityHall.edge)return Math.tan(this.cityHall.frame(d).pitch)
+    const i=this.ix(d);return (this.y[i+1]-this.y[i-1])/(2*STEP)
+  }
   frame(d:number):Frame{
+    if(this.cityHall&&this.dir>0&&d>this.cityHall.edge)return this.cityHall.frame(d)
     const t=clamp((d+margin)/STEP,1,this.x.length-2), i=t|0, f=t-i
     const yaw=mix(this.heading[i],this.heading[i+1],f)
     return {x:mix(this.x[i],this.x[i+1],f),y:mix(this.y[i],this.y[i+1],f),z:mix(this.z[i],this.z[i+1],f),

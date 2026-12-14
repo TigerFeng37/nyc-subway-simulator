@@ -148,8 +148,8 @@ export class Hud {
   }
   private identity(){
     const sim=this.sim,line=sim.course.line
-    const dest=escape(stationName(sim.final.stop))
-    $('.trip-title',this.root).innerHTML=`${badge(line)}<span class="trip-name">${escape(lineName(line.code))}</span>
+    const dest=sim.cityHall?'Brooklyn Bridge · Uptown':escape(stationName(sim.final.stop))
+    $('.trip-title',this.root).innerHTML=`${badge(line)}<span class="trip-name">${sim.cityHall?'Old City Hall loop':escape(lineName(line.code))}</span>
       <span class="trip-dest">${('to '+dest)}</span>${icon('ChevronDown',16)}`
   }
   private put(id:string,value:string){
@@ -162,7 +162,7 @@ export class Hud {
     $('#mode-swap').innerHTML=`${icon(ride?'Armchair':'Gauge',17)}<span>${ride?'Riding':'Driving'}</span><b>${ride?'Drive':'Ride'}</b>${icon('ArrowRight',14)}`
     $('#driver').hidden=ride
     $('#ride-info').hidden=!ride
-    $('#follow').hidden=!ride||sim.plan.train?.basis!=='live'
+    $('#follow').hidden=!ride||!!sim.cityHall||sim.plan.train?.basis!=='live'
     this.prev=''
   }
   view(key:CameraType,car=0,sitting=false){
@@ -191,7 +191,7 @@ export class Hud {
     box.innerHTML=`<b>${label}</b><span>${r.corrected?'Adjusted':(r.error>=0?'+':'')+r.error.toFixed(2)+' m'}</span><strong>${r.score} ${(r.score===1?'pt':'pts')}</strong>`
     box.hidden=false
   }
-  update(rate:number){
+  update(rate:number,eye?:number){
     const sim=this.sim
     if(this.hidden)return
     const d=sim.remaining,v=sim.velocity,limit=sim.lineSpeed
@@ -202,9 +202,13 @@ export class Hud {
     const target=nearTerminus?current:sim.target.stop
     const shown=stopped?current:target
     const when=nearTerminus?'Last stop':stopped?'At':d<160?'Arriving':'Next'
-    this.put('when',when)
-    this.put('next-name',stationName(shown))
-    this.put('meters',nearTerminus?'Arrived':stopped?'Next · '+stationName(target):distance(Math.abs(d)))
+    const loop=sim.cityHall
+    const alongside=loop&&!stopped&&loop.room(eye??sim.position)?.old&&
+      (eye??sim.position)>=loop.start&&(eye??sim.position)<=loop.finish
+    this.put('when',alongside?'Passing':when)
+    this.put('next-name',alongside?'Old City Hall':loop?'Brooklyn Bridge':stationName(shown))
+    this.put('meters',alongside?(auto?'No stop':distance(Math.abs(d))+' to stop'):
+      loop&&stopped?(nearTerminus?'Uptown':'Downtown'):nearTerminus?'Arrived':stopped?'Next · '+stationName(target):distance(Math.abs(d)))
     // The rail is only a few hundred pixels wide. Sub-pixel progress and
     // unchanged readouts don't need to invalidate styles every frame.
     const progress=nearTerminus?1000:Math.round(sim.progress*1000)
@@ -285,12 +289,12 @@ export class Hud {
   }
   route(){
     const sim=this.sim,l=sim.course.line,train=sim.plan.train
-    const dest=stationName(sim.final.stop)
+    const dest=sim.cityHall?'Brooklyn Bridge · Uptown':stationName(sim.final.stop)
     const source=train?('Started on train '+train.number+' ('+basis(train)+')'):'Free play'
     const container=$('#route-layer')
     container.hidden=false
     container.innerHTML=`<article class="route-board">
-      <header>${badge(l)}<b id="route-title">${escape(lineName(l.code))}${escape(' to '+dest)}</b>${act('route-close','Close','X')}</header>
+      <header>${badge(l)}<b id="route-title">${sim.cityHall?'Old City Hall loop':escape(lineName(l.code)+' to '+dest)}</b>${act('route-close','Close','X')}</header>
       <p>${escape(modelName(l))} · ${l.train.count} cars · ${escape(source)}</p>
       ${verticalProfile(sim)}
       <div class="call-list">${sim.calls.map(s=>{
@@ -298,8 +302,11 @@ export class Hud {
         const depth=s.platformDepth
         const meters=depth==null?'':Math.abs(depth).toFixed(1)+' m'
         const height=depth==null?'':(depth===0?'Ground level':meters+(depth>0?' deep':' above ground'))
-        return `<div class="call ${state}"><span><i></i></span><b>${escape(stationName(s.stop))}</b>
-          <em>${state==='now'?sim.stopped?'Stopped':'Departed':state==='next'?'Next stop':height||distance(Math.abs(s.stop.d-sim.calls[0].stop.d))}</em></div>`
+        const back=sim.cityHall&&s===sim.final
+        const via=back?'<div class="call pass"><span></span><b>Old City Hall</b><em>Pass through</em></div>':''
+        const name=back?dest:s===sim.cityHall?.station?'Brooklyn Bridge · Downtown':stationName(s.stop)
+        return via+`<div class="call ${state}"><span><i></i></span><b>${escape(name)}</b>
+          <em>${state==='now'?sim.stopped?'Stopped':'Departed':state==='next'?'Next stop':height||distance(Math.abs(s.d-sim.calls[0].d))}</em></div>`
       }).join('')}</div>
       <div class="route-footer"><span>${distance(sim.distanceTravelled)} traveled</span><button data-act="route-close">Back to trip ${arrow('right',16)}</button></div>
       <div class="identity-notice menu-identity">${identityNotice()}</div>
@@ -311,16 +318,18 @@ export class Hud {
     const s=this.sim,line=s.course.line
     const layer=$('#pause-layer')
     const dest=stationName(s.final.stop)
-    const summary=`${lineName(line.code)} · ${stationName(s.plan.line.stops[s.plan.start])} → ${dest}`
+    const summary=s.cityHall?'Old City Hall loop · Brooklyn Bridge to the uptown track':
+      `${lineName(line.code)} · ${stationName(s.plan.line.stops[s.plan.start])} → ${dest}`
     layer.hidden=false
     const manual=s.results.filter(r=>!r.automatic)
     const average=manual.length?Math.round(manual.reduce((n,r)=>n+r.score,0)/manual.length):0
     layer.innerHTML=`<article class="menu-board">
-       <div class="pause-title">${badge(line)}<div><h2 id="pause-title">${end?escape('Arrived at '+dest):'Paused'}</h2><small>${escape(summary)}</small></div></div>
+       <div class="pause-title">${badge(line)}<div><h2 id="pause-title">${end?s.cityHall?'Back at Brooklyn Bridge':escape('Arrived at '+dest):'Paused'}</h2><small>${escape(summary)}</small></div></div>
        <div class="resume-stats"><div><b>${miles(s.distanceTravelled).toFixed(2)}</b> mi<span>Distance</span></div>
          <div><b>${Math.floor(s.elapsed/60)}:${String(Math.floor(s.elapsed%60)).padStart(2,'0')}</b><span>Elapsed time</span></div>
          <div><b>${manual.length?average:s.results.length}</b> ${manual.length?(average===1?'pt':'pts'):''}<span>${manual.length?'Avg. stop score':'Stops made'}</span></div></div>
-       ${end?`<button class="btn amber" data-act="turn">${icon('ArrowUpDown',18)}Start the return trip</button>`:`<button class="btn amber" data-act="resume">${icon('Play',18)}Resume trip</button>`}
+       ${end&&s.canRideCityHall?`<button class="btn amber" data-act="city-hall">${icon('RotateCcw',18)}${s.mode==='ride'?'Ride':'Drive'} through Old City Hall</button>`:''}
+       ${end?`<button class="btn ${s.canRideCityHall?'light':'amber'}" data-act="turn">${icon('ArrowUpDown',18)}${s.cityHall?'Continue uptown':'Start the return trip'}</button>`:`<button class="btn amber" data-act="resume">${icon('Play',18)}Resume trip</button>`}
        <button class="btn photo-open" data-act="photo" aria-haspopup="dialog">${icon('Camera',19)}Photo mode<small>Path tracing</small></button>
        <button class="btn light" data-act="restart">${icon('RotateCcw',17)}Restart trip</button>
        <button class="btn back-map" data-act="exit"><span>Exit</span>Back to subway map${arrow('right',18)}</button>

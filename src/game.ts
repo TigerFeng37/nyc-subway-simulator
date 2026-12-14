@@ -1,8 +1,8 @@
-import type {Network,Journey,Vehicle} from './lines.ts'
+import type {Network,Journey,Point,Vehicle} from './lines.ts'
 import type {Mode} from './simulation.ts'
 export interface Host {
   back:()=>void
-  chart:(line:Journey['line'],d:number,dir:Journey['dir'])=>void
+  chart:(line:Journey['line'],d:number,loop?:Point[])=>void
   restart:(mode:Mode,plan:Journey)=>void
   help:()=>void
   settings:()=>void
@@ -85,10 +85,10 @@ export class Game {
       if(this.stage==='on'&&this.exploring)this.view('passenger')
     })
     this.walkControls.onLookout=()=>this.platformView()
-    const onPlatform=this.mode==='ride'
+    const onPlatform=this.mode==='ride'&&!this.sim.cityHall
     if(onPlatform)this.sim.dwell=32
     this.world=new RailWorld($<HTMLCanvasElement>('#view'),this.sim,this.net,
-      onPlatform?'platform':this.mode==='ride'?'passenger':'cab',this.host.vehicles())
+      onPlatform?'platform':this.mode==='ride'?'window':'cab',this.host.vehicles())
     this.hud.view(this.world.mode)
     this.world.onDrag=()=>{if(this.stage==='pause')this.world.render()}
     this.install()
@@ -102,7 +102,7 @@ export class Game {
     if(!this.audioContext||!this.audio.ready)toast('Audio couldn’t start. Check your sound settings.')
   }
   private platformView(){
-    if(this.stage!=='on'||!this.world.showLookout())return
+    if(this.stage!=='on'||!this.world.showLookout()||this.sim.cityHall)return
     // A composed view walks the rider to another point on the island.
     // Use the normal platform hold until they board again.
     if(this.sim.mode==='ride'&&this.sim.phase==='open')this.exploring=true
@@ -123,7 +123,7 @@ export class Game {
       s.observe(data.vehicles.find(v=>v.id===s.plan.train?.id),data.now,Date.now(),this.rate)
       this.lastObservation=t
     }
-    const walking=this.world.mode==='platform'&&s.stopped&&!!this.walkControls
+    const walking=this.world.mode==='platform'&&s.stopped&&!s.cityHall&&!!this.walkControls
     const pad=this.walkControls
     if(this.keys.size||walking){
       const n=(k:string)=>Number(this.keys.has(k))
@@ -144,11 +144,12 @@ export class Game {
     // hold an automatic departure after the passenger actually walks.
     if(!walking||s.phase!=='open')this.exploring=false
     s.platformHold=this.exploring||walking&&!!pad?.choosing
-    pad?.update(walking,this.world.transfer,this.exploring,this.world.choice,this.world.hasLookout)
+    pad?.update(walking,this.world.transfer,this.exploring,this.world.choice,this.world.hasLookout,
+      !!s.cityHall&&this.world.mode==='platform')
     s.step(dt*this.rate)
     this.world.render(t)
     if(t-this.lastUiTime>40||dt===0){
-      this.hud.update(this.rate);this.lastUiTime=t
+      this.hud.update(this.rate,this.world.listenerPosition.ear);this.lastUiTime=t
       this.playAudio()
     }
     if(s.phase==='end')this.pause(true)
@@ -217,12 +218,21 @@ export class Game {
       case 'chart':
         if(this.stage==='on'){
           this.stage='chart';this.keys.clear();this.clearRepeat();this.playAudio()
-          this.host.chart(s.course.line,s.course.chainage(s.position),s.course.dir)
+          this.host.chart(s.course.line,s.cityHall?s.position:s.course.chainage(s.position),s.cityHall?.mapPath())
         }
         return
       case 'line':this.route();return
       case 'route-close':this.resume();return
       case 'restart':this.host.restart(s.mode,this.plan);return
+      case 'city-hall':
+        if(this.stage==='finish'&&s.rideCityHall()){
+          this.rate=1
+          this.hud.render()
+          this.view(s.mode==='ride'?'window':'cab')
+          this.hud.update(this.rate)
+          this.resume()
+        }
+        return
       case 'turn':this.host.restart(s.mode,{line:this.plan.line,start:s.final.i,dir:this.plan.dir===1?-1:1});return
       case 'settings':this.host.settings();return
       case 'help':this.host.help();return
