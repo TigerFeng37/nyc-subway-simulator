@@ -72,7 +72,11 @@ void main(){
 // opened by `lift` (outdoors) so tunnels and night stay dark and moody.
 const metered=`
 const float toneGain=.472;
-const float shadowSlope=1.35,highlightSlope=1.06;
+const float shadowSlope=1.3,highlightSlope=1.06;
+// Oklab chroma grade. Scale = satMid baseline + a low-mid bell (satBell, peaking at okPeak, returning to 1 toward black over okBlack),
+// rolling to satHigh over okHighLo..okHighHi; vibrance (gradeVibrance) lifts only chroma below vibChroma.
+const float satMid=1.12,satBell=.06,satHigh=.94,okBlack=.3,okLo=.2,okPeak=.42,okMid=.62,okHighLo=.78,okHighHi=.97,gradeVibrance=.28,vibChroma=.13,gradeSplit=1.,gradeMagenta=1.;
+const vec3 gradeShadowTint=vec3(.0005,-.0015,.004),gradeHighTint=vec3(.014,.004,-.012),gradeMagentaTint=vec3(.0015,-.0025,.0015);
 uniform sampler2D adapt;
 uniform float lift;
 float autoGain(){
@@ -131,9 +135,21 @@ vec3 curve(vec3 x){
   vec3 x2=x*x,x4=x2*x2;
   x=15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;
   // Between AgX's base and punchy looks: more contrast, highlights reach white.
-  x=mix(vec3(dot(x,vec3(.2126,.7152,.0722))),x,1.1);
   x=pow(max(agxOutset*x,vec3(0.)),vec3(2.2));
   return clamp(fromRec2020*x,0.,1.);
+}
+// Chroma scaling in Oklab (perceptual: darks are not over-boosted by display-referred RGB differences).
+vec3 oklabGrade(vec3 c){
+  vec3 q=pow(max(vec3(dot(vec3(.4122214708,.5363325363,.0514459929),c),dot(vec3(.2119034982,.6806995451,.1073969566),c),dot(vec3(.0883024619,.2817188376,.6299787005),c)),vec3(0.)),vec3(1./3.));
+  float L=dot(vec3(.2104542553,.7936177850,-.0040720468),q);
+  vec2 ab=vec2(dot(vec3(1.9779984951,-2.4285922050,.4505937099),q),dot(vec3(.0259040371,.7827717662,-.8086757660),q));
+  float C=length(ab);
+  float s=satMid+satBell*smoothstep(okLo,okPeak,L)*(1.-smoothstep(okPeak,okMid,L))-(satMid-satHigh)*smoothstep(okHighLo,okHighHi,L);
+  s=1.+(s-1.)*smoothstep(0.,okBlack,L)+gradeVibrance*(1.-smoothstep(0.,vibChroma,C))*smoothstep(0.,okBlack,L);
+  ab*=s;
+  q=vec3(L+.3963377774*ab.x+.2158037573*ab.y,L-.1055613458*ab.x-.0638541728*ab.y,L-.0894841775*ab.x-1.2914855480*ab.y);
+  q=q*q*q;
+  return clamp(vec3(dot(vec3(4.0767416621,-3.3077115913,.2309699292),q),dot(vec3(-1.2684380046,2.6097574011,-.3413193965),q),dot(vec3(-.0041960863,-.7034186147,1.7076147010),q)),0.,1.);
 }
 void main(){
   vec2 tc=vUv;
@@ -158,12 +174,36 @@ void main(){
     auto=autoGain();
   #endif
   hdr*=exposure*auto*toneGain*1.015/(fall*fall);
-  vec3 c=curve(hdr);
+  vec3 c=oklabGrade(curve(hdr));
   float l=dot(c,vec3(.2126,.7152,.0722));
-  c+=vec3(.0015,.002,.003)*(1.-l);
+  // Cinema split-tone: cool teal shadows, warm amber highlights; zero at mid-grey weight so exposure holds.
+  c+=gradeSplit*(gradeShadowTint*(1.-smoothstep(.0,.4,l))+gradeHighTint*smoothstep(.35,.95,l)+gradeMagenta*gradeMagentaTint*smoothstep(.05,.3,l)*(1.-smoothstep(.6,.95,l)));
   gl_FragColor=vec4(max(c,vec3(.0012)),1.);
-  #include <colorspace_fragment>
+  // Rendered into an LDR target (the FXAA input), where three applies no output transform: encode here.
+  gl_FragColor=sRGBTransferOETF(gl_FragColor);
   gl_FragColor.rgb+=(h(tc/px)-.5)/255.;
+}`
+// Compact FXAA 3.x (Lottes' console variant): luma from sRGB-encoded values, 4-tap edge test,
+// then a blur along the edge. Pixels below the contrast threshold pass through unchanged.
+const fxaa=`
+uniform sampler2D inputFrame;
+uniform vec2 pixel;
+varying vec2 vUv;
+float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){
+  vec3 m=texture2D(inputFrame,vUv).rgb;
+  float lM=luma(m);
+  float lNW=luma(texture2D(inputFrame,vUv+vec2(-1.,1.)*pixel).rgb),lNE=luma(texture2D(inputFrame,vUv+vec2(1.,1.)*pixel).rgb);
+  float lSW=luma(texture2D(inputFrame,vUv+vec2(-1.,-1.)*pixel).rgb),lSE=luma(texture2D(inputFrame,vUv+vec2(1.,-1.)*pixel).rgb);
+  float lo=min(lM,min(min(lNW,lNE),min(lSW,lSE))),hi=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(hi-lo<max(.0312,hi*.125)){gl_FragColor=vec4(m,1.);return;}
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float reduce=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+reduce),-8.,8.)*pixel;
+  vec3 a=.5*(texture2D(inputFrame,vUv+dir*(1./3.-.5)).rgb+texture2D(inputFrame,vUv+dir*(2./3.-.5)).rgb);
+  vec3 b=a*.5+.25*(texture2D(inputFrame,vUv-dir*.5).rgb+texture2D(inputFrame,vUv+dir*.5).rgb);
+  float lB=luma(b);
+  gl_FragColor=vec4(lB<lo||lB>hi?a:b,1.);
 }`
 const bright=`
 ${metered}
@@ -271,6 +311,8 @@ export class Film {
   })
   private probeBox=new T.Mesh(new T.BoxGeometry(5,5,5),this.dissolve)
   private result:T.ShaderMaterial
+  private ldr:T.WebGLRenderTarget
+  private fxaa:T.ShaderMaterial
   private glow:T.ShaderMaterial
   private gauss:T.ShaderMaterial
   private quad:FullScreenQuad
@@ -321,6 +363,10 @@ export class Film {
     this.meterPass=new T.ShaderMaterial({vertexShader,fragmentShader:meter,depthTest:false,depthWrite:false,uniforms:{
       levels:{value:this.mips[3]?.texture??null},prev:{value:null},dt:{value:0},snap:{value:1},aspect:{value:1}
     }})
+    this.ldr=new T.WebGLRenderTarget(16,16,{type:T.UnsignedByteType,depthBuffer:false})
+    this.fxaa=new T.ShaderMaterial({vertexShader,fragmentShader:fxaa,depthTest:false,depthWrite:false,uniforms:{
+      inputFrame:{value:this.ldr.texture},pixel:{value:new T.Vector2()}
+    }})
     this.quad=new FullScreenQuad(this.result)
     // Dev only: lets a test harness read the metered exposure (stalls the GPU).
     if(import.meta.env?.DEV&&typeof window!=='undefined')(window as any).__film={meter:()=>{
@@ -341,6 +387,7 @@ export class Film {
     this.result.uniforms.useAO.value=ambientOcclusion
     this.ao.setSize(ambientOcclusion?Math.ceil(w/2):1,ambientOcclusion?Math.ceil(h/2):1)
     this.result.uniforms.aoPixel.value.set(1/this.ao.width,1/this.ao.height)
+    this.ldr.setSize(w,h);this.fxaa.uniforms.pixel.value.set(1/w,1/h)
     this.contact.uniforms.px.value.set(1/w,1/h)
     this.glow.uniforms.pixel.value.set(1/w,1/h)
     this.meterPass.uniforms.aspect.value=w/h
@@ -434,8 +481,10 @@ export class Film {
       this.quad.material=this.contact;this.quad.render(r)
     }
     v.exposure.value=this.exposure
-    r.setRenderTarget(null)
+    r.setRenderTarget(this.ldr)
     this.quad.material=this.result;this.quad.render(r)
+    r.setRenderTarget(null)
+    this.quad.material=this.fxaa;this.quad.render(r)
   }
   // Progressive downsample, then upsample additively back to the 1/2 mip.
   private glare(r:T.WebGLRenderer){
@@ -468,6 +517,6 @@ export class Film {
   dispose(){
     this.releaseReflections()
     this.dissolve.dispose();this.probeBox.geometry.dispose()
-    for(const t of [this.main,this.a,this.b,...this.mips,...this.adapted,this.meterPass,this.downsample,this.upsample,this.ao,this.contact,this.result,this.glow,this.gauss,this.quad])t.dispose()
+    for(const t of [this.main,this.a,this.b,...this.mips,...this.adapted,this.meterPass,this.downsample,this.upsample,this.ao,this.contact,this.result,this.ldr,this.fxaa,this.glow,this.gauss,this.quad])t.dispose()
   }
 }
