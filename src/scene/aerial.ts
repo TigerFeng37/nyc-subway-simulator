@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {HAZE_MAX} from './dust.ts'
 
 // Analytic aerial perspective. Air thins exponentially with altitude, so the
 // optical depth along a ray has a closed form. Haze scatters the horizon
@@ -75,7 +76,7 @@ T_.fog_fragment=/* glsl */`
 		fogFactor = mix( fogFactor, aerialFactor, aerialOutside );
 	}
 	// Light dust hanging in large station halls, fading out through portals.
-	if ( aerialDust > 0. ) fogged = mix( fogged, aerialDustColor, min( .3, 1. - exp( - aerialDust * vFogDepth ) ) );
+	if ( aerialDust > 0. ) fogged = mix( fogged, aerialDustColor, min( .22 + .1 * aerialDust / ${HAZE_MAX.toFixed(4)}, 1. - exp( - aerialDust * vFogDepth ) ) );
 	gl_FragColor.rgb = fogged;
 #endif
 `

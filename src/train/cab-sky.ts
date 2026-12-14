@@ -26,7 +26,7 @@ const up=new Vector3(0,1,0),xAxis=new Vector3(1,0,0)
 interface Pane {n:Vector3,area:number,points:Vector3[]}
 
 // Welded (2 mm) connected glass panes. Door glass is moved to its closed place.
-function panes(model:Object3D,keep:(z:number)=>boolean){
+export function glassPanes(model:Object3D,keep:(z:number)=>boolean){
   const ids=new Map<string,number>(),parent:number[]=[],weld:Vector3[]=[]
   const find=(i:number):number=>parent[i]===i?i:(parent[i]=find(parent[i]))
   const tris:[number,number,number][]=[]
@@ -94,7 +94,7 @@ export function cabSky(model:Object3D,f:Pick<TrainSpec,'length'|'floor'|'endSetb
   const corners:Vector3[]=[],info:{x:number,y:number}[]=[]
   if(cab){
     // The partition glass and everything behind it belongs to the saloon.
-    const list=panes(model,z=>z<partition-.05).sort((x,y)=>y.area-x.area)
+    const list=glassPanes(model,z=>z<partition-.05).sort((x,y)=>y.area-x.area)
     for(const pane of list){
       if(info.length>=6||pane.area<.03)continue
       rect(pane.points,pane.n,eye,corners)
@@ -104,7 +104,7 @@ export function cabSky(model:Object3D,f:Pick<TrainSpec,'length'|'floor'|'endSetb
   // Side windows and door windows merge into one band per side; the glass
   // fraction weights it. End windows get a quad each.
   const groups=new Map<string,{n:Vector3,area:number,points:Vector3[]}>()
-  for(const pane of panes(model,z=>z>partition+.05)){
+  for(const pane of glassPanes(model,z=>z>partition+.05)){
     const nn=pane.n.clone().normalize()
     const side=Math.abs(nn.x)>.7?'x'+Math.sign(nn.x):Math.abs(nn.z)>.7?'z'+Math.sign(nn.z):''
     if(!side||pane.area<.02)continue

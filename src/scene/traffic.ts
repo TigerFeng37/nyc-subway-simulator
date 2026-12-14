@@ -127,6 +127,12 @@ export class Traffic {
   }
   // The dwell animation belongs to the physical platform, including
   // the opposite island at its own longitudinal stopping position.
+  // Along-track distance from d to the nearest running consist, or Infinity.
+  passingGap(d:number){
+    let gap=Infinity
+    for(const run of this.trains)if(run.v>.5)gap=Math.min(gap,Math.abs(run.at-d))
+    return gap
+  }
   stoppedAt(index:number){
     const run=this.trajectory
     const st=index>=0?this.c.stations[index]:this.stops.find(s=>s.index===index)
@@ -138,7 +144,7 @@ export class Traffic {
     if(!run||!this.stoppedAt(index))return 0
     return clamp(Math.min(run.dwell-1,21-run.dwell)/1.9,0,1)
   }
-  private step(dt:number){
+  private step(dt:number,reserved:boolean){
     const c=this.c
     for(const run of this.trains){
       if(run.target<0||run.dwell>0){
@@ -157,18 +163,19 @@ export class Traffic {
       }
     }
     this.trains=this.trains.filter(t=>t.target>=0||t.dwell>0)
-    if((this.dispatch-=dt)<=0&&this.trains.every(t=>t.at<c.length-780)){
+    // A downtown 6 returning through City Hall owns the next uptown slot.
+    if(!reserved&&(this.dispatch-=dt)<=0&&this.trains.every(t=>t.at<c.length-780)){
       this.trains.push({at:this.stopAt(this.stops.length-1),v:0,target:this.stops.length-2,
         dwell:22,calls:[],id:'local'+this.previous,elapsed:0})
       this.dispatch=timetable[counterService(c)].headway
     }
   }
-  update(d:number,elapsed:number){
+  update(d:number,elapsed:number,reserved=false){
     if(this.disposed)return
     const c=this.c
     let dt=Math.max(0,elapsed-this.previous)
     this.previous=elapsed
-    while(dt>.0001){const chunk=Math.min(.2,dt);this.step(chunk);dt-=chunk}
+    while(dt>.0001){const chunk=Math.min(.2,dt);this.step(chunk,reserved);dt-=chunk}
     const cars=this.other.cars
     if(this.trajectory&&this.trajectory.at<d-c.halfTrain*2-45)this.trajectory=undefined
     if(!this.trajectory||!this.trains.includes(this.trajectory)){

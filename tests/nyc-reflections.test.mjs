@@ -95,12 +95,13 @@ test('post processing shares scene depth with half-resolution RG8 AO and skips b
     film.resize(1003,561,ao,4)
     film.render(new T.Scene(),new T.PerspectiveCamera())
     const sizes=draws.map(({target})=>target?[target.width,target.height]:null)
-    assert.deepEqual(sizes,[[1003,561],...hdr?[[502,281],[251,141],[126,71],[63,36],[32,18],[63,36],[126,71],[251,141],[502,281],[1,1],[250,140],[250,140],[250,140]]:[],...ao?[[502,281]]:[],null])
-    const resolve=draws.at(-1).uniforms
+    assert.deepEqual(sizes,[[1003,561],...hdr?[[502,281],[251,141],[126,71],[63,36],[32,18],[63,36],[126,71],[251,141],[502,281],[1,1],[250,140],[250,140],[250,140]]:[],...ao?[[502,281]]:[],[1003,561],null])
+    assert.equal(draws.at(-1).target,null)
+    const resolve=draws.at(-2).uniforms
     assert.equal(resolve.useAO.value,ao)
     assert.equal(draws[0].target.resolveDepthBuffer,ao)
     if(ao){
-      const {target,uniforms}=draws.at(-2)
+      const {target,uniforms}=draws.at(-3)
       assert.equal(target.depthBuffer,false)
       assert.equal(target.texture.format,T.RGFormat)
       assert.equal(target.texture.type,T.UnsignedByteType)

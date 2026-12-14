@@ -13,8 +13,10 @@ const miles=(m:number)=>m/1609.344
 const distance=(m:number)=>m>=1609.344?miles(m).toFixed(1)+' mi':Math.round(m/.3048)+' ft'
 const eastern=new Intl.DateTimeFormat('en-GB',{timeZone:'America/New_York',timeStyle:'medium'})
 function verticalProfile(sim:Simulation){
-  const c=sim.course
-  const begin=sim.calls[0].d
+  const c=sim.course,loop=sim.cityHall
+  // Keep the grade change below the express tracks visible even when
+  // the passenger has already travelled from the Bronx.
+  const begin=loop?.station.d??sim.calls[0].d
   const total=Math.max(.01,sim.final.d-begin)
   const data=Array.from({length:181},(_,i)=>c.frame(begin+total*i/180).y)
   const lo=Math.min(...data)-2,hi=Math.max(...data)+2
@@ -23,13 +25,17 @@ function verticalProfile(sim:Simulation){
   const trace=data.map((z,i)=>(i?'L':'M')+(4+i/180*312).toFixed(2)+' '+y(z).toFixed(2)).join('')
   const grade=c.grade(sim.position)*1000
   const current=c.frame(sim.position).y
-  const dots=sim.calls.map(p=>'<circle cx="'+x(p.d)+'" cy="'+y(c.frame(p.d).y)+'" r="2.3" fill="#fff"/>').join('')
+  const start=loop?'Brooklyn Bridge · Downtown':stationName(sim.calls[0].stop)
+  const end=loop?'Brooklyn Bridge · Uptown':stationName(sim.final.stop)
+  const pass=loop?'<path d="M'+x(loop.start)+' '+y(c.frame(loop.start).y)+'H'+x(loop.finish)+
+    '" stroke="var(--amber)" stroke-width="3.5"><title>Old City Hall · 240 ft · No stop</title></path>':''
+  const dots=sim.calls.filter(p=>p.d>=begin).map(p=>'<circle cx="'+x(p.d)+'" cy="'+y(c.frame(p.d).y)+'" r="2.3" fill="#fff"/>').join('')
   return '<div class="profile"><div><b>Elevation profile</b><span>Est. grade '+(grade>0?'+':'')+grade.toFixed(1)+'‰</span></div>'+
     '<svg viewBox="0 0 320 53" role="img" aria-label="Station elevations and estimated grade. The vertical scale is exaggerated.">'+
     '<path d="'+trace+'L316 53H4Z" fill="var(--route)" opacity=".13"/>'+
-    '<path d="'+trace+'" stroke="var(--route)" stroke-width="1.8" stroke-linejoin="round" fill="none"/>'+dots+
+    '<path d="'+trace+'" stroke="var(--route)" stroke-width="1.8" stroke-linejoin="round" fill="none"/>'+pass+dots+
     '<circle cx="'+x(sim.position)+'" cy="'+y(current)+'" r="4.25" fill="var(--ink)" stroke="var(--route)" stroke-width="2.5"/></svg>'+
-    '<div><small>'+escape(stationName(sim.calls[0].stop))+'</small><small>Approximate · vertical scale exaggerated</small><small>'+escape(stationName(sim.final.stop))+'</small></div></div>'
+    '<div><small>'+escape(start)+'</small><small>Approximate · vertical scale exaggerated</small><small>'+escape(end)+'</small></div></div>'
 }
 const act=(id:string,title:string,ic:Icon,cls='')=>`<button class="ib ${cls}" data-act="${id}" title="${title}" aria-label="${title}">${icon(ic,19)}</button>`
 const labels:Record<Phase,string>={
@@ -191,7 +197,7 @@ export class Hud {
     box.innerHTML=`<b>${label}</b><span>${r.corrected?'Adjusted':(r.error>=0?'+':'')+r.error.toFixed(2)+' m'}</span><strong>${r.score} ${(r.score===1?'pt':'pts')}</strong>`
     box.hidden=false
   }
-  update(rate:number,eye?:number){
+  update(rate:number,eye?:number,plaques=false){
     const sim=this.sim
     if(this.hidden)return
     const d=sim.remaining,v=sim.velocity,limit=sim.lineSpeed
@@ -203,11 +209,15 @@ export class Hud {
     const shown=stopped?current:target
     const when=nearTerminus?'Last stop':stopped?'At':d<160?'Arriving':'Next'
     const loop=sim.cityHall
-    const alongside=loop&&!stopped&&loop.room(eye??sim.position)?.old&&
-      (eye??sim.position)>=loop.start&&(eye??sim.position)<=loop.finish
-    this.put('when',alongside?'Passing':when)
-    this.put('next-name',alongside?'Old City Hall':loop?'Brooklyn Bridge':stationName(shown))
-    this.put('meters',alongside?(auto?'No stop':distance(Math.abs(d))+' to stop'):
+    // An observer in the mezzanine can see the empty platform well
+    // before the train gets there. Report progress at the nearest car.
+    const half=sim.course.halfTrain
+    const car=clamp(eye??sim.position,sim.position-half,sim.position+half)
+    const alongside=loop&&!stopped&&car>=loop.start&&car<=loop.finish
+    const ahead=loop&&auto&&!stopped&&car>=loop.start-68&&car<loop.start
+    this.put('when',alongside?'Passing':ahead?'Ahead':when)
+    this.put('next-name',alongside||ahead?'Old City Hall':loop?'Brooklyn Bridge':stationName(shown))
+    this.put('meters',ahead?(plaques?'Plaques on left':'Look right'):alongside?(auto?'No stop':distance(Math.abs(d))+' to stop'):
       loop&&stopped?(nearTerminus?'Uptown':'Downtown'):nearTerminus?'Arrived':stopped?'Next · '+stationName(target):distance(Math.abs(d)))
     // The rail is only a few hundred pixels wide. Sub-pixel progress and
     // unchanged readouts don't need to invalidate styles every frame.
@@ -256,7 +266,7 @@ export class Hud {
     }
     if(auto){
       const wait=Math.ceil(Math.max(0,sim.dwell)+4.5)
-      const info=sim.platformHold?'Exploring station':sim.phase==='open'&&!sim.following?('Departs in '+wait+' s'):'View stops'
+      const info=sim.platformHold?'Exploring station':sim.phase==='open'&&!sim.following?('Departs in '+wait+' s'):loop?'Loop details':'View stops'
       if(sim.plan.train?.basis==='live'){
         const follow=$('#follow')
         follow.setAttribute('aria-pressed',String(sim.followEnabled))
@@ -295,7 +305,7 @@ export class Hud {
     container.hidden=false
     container.innerHTML=`<article class="route-board">
       <header>${badge(l)}<b id="route-title">${sim.cityHall?'Old City Hall loop':escape(lineName(l.code)+' to '+dest)}</b>${act('route-close','Close','X')}</header>
-      <p>${escape(modelName(l))} · ${l.train.count} cars · ${escape(source)}</p>
+      <p>${escape(modelName(l))} · ${l.train.count} cars · ${sim.cityHall?'Platform → Views for the glass dome':escape(source)}</p>
       ${verticalProfile(sim)}
       <div class="call-list">${sim.calls.map(s=>{
         const state=s.index<sim.current.index?'past':s.index===sim.current.index?'now':s.index===sim.target.index?'next':''
@@ -303,7 +313,7 @@ export class Hud {
         const meters=depth==null?'':Math.abs(depth).toFixed(1)+' m'
         const height=depth==null?'':(depth===0?'Ground level':meters+(depth>0?' deep':' above ground'))
         const back=sim.cityHall&&s===sim.final
-        const via=back?'<div class="call pass"><span></span><b>Old City Hall</b><em>Pass through</em></div>':''
+        const via=back?'<div class="call pass"><span></span><b>Old City Hall</b><em>240 ft · No stop</em></div>':''
         const name=back?dest:s===sim.cityHall?.station?'Brooklyn Bridge · Downtown':stationName(s.stop)
         return via+`<div class="call ${state}"><span><i></i></span><b>${escape(name)}</b>
           <em>${state==='now'?sim.stopped?'Stopped':'Departed':state==='next'?'Next stop':height||distance(Math.abs(s.d-sim.calls[0].d))}</em></div>`
@@ -331,7 +341,7 @@ export class Hud {
        ${end&&s.canRideCityHall?`<button class="btn amber" data-act="city-hall">${icon('RotateCcw',18)}${s.mode==='ride'?'Ride':'Drive'} through Old City Hall</button>`:''}
        ${end?`<button class="btn ${s.canRideCityHall?'light':'amber'}" data-act="turn">${icon('ArrowUpDown',18)}${s.cityHall?'Continue uptown':'Start the return trip'}</button>`:`<button class="btn amber" data-act="resume">${icon('Play',18)}Resume trip</button>`}
        <button class="btn photo-open" data-act="photo" aria-haspopup="dialog">${icon('Camera',19)}Photo mode<small>Path tracing</small></button>
-       <button class="btn light" data-act="restart">${icon('RotateCcw',17)}Restart trip</button>
+       <button class="btn light" data-act="restart">${icon('RotateCcw',17)}${s.cityHall?'Restart loop':'Restart trip'}</button>
        <button class="btn back-map" data-act="exit"><span>Exit</span>Back to subway map${arrow('right',18)}</button>
        <div class="menu-tools">${act('help','How to play','CircleHelp')}${act('settings','Settings','Settings')}${act('sound','Toggle sound',prefs.muted?'VolumeOff':'Volume2')}${act('full','Toggle fullscreen','Fullscreen')}</div>
        <div class="identity-notice menu-identity">${identityNotice()}</div>

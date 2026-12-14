@@ -2,7 +2,7 @@ import {modal} from './dialogs.ts'
 import {lineName,stationName} from './i18n.ts'
 import {hasCityHallLoop,terminal,type Journey,type Line,type Network,type Dir} from './lines.ts'
 import {displayCode} from './identity.ts'
-import {borough,callsAt,canBoard,directionName,family,findTrips,itinerary,lineGrid,uniqueLines,variants,type Call} from './trip-planner.ts'
+import {borough,callsAt,canBoard,cityHallSearch,directionName,family,findTrips,itinerary,lineGrid,uniqueLines,variants,type Call} from './trip-planner.ts'
 import {$,badge,escape,icon} from './ui.ts'
 import {arrow,directionArrow} from './wayfinding.ts'
 import {frontFile} from './train-front.ts'
@@ -100,7 +100,7 @@ export function trainDetails(plan:Journey){
   const details=[
     ...(choose?[['Model',train.series+(train.series===options[0].series?' (default)':'')]]:[]),
     ['From',escape(stationName(line.stops[start]))],
-    ['To',dest],
+    ['To',plan.cityHall?'Brooklyn Bridge · Uptown':dest],
     ['Lead car','#'+train.number],
     ['Train length',train.count+' cars · '+Math.round(train.length*train.count/.3048)+' ft'],
     ['Gangways',train.series==='R211T'?'Open within 5-car units':'End doors'],
@@ -149,8 +149,10 @@ export function stopsDialog(net:Network,plan:Journey){
     modal('Old City Hall loop',`<div class="trip-heading">${badge(line)}
       <div><strong>Brooklyn Bridge to Brooklyn Bridge</strong>
       <small>Leave the downtown platform and return on the uptown track.</small></div></div>
-      <p>Look out the right window for the tiled vaults, chandeliers and leaded glass. The 1904 station closed in 1945. The train passes without stopping.</p>
-      <p>Choose Platform to watch the train from the old station. Use Views to explore the stairway and mezzanine.</p>
+      <p>Look out the right window for the tiled vaults, chandeliers and leaded glass. The train passes without stopping.</p>
+      <p>The curved 240-foot platform was too short for longer trains. Old City Hall closed in 1945.</p>
+      <p>Use <b>Swap sides</b> in Window for the bronze plaques. In Platform, open <b>Views</b> and choose <b>Glass dome</b> or <b>Platform skylights</b>. Press <kbd>O</kbd> to cycle views.</p>
+      <p>For midday shadows on the platform and train, set <b>Outdoor lighting</b> to <b>Day</b> in Settings.</p>
       <button class="btn amber done" data-do="dismiss">Done${arrow('right',16)}</button>`,'stops')
     return
   }
@@ -193,10 +195,12 @@ export function search(net:Network,plan:Journey){
     const {stations,lines,linesFirst}=findTrips(net,plan.line,query)
     const lineList=lines.length?`<h3>Lines</h3>`+lines.slice(0,limit).map(l=>lineRow(l,plan.line)).join(''):''
     const stationList=stations.length?`<h3>Stations</h3>`+stations.slice(0,limit).map(c=>stationRow(net,c)).join(''):''
-    const loop=/^(?:old(?: city(?: hall)?)?|(?:old )?city hall(?: loop| station)?|cityhall)$/i.test(query)?
+    const special=cityHallSearch(query)
+    const loop=special?
       `<h3>Special ride</h3><button class="list-row" data-do="city-hall">${badge(hasCityHallLoop(plan.line)?plan.line:net.NYC6)}
        <span class="value"><strong>Old City Hall</strong><small>Ride through from Brooklyn Bridge</small></span>${icon('ChevronRight',17)}</button>`:''
-    list.innerHTML=((linesFirst?lineList+stationList:stationList+lineList)+loop)||
+    const normal=linesFirst?lineList+stationList:stationList+lineList
+    list.innerHTML=(special==='first'?loop+normal:normal+loop)||
       `<p class="empty">No matching stations or lines.</p>`
     if(Math.max(lines.length,stations.length)>limit){
       list.insertAdjacentHTML('beforeend',`<button class="link-row more">More results${arrow('down',15)}</button>`)

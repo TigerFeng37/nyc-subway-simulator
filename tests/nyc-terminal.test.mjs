@@ -81,7 +81,7 @@ test('rail limits distinguish true buffers from route endpoints on every full jo
           assert.equal(buffers.length,0)
           assert.ok(q.loop)
           const count=key=>b.group.children.filter(m=>m.material.name===key).reduce((n,m)=>n+m.count,0)
-          assert.equal(count('loop-640-vault'),9)
+          assert.equal(count('loop-640-vault'),12)
           assert.equal(count('loop-640-glass'),3)
           assert.equal(count('loop-640-name'),3)
         }

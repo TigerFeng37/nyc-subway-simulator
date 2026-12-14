@@ -6,6 +6,10 @@ import {RailWorld} from '../src/scene/world.ts'
 import {railReach} from '../src/scene/ground-reflection.ts'
 import {section} from '../src/union.ts'
 import {solarPosition} from '../src/scene/solar.ts'
+import {hall} from '../src/nyc-city-hall.ts'
+import {hallSun} from '../src/scene/city-hall-daylight.ts'
+import {cityHallViewNames} from '../src/scene/city-hall-views.ts'
+import {stairHall,vaultAxis} from '../src/scene/city-hall-shapes.ts'
 import {saloonLighting,paperLight} from '../src/train/saloon-lighting.ts'
 import {decodeIrradiance} from '../src/train/saloon-irradiance.ts'
 import profiles from '../src/train/saloon-lighting.json' with {type:'json'}
@@ -15,15 +19,56 @@ import {course} from './nyc-render-helpers.mjs'
 function lightWorld(c){
   const sun=solarPosition(Date.UTC(2026,5,21,5))
   return Object.assign(Object.create(RailWorld.prototype),{
-    course:c,kit:{},sim:{elapsed:0,stopped:true,current:c.stations[0]},track:new Map(),stations:new Map(),portals:[],
+    course:c,kit:{},resolution:{scale:1},sim:{elapsed:0,stopped:true,current:c.stations[0]},track:new Map(),stations:new Map(),portals:[],
     train:{floor:c.line.train.floor,cars:[new T.Group()],setInteriorCar(){}},car:0,
     camera:new T.PerspectiveCamera(),openRange:23000,scene:new T.Scene(),focus:new T.Vector3(),
     sunClock:{sample:()=>sun},sunDir:new T.Vector3(),horizon:new T.Color(),fog:new T.FogExp2(),
-    rivers:{setSky(){}},probe:{reset(){}},carReflection:{},env:{texture:new T.Texture()},film:{colorSpace:'SDR',resetAdaptation(){}},
+    rivers:{setSky(){}},probe:{reset(){}},carReflection:{},env:{texture:new T.Texture()},film:{colorSpace:'SDR',resetAdaptation(){},beam(){}},
     direct:new T.DirectionalLight(),ambient:new T.HemisphereLight(),dots:Array.from({length:4},()=>new T.PointLight()),
     lamp:new T.SpotLight(),fill:new T.SpotLight(),bounce:new T.PointLight()
   })
 }
+
+test('Old City Hall reuses warm lights on the tiled bays and filters neutral light through each opening',()=>{
+  const c=course('6',1),loop=c.cityHall,world=lightWorld(c)
+  world.sim.cityHall=loop
+  world.sim.current=loop.station
+  world.carPositions=[loop.station.d+c.halfTrain-c.lengthOfCar/2]
+  world.hallLight={update:sun=>hallSun(sun).wash}
+  world.switchTo('platform')
+  const day=solarPosition(Date.UTC(2026,5,21,17)),night=solarPosition(Date.UTC(2026,5,21,5))
+  const place=(view,i,sun)=>{
+    world.hallView=cityHallViewNames.indexOf(view)
+    world.eyeDistance=world.front=loop.bay(i)
+    world.sunClock.sample=()=>sun
+    world.lights(false)
+    assert.equal(world.dots.length,4)
+    assert.equal(world.bounce.intensity,0)
+  }
+  const at=(slot,i,x,height)=>{
+    const light=world.dots[slot],p=c.place(loop.bay(i),x,height)
+    assert.ok(light.position.distanceTo(new T.Vector3(p.x,p.y,p.z))<.005)
+    return light
+  }
+  for(const i of hall.glass){
+    place('Platform skylights',i,day)
+    const skylight=at(2,i,3.45,6.95)
+    const strength=skylight.intensity
+    assert.ok(strength>0&&skylight.color.r>=skylight.color.b&&skylight.color.b>.8)
+    const lamps=[at(0,i-1,vaultAxis,4.4),at(1,i+1,vaultAxis,4.4)]
+    assert.ok(lamps.every(q=>q.intensity>0&&q.color.b<.4))
+    const warm=lamps.map(q=>q.intensity)
+    place('Platform skylights',i,night)
+    assert.ok(skylight.intensity<strength*.2)
+    assert.deepEqual(lamps.map(q=>q.intensity),warm)
+  }
+  place('Glass dome',hall.stairs,day)
+  const skylight=at(0,hall.stairs,stairHall.centre,7.37)
+  assert.ok(skylight.color.r>=skylight.color.b&&skylight.color.b>.8)
+  const strength=skylight.intensity
+  place('Glass dome',hall.stairs,night)
+  assert.ok(skylight.intensity<strength*.2)
+})
 
 test('R142A ships separate cab and coach light grids with overhead illumination',()=>{
   const url=new URL('../public/models/trains/lighting/R142A.bin',import.meta.url)

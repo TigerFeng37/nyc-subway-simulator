@@ -28,6 +28,8 @@ export async function openPhoto(world:RailWorld,owner:AbortSignal){
   owner.throwIfAborted()
   const {renderer,scene,sim}=world,gl=renderer.getContext() as WebGL2RenderingContext
   const line=sim.course.line
+  const room=sim.cityHall?.room(world.listenerPosition.ear)
+  const location=room?.old&&room.clearance<=0?'Old City Hall':stationName(sim.current.stop)
   const dialog=document.createElement('dialog')
   dialog.className='photo-mode'
   dialog.setAttribute('aria-labelledby','photo-title')
@@ -35,7 +37,7 @@ export async function openPhoto(world:RailWorld,owner:AbortSignal){
     <header>
       ${badge(line)}
       <div><h2 id="photo-title">Photo mode</h2>
-      <small>${escape(line.train.series)} · ${escape(stationName(sim.current.stop))}</small></div>
+      <small>${escape(line.train.series)} · ${escape(location)}</small></div>
       <button class="btn photo-back" autofocus>${icon('ArrowLeft',18)}Back</button>
     </header>
     <div class="photo-image"><canvas aria-label="Photo preview"></canvas></div>

@@ -18,6 +18,7 @@ import '@fontsource/barlow-condensed/600.css'
 import './nyc-walk.css'
 import {WalkControls} from './nyc-walk.ts'
 import {transferJourney} from './nyc-selection.ts'
+import {cityHallTrip} from './trip-planner.ts'
 import {unionTracks} from './union.ts'
 import {Course} from './course.ts'
 import {Simulation} from './simulation.ts'
@@ -84,7 +85,7 @@ export class Game {
     },()=>{
       if(this.stage==='on'&&this.exploring)this.view('passenger')
     })
-    this.walkControls.onLookout=()=>this.platformView()
+    this.walkControls.onLookout=index=>this.changeViewpoint(index)
     const onPlatform=this.mode==='ride'&&!this.sim.cityHall
     if(onPlatform)this.sim.dwell=32
     this.world=new RailWorld($<HTMLCanvasElement>('#view'),this.sim,this.net,
@@ -101,8 +102,21 @@ export class Game {
     this.frame(this.last)
     if(!this.audioContext||!this.audio.ready)toast('Audio couldn’t start. Check your sound settings.')
   }
-  private platformView(){
-    if(this.stage!=='on'||!this.world.showLookout()||this.sim.cityHall)return
+  private changeViewpoint(index?:number){
+    if(this.stage!=='on')return
+    if(this.world.mode!=='platform'){
+      if(this.world.showWindowLookout()){
+        this.hud.view('window',this.world.car,false)
+        this.keys.clear();this.playAudio()
+      }
+      return
+    }
+    const shot=this.world.showLookout(index)
+    if(!shot)return
+    if(this.sim.cityHall){
+      if(!this.hud.hidden)toast(shot.name,1250)
+      return
+    }
     // A composed view walks the rider to another point on the island.
     // Use the normal platform hold until they board again.
     if(this.sim.mode==='ride'&&this.sim.phase==='open')this.exploring=true
@@ -144,12 +158,11 @@ export class Game {
     // hold an automatic departure after the passenger actually walks.
     if(!walking||s.phase!=='open')this.exploring=false
     s.platformHold=this.exploring||walking&&!!pad?.choosing
-    pad?.update(walking,this.world.transfer,this.exploring,this.world.choice,this.world.hasLookout,
-      !!s.cityHall&&this.world.mode==='platform')
+    pad?.update(walking,this.world.transfer,this.exploring,this.world.choice,this.world.hasLookout,this.world.loopControls)
     s.step(dt*this.rate)
     this.world.render(t)
     if(t-this.lastUiTime>40||dt===0){
-      this.hud.update(this.rate,this.world.listenerPosition.ear);this.lastUiTime=t
+      this.hud.update(this.rate,this.world.listenerPosition.ear,this.world.plaqueWindow);this.lastUiTime=t
       this.playAudio()
     }
     if(s.phase==='end')this.pause(true)
@@ -223,15 +236,9 @@ export class Game {
         return
       case 'line':this.route();return
       case 'route-close':this.resume();return
-      case 'restart':this.host.restart(s.mode,this.plan);return
+      case 'restart':this.host.restart(s.mode,s.cityHall?cityHallTrip(s.course.line):this.plan);return
       case 'city-hall':
-        if(this.stage==='finish'&&s.rideCityHall()){
-          this.rate=1
-          this.hud.render()
-          this.view(s.mode==='ride'?'window':'cab')
-          this.hud.update(this.rate)
-          this.resume()
-        }
+        if(this.stage==='finish'&&s.rideCityHall())void this.continueCityHall()
         return
       case 'turn':this.host.restart(s.mode,{line:this.plan.line,start:s.final.i,dir:this.plan.dir===1?-1:1});return
       case 'settings':this.host.settings();return
@@ -279,12 +286,7 @@ export class Game {
       return
     }
     if(this.stage!=='on')return
-    if(code==='KeyO'&&!ev.repeat&&this.world.mode==='platform'){this.platformView();return}
-    if(code==='KeyO'&&!ev.repeat&&this.world.showWindowLookout()){
-      this.hud.view('window',this.world.car,false)
-      this.keys.clear();this.playAudio()
-      return
-    }
+    if(code==='KeyO'&&!ev.repeat)return this.changeViewpoint()
     if(code==='KeyE'&&!ev.repeat&&this.world.mode==='platform')return this.walkControls?.action()
     if(code==='KeyX'&&!ev.repeat&&this.world.mode==='platform')return this.walkControls?.options()
     if(this.walkControls&&this.world.mode==='platform'&&['ShiftLeft','ShiftRight'].includes(code)){
@@ -310,6 +312,31 @@ export class Game {
     this.stage=end?'finish':'pause'
     this.keys.clear();this.clearRepeat();this.playAudio()
     this.hud.pause(end)
+  }
+  private async continueCityHall(){
+    // Leave the clock stopped while the glass and the extra train
+    // shaders are prepared. Never count that time against the dwell.
+    this.stage='loading'
+    const button=$<HTMLButtonElement>('[data-act="city-hall"]',this.game)
+    button.disabled=true
+    button.textContent='Preparing Old City Hall…'
+    try{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+      if(this.abort.signal.aborted)return
+      this.rate=1
+      this.hud.render()
+      this.view(this.sim.mode==='ride'?'window':'cab')
+      this.hud.update(this.rate)
+      await this.world.prepareCityHall()
+      if(this.abort.signal.aborted)return
+      this.resume()
+      if(document.hidden)this.autoPause()
+    }catch(error){
+      if(this.abort.signal.aborted)return
+      console.error('Could not load Old City Hall',error)
+      this.host.back()
+      toast('Couldn’t load Old City Hall. Try the loop again from the map.')
+    }
   }
   private async takePhoto(){
     if(this.stage!=='pause'&&this.stage!=='finish')return

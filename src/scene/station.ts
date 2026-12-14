@@ -6,6 +6,7 @@ import {gapAt,gateOfTunnel,proportions} from './tunnels.ts'
 import {type Network,clamp} from '../lines.ts'
 import type {Surfaces} from './materials.ts'
 import {section} from '../union.ts'
+import {cityHallChamber} from './nyc-terminal-loop.ts'
 import {NYCPlatform} from './nyc-platform.ts'
 import type {PlatformTrains} from './nyc-adjacent.ts'
 import {signs} from './signs.ts'
@@ -29,6 +30,7 @@ type Deck={left:number;right:number;island:boolean;inward:number}
 export class Station {
   batch:Batch
   steps:Batch
+  readonly cityHall?:{approach:Batch;chamber:Batch;stair:Batch;returning:Batch}
   st:Platform
   labels:ReturnType<typeof signs>
   readonly nyc?:NYCPlatform
@@ -70,6 +72,14 @@ export class Station {
     const deckLevel=st.nyc?.passing&&gradeBase(st)?(d:number)=>railElevation(c,d,0):undefined
     this.batch=new Batch(c,kit,'Station / '+st.stop.name,deckLevel)
     this.steps=new Batch(c,kit,'Gap fillers')
+    // Neither end of the balloon loop can see through the two bends
+    // into the old station. Give each section its own visibility bound.
+    if(c.cityHall?.station===st)this.cityHall={
+      approach:new Batch(c,kit,'City Hall / approach'),
+      chamber:new Batch(c,kit,'City Hall / platform'),
+      stair:new Batch(c,kit,'City Hall / stairs and glass dome'),
+      returning:new Batch(c,kit,'City Hall / return')
+    }
     this.group.name=st.stop.name
     // Spread canvas painting, texture uploads and geometry across frames
     // on approach. Only the completed station enters the scene.
@@ -96,7 +106,9 @@ export class Station {
       this.jobs.push(...model.jobs,()=>{if(model.fillers)this.group.add(model.fillers.group)})
     }else this.jobs.push(()=>this.platform(),()=>this.boardingPlates(),()=>this.structure(),
       ()=>this.furniture(),()=>this.ends())
-    for(const b of [this.batch,this.steps])this.jobs.push(()=>this.group.add(b.finish(st.outside).group))
+    const bores=this.cityHall?[this.cityHall.approach,this.cityHall.returning]:[]
+    for(const b of [this.batch,this.steps,...bores])
+      this.jobs.push(()=>this.group.add(b.finish(st.outside).group))
     // Start linking the new shaders while the texture queue is still
     // running. The first visible frame only needs the finished programs.
     if(compile)this.jobs.push(()=>compile(this.group))
@@ -116,7 +128,16 @@ export class Station {
       })
       this.jobs.push(()=>scene.add(this.group))
     })
-    if(!renderer)this.prepare(true)
+    if(!renderer){this.prepare(true);this.openCityHall()}
+  }
+  // Ordinary service can see the mouths at Brooklyn Bridge. Keep the
+  // tile sheets and relief meshes beyond the bends out of those trips.
+  openCityHall(){
+    const loop=this.c.cityHall
+    if(!this.cityHall||!loop||this.cityHall.chamber.group.parent)return
+    const {chamber,stair}=this.cityHall
+    cityHallChamber(loop,chamber,stair)
+    this.group.add(chamber.finish().group,stair.finish().group)
   }
   get pending(){return this.jobs.length>0}
   prepare(immediate=false){
@@ -528,5 +549,6 @@ export class Station {
     this.labels.dispose()
     this.batch.dispose()
     this.steps.dispose()
+    for(const b of Object.values(this.cityHall??{}))b.dispose()
   }
 }

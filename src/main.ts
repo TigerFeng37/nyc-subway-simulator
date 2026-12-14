@@ -124,6 +124,7 @@ function init(){
   }
   function chart(line:Line,d:number,loop?:Point[]){
     $('#game').hidden=true;hub.hidden=false
+    if(loop&&!journey.cityHall)select(cityHallTrip(net[line.code]))
     showingPlayer=true
     hub.classList.remove('collapsed')
     renderCard()

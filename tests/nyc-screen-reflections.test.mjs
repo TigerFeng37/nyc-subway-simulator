@@ -41,7 +41,7 @@ test('SSR uses current colour and depth even with AO off, following the sliding 
     bank.position.x=x
     scene.updateMatrixWorld()
     film.render(scene,camera)
-    const [main,copy,trace]=r.draws,resolve=r.draws.at(-1).uniforms
+    const [main,copy,trace]=r.draws,resolve=r.draws.at(-2).uniforms
     assert.equal(main.object,scene)
     assert.ok(main.target.resolveDepthBuffer)
     assert.equal(copy.uniforms.frame.value,main.target.texture)
@@ -70,8 +70,9 @@ test('SSR uses current colour and depth even with AO off, following the sliding 
   r.draws.length=0
   film.render(scene,camera)
   assert.equal(r.draws[0].target.resolveDepthBuffer,false)
-  assert.equal(r.draws.at(-1).uniforms.useReflections.value,false)
-  assert.equal(r.draws.at(-1).uniforms.reflections.value,null)
+  assert.equal(r.draws.at(-1).target,null)
+  assert.equal(r.draws.at(-2).uniforms.useReflections.value,false)
+  assert.equal(r.draws.at(-2).uniforms.reflections.value,null)
   film.dispose()
 })
 
@@ -87,7 +88,7 @@ test('switching to Low releases the screen targets and High can use the same geo
     film.render(scene,camera)
     return r.draws[2].target
   }
-  const hit=high(),result=r.draws.at(-1).uniforms
+  const hit=high(),result=r.draws.at(-2).uniforms
   let disposed=0
   for(const t of [hit,r.draws[1].target])t.addEventListener('dispose',()=>disposed++)
   film.releaseReflections()
@@ -115,8 +116,9 @@ test('SSR keeps the original frame when no reflector is in range or HDR is unava
     film.screenReflections=true
     film.resize(800,450,false,4)
     film.render(scene,new T.PerspectiveCamera())
-    assert.equal(r.draws.length,hdr?15:2)
-    assert.equal(r.draws.at(-1).uniforms.useReflections.value,false)
+    assert.equal(r.draws.length,hdr?16:3)
+    assert.equal(r.draws.at(-1).target,null)
+    assert.equal(r.draws.at(-2).uniforms.useReflections.value,false)
     if(!hdr)assert.equal(r.draws[0].target.resolveDepthBuffer,false)
     film.dispose()
   }

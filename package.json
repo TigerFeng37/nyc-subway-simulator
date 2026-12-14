@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "test:browser": "node scripts/smoke.mjs",
+    "test:city-hall": "node scripts/test-city-hall.mjs",
     "test:cab": "node scripts/test-cab.mjs",
     "build": "tsc --noEmit && node scripts/build.mjs",
     "ios": "npm run build && open ios/NYCSubway.xcodeproj",

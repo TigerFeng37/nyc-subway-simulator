@@ -54,10 +54,12 @@ Run `node scripts/light-study/build.mjs` after installing dependencies. Open `ar
 1. Search for **Queensboro Plaza**. Choose **7** toward Manhattan and select **Ride**. Press **6** to step onto the lower island. The N and W use the other edge. Take a staircase up for Flushing and Astoria.
 2. To drive, use **C** or start with **Drive**. Close the doors with **Space**. When they lock, use **↑** for power, **N** to coast and **↓** to brake.
 3. Try **14 St–Union Sq** on the 6. Look up from the curved platform between the two overpasses. Take the stairs to the gallery, then walk across to the other island.
+4. Search for **Old City Hall** and select **Ride**, or stay aboard a downtown **6** at Brooklyn Bridge and choose **Ride through Old City Hall**. The [loop guide](docs/nyc-stations/Old-City-Hall.md) shows where to see the dome and how to catch the skylight patterns on the moving train.
 
 | Control | Action |
 | --- | --- |
 | **1–6** or **V** | Cab, Interior, Window, Exterior, Front and Platform views |
+| **O** on the Old City Hall loop | Swap sides in Window or cycle the station cameras in Platform |
 | **W A S D** | Walk on the platform or in the passenger area while standing |
 | **Shift** | Walk faster on the platform |
 | **E** / **X** | Take a marked transfer or select other trains at a platform edge |

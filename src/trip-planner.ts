@@ -57,6 +57,7 @@ export function itinerary({line,start,dir}:Journey){
   return calls
 }
 export function changeLine(plan:Journey,line:Line){
+  if(plan.cityHall&&hasCityHallLoop(line))return cityHallTrip(line)
   const at=complex(plan.line.stops[plan.start])
   const index=line.stops.findIndex(s=>complex(s)===at)
   return departure(line,index<0?line.home:index,plan.dir)
@@ -85,6 +86,16 @@ const normalize=(s:string)=>s.normalize('NFKC').toLowerCase()
   .replace(/\bsquare\b/g,'sq').replace(/\bboulevard\b/g,'blvd').replace(/\bparkway\b/g,'pkwy')
   .replace(/\bplace\b/g,'pl').replace(/\broad\b/g,'rd').replace(/\bcenter\b/g,'ctr')
   .replace(/\bstation$/,'').replace(/[\s.,/–—’'()-]/g,'')
+
+// The closed platform is a special ride, never a result in the normal
+// boarding directory. Let the active City Hall station keep precedence.
+export function cityHallSearch(query:string){
+  const q=normalize(query)
+  if(q.length<3)return false
+  if('oldcityhallloop'.startsWith(q)||'oldcityhallstation'.startsWith(q)||
+    '6loop'.startsWith(q)||'loop'.startsWith(q)||q==='cityhallloop')return 'first'
+  return 'cityhallloop'.startsWith(q)&&q.startsWith('cityh')?'also':false
+}
 
 type StationSearch={call:Call;id:string;code:string;terms:string[];area:string}
 type Index={byComplex:Map<string,Call[]>;stations:StationSearch[];lines:{line:Line;terms:string[]}[]}

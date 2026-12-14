@@ -122,11 +122,15 @@ export class PhotoRender{
   }
   async prepare(scene:T.Scene,camera:T.PerspectiveCamera,signal:AbortSignal){
     signal.throwIfAborted()
-    this.draw(this.base,()=>this.renderer.render(scene,camera))
     const probe=new T.CubeCamera(camera.near,camera.far,this.cache)
     probe.position.copy(camera.position)
     probe.quaternion.copy(camera.quaternion)
-    this.draw(this.base,()=>probe.update(this.renderer,scene))
+    // Dust motes are a real-time effect; the still and its radiance probe are drawn without them.
+    const restore=hideForPhoto(scene)
+    try{
+      this.draw(this.base,()=>this.renderer.render(scene,camera))
+      this.draw(this.base,()=>probe.update(this.renderer,scene))
+    }finally{restore()}
     this.draw(this.sum,()=>this.renderer.clear())
     const packet=await photoScene(scene,camera,signal)
     this.snapshot=packet
@@ -165,4 +169,11 @@ export class PhotoRender{
     for(const resource of [this.base,this.surface,this.sum,this.output,this.cache,this.quad.geometry,this.tree,this.integrator,this.tone])resource.dispose()
     this.snapshot?.dispose()
   }
+}
+
+/** Hides objects flagged `userData.skipPhoto` (real-time-only effects) and returns a function that restores them. */
+export function hideForPhoto(scene:T.Object3D){
+  const hidden:T.Object3D[]=[]
+  scene.traverse(o=>{if(o.userData.skipPhoto&&o.visible){o.visible=false;hidden.push(o)}})
+  return ()=>{for(const o of hidden)o.visible=true}
 }

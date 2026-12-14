@@ -20,6 +20,8 @@ function stationName(id:string){
   return atlasStops[id].name.replaceAll('-','–').replace('/', ' / ')
 }
 
+type ViewMenu={names:readonly string[];index:number}
+
 export class WalkControls{
   forward=0
   across=0
@@ -34,7 +36,8 @@ export class WalkControls{
   private trains?:HTMLDivElement
   private active=false
   private lookout?:HTMLButtonElement
-  onLookout?:()=>void
+  private gallery?:HTMLSelectElement
+  onLookout?:(index?:number)=>void
   private moving?:number
   constructor(root:HTMLElement,transfer:(route:Service,change?:Change)=>void,board?:()=>void){
     this.root=root;this.transfer=transfer;this.board=board
@@ -141,7 +144,28 @@ export class WalkControls{
     }
     this.panel.append(trigger,list)
   }
-  private setLookout(show:boolean){
+  private setGallery(menu?:ViewMenu){
+    if(!menu){
+      this.gallery?.parentElement?.remove()
+      this.gallery=undefined
+      return
+    }
+    if(!this.gallery){
+      const label=document.createElement('label')
+      label.className='walk-lookout walk-gallery'
+      label.innerHTML='<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="12" cy="12" r="4"/></svg><span>Views ▾</span>'
+      const select=this.gallery=document.createElement('select')
+      select.setAttribute('aria-label','Station views')
+      select.setAttribute('aria-keyshortcuts','O')
+      for(const name of menu.names)select.add(new Option(name))
+      select.onchange=()=>{this.onLookout?.(select.selectedIndex);select.blur()}
+      label.append(select)
+      this.root.append(label)
+    }
+    this.gallery.selectedIndex=menu.index
+    this.gallery.title=menu.names[menu.index]+' · Next view (O)'
+  }
+  private setLookout(show:boolean,swap=false){
     if(!show){this.lookout?.remove();this.lookout=undefined;return}
     if(!this.lookout){
       const button=this.lookout=document.createElement('button')
@@ -153,20 +177,22 @@ export class WalkControls{
       button.innerHTML='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11H2V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.8" r="4"/></svg><span></span>'
       this.root.append(button)
     }
-    this.lookout.title='Cycle platform views (O)'
-    this.lookout.querySelector('span')!.textContent='Views'
+    this.lookout.title=swap?'Switch between the platform and plaque windows (O)':'Cycle platform views (O)'
+    this.lookout.querySelector('span')!.textContent=swap?'Swap sides':'Views'
   }
-  update(active:boolean,portal:Connection|undefined,held=false,choice?:PlatformChoice,scenic=false,viewsOnly=false){
+  update(active:boolean,portal:Connection|undefined,held=false,choice?:PlatformChoice,scenic=false,viewsOnly?:'window'|ViewMenu){
     this.portal=portal;this.active=active
-    const key=[active,portal,held,scenic,viewsOnly].join('/')
+    const menu=typeof viewsOnly==='object'?viewsOnly:undefined
+    const key=[active,portal,held,scenic,menu?.index??viewsOnly].join('/')
     if(this.previous===key&&choice===this.choice)return
     this.previous=key
     this.choice=choice
     this.trains=undefined
     this.showTrains=undefined
     this.root.hidden=!active&&!viewsOnly
-    this.root.classList.toggle('views-only',viewsOnly)
-    this.setLookout((active&&scenic||viewsOnly)&&!!this.onLookout)
+    this.root.classList.toggle('views-only',!!viewsOnly)
+    this.setGallery(menu)
+    this.setLookout((active&&scenic||viewsOnly==='window')&&!!this.onLookout,viewsOnly==='window')
     this.panel.replaceChildren()
     this.panel.removeAttribute('aria-label')
     if(!active){

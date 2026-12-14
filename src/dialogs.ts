@@ -33,12 +33,13 @@ export function help(){
   modal('How to play',`<div class="guide">
     <h3>Plan a trip</h3><p>Choose a line, starting station and direction. Pick a station on the map or search by name. View stops shows where your train will call and which transfers are available.</p>
     <h3>Ride</h3><p>You start on the platform. Drag to look around and use WASD to walk. The train waits while you explore. Press X near a boarding edge or stair to see other trains. Press E when prompted to board or transfer. Press 2 to enter the car directly. The train drives itself and stops along the way.</p>
+    <h3>Old City Hall</h3><p>Search for Old City Hall or stay aboard a downtown 6 at Brooklyn Bridge. The train passes the closed platform on the right. Use Swap sides in Window to see the bronze plaques. Choose Platform and open Views to see the glass dome.</p>
     <h3>Drive</h3><p>Press Space to close the doors. Once the train is ready, use ↑ to apply power, N to coast and ↓ to brake. Match the target speed as you approach the next station. Stop within 1.25 m of the marker and open the doors. Brake assist is available in Settings.</p>
     <div class="keys">${[
       ['Open or close doors','Space'],['More power','↑ / W'],['More braking','↓ / S'],
       ['Coast','N'],['Emergency brake','B'],['Change view','V / 1–6'],
       ['Platform view','6'],['Walk / move faster','WASD / Shift'],['Board or transfer','E'],
-      ['Other trains at this station','X'],
+      ['Other trains at this station','X'],['Station views or swap window sides','O'],
       ['Look around or zoom','Drag / scroll'],['Reset view','R'],
       ['Switch between Ride and Drive','C'],['Change simulation speed','T'],
       ['Stops and elevation profile','L'],['Toggle subway map','G'],

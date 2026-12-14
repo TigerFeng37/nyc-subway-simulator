@@ -1,6 +1,6 @@
 import type {Preferences} from '../preferences.ts'
 
-const minScalePercent=64
+export const minScalePercent=64
 
 // Bound allocations before shader warmup. Frame-time adaptation starts
 // after the first render and cannot prevent a kill during station loading.

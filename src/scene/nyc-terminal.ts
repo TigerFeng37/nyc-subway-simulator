@@ -18,7 +18,7 @@ export function terminalDetails(ctx:BayContext){
     stopBeam(b,q.id,h.d,x,q.k)
   }
   if(q.id!=='D43')for(const x of q.crossings)turnout(ctx,q,x)
-  if(q.loop)cityHallLoop(ctx,q)
+  if(q.loop)cityHallLoop(ctx)
   terminalEnds(ctx,q)
   yardRoads(ctx,q)
 }

@@ -36,11 +36,17 @@ import {StationProbe} from './station-probe.ts'
 import {SaloonProbe} from './saloon-probe.ts'
 import {frameBudget,ResolutionPolicy,useAmbientOcclusion} from './adaptive.ts'
 import {ios} from '../ios.ts'
+import {DustMotes} from './dust-motes.ts'
+import {dustDensity,dustTier,hazeCoefficient,haloGain,type DustTier} from './dust.ts'
 import {NYCSkyline} from './nyc-skyline.ts'
 import {AvenueTraffic} from './avenue-traffic.ts'
 import {roadsAt} from './nyc-open.ts'
 import {cityVisibleFrom,hubDaylight,enclosedHub} from './hub-light.ts'
 import {lookouts} from './nyc-lookouts.ts'
+import {stairHall} from './city-hall-shapes.ts'
+import {cityHallVisibility} from './city-hall-visibility.ts'
+import {CityHallDaylight,hallSun} from './city-hall-daylight.ts'
+import {cityHallFixture,cityHallView,cityHallViewNames} from './city-hall-views.ts'
 import {surveyOrigin} from './nyc-vistas.ts'
 import {unisphereCenter} from './willets-globe.ts'
 import {parallelLine,ParallelService,Traffic} from './traffic.ts'
@@ -50,6 +56,10 @@ import {Commuters} from './commuters.ts'
 import {loadCommuters} from './commuter-models.ts'
 
 const worldUp=new T.Vector3(0,1,0)
+// Dust lamp level in the bores relative to stations, and reusable beam state (no per-frame allocation).
+const DUST_BORE_LIGHT=.7
+const beamFrame:NonNullable<Parameters<Film['beam']>[0]>={density:0}
+const shaftFrame={pos:new T.Vector3(),color:new T.Color(),slope:undefined as T.Vector2|undefined}
 const len=60
 const viewSettings={passenger:65,cab:68,window:61,exterior:53,front:67,platform:63}
 const skyBlue=new T.Color(.555,.755,.965),night=new T.Color(0x202c41),dusk=new T.Color(.564,.266,.183)
@@ -58,6 +68,9 @@ const insideLight=new T.Color(0xf2f8ff)
 const sunlit=new T.Color(0xfff1db),sunset=new T.Color(0xffa060),moonlit=new T.Color(0x94b6ef)
 const skylight=new T.Color(0xc4deff),pavement=new T.Color(0xa19280)
 const sunWhite=new T.Color(1,.898,.742)
+const shaftTint=new T.Color()
+// Radiance of the oculus shaft at full sun and full dust, before the beam pass's own gain.
+const SHAFT_LIGHT=300
 export class RailWorld {
   renderer:T.WebGLRenderer
   film:Film
@@ -92,14 +105,33 @@ export class RailWorld {
   car=0
   sitting=false
   private aimSide=1
+  private hallView=0
+  private hallLight?:CityHallDaylight
+  dust=0
+  private motes=new DustMotes()
+  private motesAt=0
+  // ?dust=0 turns the underground dust off (before/after shots); any ?dust also mirrors the unforced density on window.__dust.
+  private dustFlag=typeof location==='undefined'?null:new URLSearchParams(location.search).get('dust')
+  dustTier:DustTier=dustTier(prefs.quality,ios,1)
   get riding(){return this.mode==='passenger'||this.mode==='window'}
   get listenerCar(){return this.riding?this.car:0}
+  get plaqueWindow(){return !!this.sim.cityHall&&this.mode==='window'&&this.aimSide<0}
+  private standingPosition(){
+    // The rear pane on the left carries the rollsign. Move to the first
+    // broad pane on that side instead, including in a reversed cab car.
+    if(this.plaqueWindow){
+      const row=this.train.layout[this.car].left
+      return (row[0]+row[1])/2
+    }
+    return standingZ(this.train,this.car,this.aimSide,this.mode==='window')
+  }
+  private get windowYaw(){return this.plaqueWindow?PI/2:-this.aimSide*(this.sim.cityHall?1.425:1.32)}
   private walked=0
   get listenerPosition(){
     const eye=this.mode==='platform'&&this.platformEye
     // At a fixed platform camera the train can leave the listener behind.
     const beyond=Math.max(0,Math.abs(this.eyeDistance-this.sim.position)-this.course.halfTrain)
-    const separation=eye&&eye.d===this.eyeDistance?
+    const separation=this.mode==='platform'&&this.sim.cityHall?beyond:eye&&eye.d===this.eyeDistance?
       Math.hypot(beyond,Math.max(0,Math.abs(eye.x)-3),2*(eye.height??0)):0
     return {ear:this.eyeDistance,walked:this.walked,separation}
   }
@@ -131,6 +163,7 @@ export class RailWorld {
   private sunDir=new T.Vector3()
   private rot={x:0,y:0}
   private fov=0
+  private carPositions:number[]=[]
   private eyeDistance=0
   private front=0
   private portals:{at:number;out:number}[]=[]
@@ -186,6 +219,7 @@ export class RailWorld {
     // A 0.4 m luminaire: soft except where a seat or rail touches the floor.
     this.lamp.userData.sourceSize=.4
     softShadowMap(this.lamp)
+    this.scene.add(this.motes.points)
     this.scene.add(this.ambient,this.direct,this.direct.target,this.lamp,this.lamp.target,this.fill,this.fill.target,this.bounce,...this.dots)
     this.resize()
     this.attach()
@@ -267,6 +301,15 @@ export class RailWorld {
     this.lights()
     this.loaded=true
     this.render()
+  }
+  // A through rider keeps the live train and the Brooklyn Bridge scene.
+  // Compile the additional material variants before restarting playback.
+  async prepareCityHall(){
+    this.advance()
+    this.locate()
+    this.lights(false)
+    await this.film.prepare(this.scene,this.camera)
+    if(!this.closed)this.render()
   }
   private releaseSaloonPaint(){
     // Keep the temporary materials only across the opening captures.
@@ -354,7 +397,7 @@ export class RailWorld {
     c.addEventListener('dblclick',()=>{this.reset();this.onDrag()},{signal})
   }
   zoom(delta:number){
-    const scenic=this.course.line.nyc&&this.course.nearest(this.sim.position).outside
+    const scenic=this.course.line.nyc&&(this.sim.cityHall||this.course.nearest(this.sim.position).outside)
     const min=scenic&&this.mode==='platform'?-49:scenic&&this.mode==='window'?-51:-29
     this.fov=clamp(this.fov+delta,min,22)
   }
@@ -369,7 +412,7 @@ export class RailWorld {
     this.film.resetAdaptation()
     this.train?.setInteriorCar(this.listenerCar)
     this.sitting=false
-    this.aimSide=(this.sim.stopped?this.sim.current:this.sim.target).side
+    this.aimSide=this.sim.cityHall?1:(this.sim.stopped?this.sim.current:this.sim.target).side
   }
   passengerChoice(index:number,sitting:boolean){
     this.car=clamp(index,0,this.train.cars.length-1)
@@ -415,8 +458,8 @@ export class RailWorld {
       return
     }
     if(!this.riding||this.sitting)return
-    const yaw=this.rot.x-(this.mode==='window'?this.aimSide*1.32:0)
-    const start=this.walkZ??standingZ(this.train,this.car,this.aimSide,this.mode==='window')
+    const yaw=this.rot.x+(this.mode==='window'?this.windowYaw:0)
+    const start=this.walkZ??this.standingPosition()
     const step=walkAlong(this.train,this.car,start+forward*Math.cos(yaw)-across*Math.sin(yaw))
     const lateral=clamp(this.seat+across*Math.cos(yaw)+forward*Math.sin(yaw),-.56,.58)
     this.walked+=Math.hypot(step.z-start+(step.car-this.car)*this.train.length,lateral-this.seat)
@@ -429,7 +472,13 @@ export class RailWorld {
   }
   // Snap only on request. Walking, looking around and zooming continue
   // to use the same controller and station collision model afterwards.
+  get loopControls(){
+    if(!this.sim.cityHall)return
+    if(this.mode==='window')return 'window' as const
+    if(this.mode==='platform')return {names:cityHallViewNames,index:this.hallView}
+  }
   get hasLookout(){
+    if(this.mode==='platform'&&this.sim.cityHall)return true
     if(this.mode!=='platform'||!this.sim.stopped)return false
     const st=this.sim.current
     if(this.viewpoints?.index!==st.index)
@@ -437,6 +486,12 @@ export class RailWorld {
     return this.viewpoints.views.length>0
   }
   showLookout(which?:number,betweenTrains=false){
+    if(this.mode==='platform'&&this.sim.cityHall){
+      const n=cityHallViewNames.length
+      this.hallView=((which??this.hallView+1)+n)%n
+      this.rot={x:0,y:0};this.fov=0
+      return cityHallView(this.sim.cityHall,this.hallView)
+    }
     if(this.mode!=='platform'||!this.sim.stopped)return
     const st=this.sim.current,views=lookouts(this.course,st,betweenTrains)
     if(!views.length)return
@@ -455,6 +510,13 @@ export class RailWorld {
   // Aim through the current car's south window on the clear stretch east
   // of the stadiums. One snap only, so motion and head turns stay natural.
   showWindowLookout(){
+    if(this.sim.cityHall&&this.riding){
+      // Look out through the opposite window in this same coach.
+      const direction=this.mode==='window'?-this.aimSide:1
+      this.switchTo('window')
+      this.aimSide=direction
+      return {name:direction>0?'City Hall platform':'Bronze tablets',d:this.eyeDistance}
+    }
     if(!this.riding||this.sim.stopped)return
     const c=this.course,st=c.scenery.find(q=>q.nyc?.id==='702')
     if(!st)return
@@ -511,7 +573,9 @@ export class RailWorld {
   }
   private advance(){
     this.timeOfDay()
-    const c=this.course,d=this.sim.position,key=Math.floor(d/len)
+    // The outbound and returning berths share one physical model. Its
+    // station batch also owns the entire loop and both tunnel mouths.
+    const c=this.course,d=this.sim.sceneryPosition,key=Math.floor(d/len)
     if(key!==this.core){
       this.core=key
       // The view back from the exposed ends extends beyond the normal
@@ -537,10 +601,10 @@ export class RailWorld {
         this.stations.set(s.index,station)
       }
     }
-    this.traffic?.update(this.sim.position,this.sim.elapsed)
+    this.traffic?.update(d,this.sim.elapsed,!!this.sim.cityHall)
     this.avenues?.update(d,this.sim.elapsed)
     this.parallel?.update(d,this.sim.elapsed)
-    const walking=this.mode==='platform'&&this.sim.stopped?this.sim.current:undefined
+    const walking=this.mode==='platform'&&!this.sim.cityHall&&this.sim.stopped?this.sim.current:undefined
     const hub=walking?this.stations.get(walking.index)?.nyc?.times?.state:undefined
     this.adjacent?.update(d,this.sim.elapsed,walking,this.platformEye?.height,hub)
     if(this.traffic)this.finishTrain(this.traffic.consist)
@@ -552,10 +616,12 @@ export class RailWorld {
         if(budget||immediate){s.prepare(immediate);budget=false}
       }
       if(!s.pending){
+        if(this.sim.cityHall?.station===s.st)s.openCityHall()
         const {index}=s.st,here=index===this.sim.current.index
         const present=here&&this.sim.stopped
         const calls=this.adjacent?.arrivals(s.st,present,this.traffic?.stoppedAt(index)??false,counterService(c))
-        s.update(here?this.sim.doors:0,this.traffic?.doorAt(index),this.sim.elapsed,present,
+        const back=this.sim.cityHall?.station===s.st&&this.sim.current===this.sim.final
+        s.update(here?this.sim.doors:0,back?this.sim.doors:this.traffic?.doorAt(index),this.sim.elapsed,present,
           this.adjacent?.doorAt(index)??(s.st.nyc?.id==='635'?this.parallel?.doors:0),
           this.adjacent?.returnDoor(index),calls)
       }
@@ -567,6 +633,7 @@ export class RailWorld {
     const sim=this.sim,c=this.course,d=sim.position,t=this.train
     const centres=c.carCentres(d),front=centres[0]+t.length/2
     this.front=front
+    this.carPositions=centres
     const moving=Math.min(1,sim.speed*.12),time=sim.elapsed
     const strength=prefs.shake?moving:0
     for(let i=0;i<t.cars.length;i++){
@@ -590,11 +657,27 @@ export class RailWorld {
     const longLens=c.line.nyc&&(mode==='platform'||mode==='window')
     camera.near=longLens&&c.nearest(d).outside?
       mix(.035,mode==='window'?.123:.205,smoothstep(mode==='window'?29:8,42,-this.fov)):.035
-    camera.fov=clamp(viewSettings[mode]+this.fov+small*17,longLens?(mode==='window'?10:14):25,92)
+    const shot=mode==='platform'&&sim.cityHall?cityHallView(sim.cityHall,this.hallView):undefined
+    const windowAngle=mode==='window'&&sim.cityHall?(this.plaqueWindow?7:13):0
+    if(shot&&shot.tilt===PI/2){
+      // Frame the overhead glass on the short dimension, including
+      // portrait phones. Leave room for the low landscape control bar.
+      const fov=clamp(shot.fov+this.fov+(camera.aspect>2?6:0),14,102)
+      camera.fov=Math.min(136,360/PI*Math.atan(Math.tan(fov*PI/360)/Math.min(1,camera.aspect)))
+    }else{
+      camera.fov=clamp((shot?.fov??viewSettings[mode])+this.fov+windowAngle+small*17,longLens?(mode==='window'?10:14):25,92)
+    }
     camera.updateProjectionMatrix()
     const face=sim.stopped?sim.current.side:mix(sim.current.side,sim.target.side,smoothstep(.24,.76,sim.progress))
     const turn=this.rot.x
     const tilt=this.rot.y
+    if(shot){
+      this.eyeDistance=shot.d
+      const p=c.place(shot.d,shot.x,shot.y)
+      camera.position.set(p.x,p.y,p.z)
+      camera.rotation.set(clamp(tilt+shot.tilt,-PI/2,PI/2),p.yaw+turn+shot.yaw,0,'YXZ')
+      return
+    }
     // Hold the platform camera in the station as the train departs.
     // Between stations the same view follows the train from the exterior.
     if(mode==='platform'){
@@ -653,10 +736,18 @@ export class RailWorld {
           pitch=-.012
         }
       }
-      if(mode==='window'){this.point.set(.12*this.aimSide,t.floor+1.4,0);yaw=-this.aimSide*1.32;pitch=-.04}
+      if(mode==='window'){
+        // Look through the large pane below the drop sash on both IRT
+        // stocks. The name arch is well above the rider's eye level.
+        if(this.plaqueWindow)this.point.set(-1.05,t.floor+.97,0)
+        else this.point.set((sim.cityHall?.945:.12)*this.aimSide,t.floor+(sim.cityHall?1.263:1.4),0)
+        yaw=this.windowYaw
+        pitch=this.plaqueWindow?.6:sim.cityHall?.108:-.04
+      }
       if(this.riding&&!this.sitting){
-        this.point.z=this.walkZ??standingZ(t,this.car,this.aimSide,mode==='window')
+        this.point.z=this.walkZ??this.standingPosition()
         this.point.x+=this.seat
+        if(sim.cityHall&&mode==='window')this.point.x=clamp(this.point.x,-1.05,1.03)
         // Ease the eye into the clear strip between the R211T end cabinets.
         // Retain the player's lateral offset when they exit the passage.
         if(t.openGangway){
@@ -705,8 +796,9 @@ export class RailWorld {
     }
     const s=c.nearestScenery(camd),pt=c.frame(camd)
     const underground=c.tunnel(camd)
-    const bounds=s.nyc?section(s):{a:s.d-s.half,z:s.d+s.half}
-    const walk=this.mode==='platform'&&this.platformEye?.index===s.index?this.platformEye:undefined
+    const loop=sim.cityHall,room=loop?.room(camd)
+    const bounds=room??(s.nyc?section(s):{a:s.d-s.half,z:s.d+s.half})
+    const walk=!loop&&this.mode==='platform'&&this.platformEye?.index===s.index?this.platformEye:undefined
     // The public shuttle concourses continue well beyond the last car,
     // including the old express road now used to walk to Bryant Park.
     const hub=walk&&this.stations.get(s.index)?.nyc?.times
@@ -714,6 +806,9 @@ export class RailWorld {
     const distanceToPlatform=Math.max(bounds.a-camd,camd-bounds.z)
     const station=shuttleHall?1:1-smoothstep(-2,19,distanceToPlatform)
     const sun=this.sunClock.sample(prefs.light,sim.elapsed)
+    const rooms=loop&&this.stations.get(loop.station.index)?.cityHall
+    if(loop&&rooms&&!this.hallLight)this.hallLight=new CityHallDaylight(loop,this.kit,this.train,rooms)
+    const glassLight=this.hallLight?.update(sun,this.train,this.carPositions[0])??1
     const light=sun.skyLight,twilight=sun.twilight
     // Camera-relative grading also follows a rear passenger still in the
     // tunnel when the cab has already emerged. The sky can be visible long
@@ -766,6 +861,11 @@ export class RailWorld {
     this.direct.intensity=.05*(1-outside)+1.42*indoor+4.48*sun.direct*outside
     this.direct.color.copy(sunlit).lerp(sunset,1-smoothstep(1,23,sun.elevation))
     this.direct.color.lerp(insideLight,1-outside)
+    if(room?.old){
+      this.direct.color.lerp(sunlit,station)
+      this.direct.intensity*=1-.66*station
+      this.ambient.color.lerp(sunlit,.32*station)
+    }
     this.direct.shadow.autoUpdate=!this.direct.shadow.map||this.direct.intensity>0
     // The directional lamp in a tunnel is artificial. Bring in the
     // wider outdoor shadows only as that light turns towards the sun.
@@ -792,14 +892,24 @@ export class RailWorld {
     // In a transfer hall camd stays at the station centre for streaming.
     // Use the actual walk distance to select fixed ceiling fixtures there.
     const lampD=walk?.d??camd
+    const upstairs=loop&&this.mode==='platform'&&cityHallView(loop,this.hallView).x>8
     const m=Math.floor((lampD-1.25)/7.5)
     for(let i=0;i<this.dots.length;i++){
       const light=this.dots[i],n=m+i-1
       const dist=n*7.5+1.25
+      if(loop&&room?.old&&room.clearance<10){
+        const q=cityHallFixture(loop,lampD,i,upstairs),p=c.place(q.d,q.x,q.y)
+        light.position.set(p.x,p.y,p.z)
+        light.color.set(q.color)
+        light.intensity=q.power*((upstairs?i===0:i===2)?glassLight:1)
+        continue
+      }
       const at=hub?s:c.nearestScenery(dist)
-      const inStation=at.nyc?shuttleHall&&at===s||dist>=section(at).a&&dist<=section(at).z:Math.abs(at.d-dist)<at.half
+      const near=loop?.room(dist)
+      const inStation=near?near.clearance<=0:at.nyc?shuttleHall&&at===s||dist>=section(at).a&&dist<=section(at).z:Math.abs(at.d-dist)<at.half
       const side=n%2===0?-1:1
-      const fitting=at.nyc&&!inStation&&c.tunnel(dist)?runningLight(c,dist,n):undefined
+      const fitting=loop&&dist>loop.edge&&dist<loop.exit?{x:side*1.97,y:2.91,color:0xffd59d}:
+        at.nyc&&!inStation&&c.tunnel(dist)?runningLight(c,dist,n):undefined
       const x=at.nyc?(inStation?at.side*(at.edge+(n%2?.61:Math.min(3.1,at.width!*.52))):fitting?.x??side*1.7):
         inStation?(n%2===0?at.side*2.16:-at.side*1.18):side*(isTube(c,dist)?1.94:side>0?gapAt(c,dist)+1.93:1.94)
       // Continue the platform rows across wide concourses. Recycle each
@@ -848,9 +958,15 @@ export class RailWorld {
     // Station lamps also reach the cab only through its windows, so keep part
     // of the aperture term underground. Tunnel ambient is too dim to matter.
     cabOpenSky.value=mix(.8,1,outside)
-    // Station air carries a faint, lighter dust than the dark extinction fog.
-    aerial.aerialDust.value=.0011*clear*(1-outside)
-    aerial.aerialDustColor.value.copy(this.fog.color).lerp(sunWhite,.35).multiplyScalar(1.2)
+    // Dust hangs in every underground space: thickest in the bore, thinner in halls.
+    // The City Hall loop is underground wherever its room model reports a room.
+    this.dustTier=dustTier(prefs.quality,ios,this.resolution.scale)
+    this.dust=dustDensity({underground:underground||!!room,outside,station})
+    if(this.dustFlag!==null)(globalThis as {__dust?:number}).__dust=this.dust
+    if(this.dustFlag==='0')this.dust=0
+    aerial.aerialDust.value=hazeCoefficient(this.dust)
+    // Unlit bores scatter far less light than lit station halls: keep the far bore dark.
+    aerial.aerialDustColor.value.copy(this.fog.color).lerp(sunWhite,.35).multiplyScalar(1.2*mix(DUST_BORE_LIGHT,1,station))
     aerial.aerialSigma.value=haze*.6
     aerial.aerialSun.value.set(sun.x,sun.y,sun.z)
     aerial.aerialSunColor.value.setRGB(1,.39,.145).lerp(sunWhite,smoothstep(.04,.47,sun.y)).multiplyScalar(sun.direct)
@@ -865,6 +981,18 @@ export class RailWorld {
     }
     this.film.exposure=mix(.94-.17*station,mix(1.05,1.62,light),outside)
     this.film.lift=outside
+    this.film.dust=this.dustTier.halo?haloGain(this.dust):1
+    // Headlight cone, plus the oculus shaft while the loop room is lit by direct sun.
+    const shaft=room&&this.hallLight?hallSun(sun).shaft:0
+    if(this.dustTier.beam&&this.dust>0){
+      beamFrame.density=this.dust;beamFrame.spot=this.lamp
+      if(shaft>.001){
+        shaftFrame.pos=this.hallLight!.crown;shaftFrame.slope=this.hallLight!.slope
+        shaftFrame.color=shaftTint.copy(sunWhite).multiplyScalar(SHAFT_LIGHT*shaft)
+        beamFrame.shaft=shaftFrame
+      }else beamFrame.shaft=undefined
+      this.film.beam(beamFrame)
+    }else this.film.beam(null)
     // On a mid-line start, warm the first cube face pipeline with the
     // already-built station during loading. A different sample count on
     // the cube can force the driver to compile again on first draw.
@@ -872,14 +1000,16 @@ export class RailWorld {
     if(probes&&(warm||station>.02||distanceToPlatform<39)&&prefs.quality!=='low'&&this.film.colorSpace==='HDR'&&
       (s.outside?outside>.95:outside<.15)){
       const changed=Math.abs(light-this.stationLight)>.22||light>.02&&this.stationSun.dot(this.sunDir)<.974
-      if(this.reflectionAt!==s.index||s.outside&&changed){
-        if(this.captureEnvironment(s.index,s.d,s.outside)){
-          this.reflectionAt=s.index
+      const probeIndex=room?.old?c.stations.length:s.index
+      const probeD=room?.old?(room.a+room.z)/2:s.d
+      if(this.reflectionAt!==probeIndex||s.outside&&changed){
+        if(this.captureEnvironment(probeIndex,probeD,s.outside)){
+          this.reflectionAt=probeIndex
           this.stationLight=light
           this.stationSun.copy(this.sunDir)
         }
       }else this.probe.reset()
-      if(this.reflectionAt===s.index&&this.localEnv&&station>.02){
+      if(this.reflectionAt===probeIndex&&this.localEnv&&station>.02){
         const blend=smoothstep(.02,.96,station)
         this.scene.environment=this.film.blendProbe(environment,this.localEnv,blend,this.scene.environmentRotation.y)
         this.scene.environmentRotation.y=0
@@ -892,7 +1022,7 @@ export class RailWorld {
   private captureEnvironment(index:number,d:number,outside:boolean){
     const at=this.course.frame(d)
     const objects=[...this.train.cars,...this.contacts,...(this.commuters?[this.commuters.models.group]:[]),...(this.traffic?.cars??[]),
-      ...(this.parallel?.cars??[]),...(this.adjacent?.cars??[])]
+      ...(this.parallel?.cars??[]),...(this.adjacent?.cars??[]),this.motes.points]
     const flags=objects.map(o=>o.visible)
     objects.forEach(o=>o.visible=false)
     // Zero power, not visibility. Removing a lamp changes the compiled
@@ -938,9 +1068,11 @@ export class RailWorld {
     const objects:T.Object3D[]=[]
     const d=this.eyeDistance,at=this.course.nearestScenery(d)
     const station=this.stations.get(at.index)
-    const platform=station&&!station.pending&&Math.abs(at.d-d)<at.half+55?station.batch.group:undefined
-    if(platform)objects.push(platform)
-    for(const [i,b] of this.track)if(Math.abs((i+.5)*len-d)<len*.5+47)objects.push(b.group)
+    const platform=station&&!station.pending&&(!!this.sim.cityHall||Math.abs(at.d-d)<at.half+55)?station.batch.group:undefined
+    if(platform?.visible)objects.push(platform)
+    if(station?.cityHall)for(const b of Object.values(station.cityHall))if(b.group.visible)objects.push(b.group)
+    const atBridge=this.sim.cityHall&&d>this.sim.cityHall.exit?at.d:d
+    for(const [i,b] of this.track)if(b.group.visible&&Math.abs((i+.5)*len-atBridge)<len*.5+47)objects.push(b.group)
     if(this.sky)objects.push(this.sky.mesh)
     if(city&&skyline instanceof NYCSkyline)skyline.reflectionScenery(objects)
     if(crossing&&external)objects.push(crossing.water,crossing.terrain)
@@ -972,18 +1104,67 @@ export class RailWorld {
     }
     this.kit.groundReflection.capture(this.renderer,this.camera,this.scene,objects,normal,height,high?512:320,city)
   }
+  // No sightline crosses the full turn. Hide the connected Chambers
+  // Street complex, other trains and their reflections behind the bore.
+  // Use the eye position, which can be a whole train away from the cab.
+  private loopVisibility(){
+    const loop=this.course.cityHall
+    if(!loop)return
+    const parts=this.stations.get(loop.station.index)?.cityHall
+    if(!parts)return
+    const d=this.eyeDistance,active=this.sim.cityHall
+    parts.stair.group.visible=parts.chamber.group.visible=!!active&&d>loop.start-68&&d<loop.finish+68
+    parts.approach.group.visible=!active||d<loop.start+68||d>loop.exit-128
+    parts.returning.group.visible=!active||d>loop.finish-68||d<loop.edge+86
+    if(!active||d<loop.edge+86||d>loop.exit-128)return
+    const hidden:T.Object3D[]=[]
+    const hide=(q:T.Object3D)=>{if(q.visible){hidden.push(q);q.visible=false}}
+    for(const b of this.track.values())hide(b.group)
+    for(const s of this.stations.values()){hide(s.batch.group);hide(s.steps.group)}
+    for(const car of this.traffic?.cars??[])hide(car)
+    for(const car of this.adjacent?.cars??[])hide(car)
+    // At a 45 m radius, a chord joining two cars 65 m apart passes
+    // through solid masonry. Allow extra distance beyond the bend.
+    const sight=d>=loop.start-8&&d<=loop.finish+8?66:122
+    for(let i=0;i<this.carPositions.length;i++){
+      if(Math.abs(this.carPositions[i]-d)<sight)continue
+      hide(this.train.cars[i]);hide(this.contacts[i])
+    }
+    return hidden
+  }
   render(now=performance.now()){
     if(!this.loaded||this.closed)return
     if(prefs.quality==='auto'&&this.resolution.sample(now))this.resize()
     this.kit.groundReflection.reset()
-    this.advance();this.locate();this.lights()
+    this.advance();this.locate()
+    const hidden=this.loopVisibility()
+    try{this.draw()}finally{if(hidden)for(const o of hidden)o.visible=true}
+  }
+  private draw(){
+    this.lights()
     this.updateCommuters()
+    const now=performance.now(),camd=this.eyeDistance,axis=this.course.frame(camd)
+    this.motes.track(axis.dx,axis.dz)
+    // The renderer refreshes these only inside render(): bring them current so the motes match this frame's beam.
+    this.lamp.updateMatrixWorld();this.lamp.target.updateMatrixWorld()
+    this.motes.update((now-this.motesAt)/1e3,this.camera,{density:this.dust,enabled:this.dustTier.motes,speed:this.sim.speed,
+      wake:1-smoothstep(10,45,this.traffic?.passingGap(camd)??Infinity),spot:this.lamp})
+    this.motesAt=now
     this.train.updateDetail(this.camera.position)
     this.traffic?.updateDetail(this.camera.position)
     this.parallel?.updateDetail(this.camera.position)
     this.adjacent?.updateDetail(this.camera.position)
     this.renderer.info.reset()
     this.updateReflections()
+    const loop=this.sim.cityHall
+    if(loop){
+      const rooms=this.stations.get(loop.station.index)?.cityHall
+      if(rooms?.chamber.group.visible){
+        const inside=this.mode==='platform'&&cityHallView(loop,this.hallView).x>stairHall.front
+        cityHallVisibility(loop,rooms).render(this.camera,this.eyeDistance,inside,()=>this.film.render(this.scene,this.camera))
+        return
+      }
+    }
     const origin=this.mode==='platform'&&this.platformEye&&this.stations.get(this.platformEye.index)
     // A walk through a remote concourse can put several city blocks of
     // the active railway inside the frustum, all behind solid walls. Keep
@@ -1015,7 +1196,7 @@ export class RailWorld {
     this.releaseSaloonPaint()
     for(const probe of this.saloons.values())probe.dispose()
     this.probe.dispose();this.localEnv?.dispose();this.daylightEnv?.dispose();this.sunlightScene.clear();this.shadowPlane.dispose()
-    this.sky?.dispose();this.kit.dispose();this.film.dispose();this.renderer.dispose()
+    this.sky?.dispose();this.motes.dispose();this.kit.dispose();this.film.dispose();this.renderer.dispose()
     this.renderer.forceContextLoss()
     this.scene.clear()
   }

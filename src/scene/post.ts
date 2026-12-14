@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import {ScreenReflections,resolveScreenReflections} from './screen-reflections.ts'
+import {beamMaterial} from './dust-beam.ts'
 const vertexShader=`varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`
 // Both passes read the same full-resolution depth. The bilateral resolve
 // needs the depth of the actual output pixel, even for a one-pixel railing.
@@ -89,14 +90,34 @@ ${resolveScreenReflections}
 uniform sampler2D frame;
 uniform sampler2D halo;
 uniform sampler2D glare;
+uniform sampler2D wide;
 ${metered}
 uniform sampler2D occlusionMap;
 uniform vec2 px;
 uniform vec2 aoPixel;
 uniform float exposure;
 uniform float veil;
+uniform float dustHalo;
+uniform sampler2D beamTex;
+uniform vec2 beamPx;
 uniform bool useAO;
+uniform bool useBeam;
 varying vec2 vUv;
+// Depth-aware resolve of the half-res beam: a cross of five taps (two half-res texels wide) averages out the
+// march jitter, and taps whose march depth differs from this pixel's depth are down-weighted so light
+// from a distant bore does not smear over a near column. The tolerance is generous so the edge stays soft.
+vec3 beamLight(vec2 tc){
+  float d0=min(eyeDepth(rawDepth(tc)),60.)*(1./64.);
+  vec3 sum=vec3(0.);
+  float weight=0.;
+  for(int i=0;i<5;i++){
+    vec2 o=i==0?vec2(0.):i==1?vec2(1.,0.):i==2?vec2(-1.,0.):i==3?vec2(0.,1.):vec2(0.,-1.);
+    vec4 tap=texture2D(beamTex,tc+o*beamPx);
+    float w=(i==0?2.:1.)*exp(-abs(tap.a-d0)*64./(.8*max(d0*64.,2.)));
+    sum+=tap.rgb*w;weight+=w;
+  }
+  return sum/weight;
+}
 float h(vec2 p){return fract(52.982*(fract(dot(p,vec2(.06711056,.00583715)))));}
 // Only average contact light, never the underlying colours. Depth in
 // the green channel keeps thin poles and straps clear of the background.
@@ -161,10 +182,16 @@ void main(){
     // Ease off on bright light sources and reflections, before bloom.
     hdr*=mix(ao,1.,smoothstep(.8,1.6,max(hdr.r,max(hdr.g,hdr.b))));
   }
+  // Headlight and daylight shafts scattered by dust (black unless the beam pass ran).
+  if(useBeam)hdr+=beamLight(tc);
   #ifdef HDR_GLOW
     // Veiling glare: energy-conserving blend with the wide multi-scale blur
     // (five equal mips), then a little extra bloom around bright lamps.
-    hdr=mix(hdr,texture2D(glare,tc).rgb*.2,veil)+texture2D(halo,tc).rgb*.16;
+    hdr=mix(hdr,texture2D(glare,tc).rgb*.2,veil*mix(1.,1.4,clamp(dustHalo-1.,0.,1.)))+texture2D(halo,tc).rgb*.16*dustHalo;
+    // Dust scatters lamp light into a skirt several times wider than the halo: only the bright
+    // part of the coarse glare mip, scaled by dustHalo-1 so it is exactly zero without dust.
+    vec3 skirt=texture2D(wide,tc).rgb;
+    hdr+=skirt*smoothstep(.7,3.,dot(skirt,vec3(.26,.56,.18)))*(dustHalo-1.)*DUST_SKIRT;
   #endif
   // Natural cos^4-style falloff. toneGain keeps mid-grey where the old ACES curve had it
   // with AgX's range cut to +2.2 EV, so white lands near 4 (a camera-like clip).
@@ -292,6 +319,11 @@ export class Film {
   private upsample:T.ShaderMaterial
   private ao:T.WebGLRenderTarget
   private contact:T.ShaderMaterial
+  private beamPass=beamMaterial()
+  private beamTarget?:T.WebGLRenderTarget
+  private beamState:Parameters<Film['beam']>[0]=null
+  private noSlope=new T.Vector2()
+  private noBeam=new T.DataTexture(new Uint8Array(4),1,1)
   private radiance?:T.WebGLCubeRenderTarget
   private probeCam?:T.CubeCamera
   private dissolve=new T.ShaderMaterial({
@@ -321,6 +353,10 @@ export class Film {
   exposure=.8
   /** 0..1: how far metering may raise exposure; 0 keeps tunnels and night dark. */
   set lift(v:number){this.result.uniforms.lift.value=v}
+  /** Lamp halo gain (1 = unchanged); underground dust widens the halos. */
+  set dust(v:number){this.result.uniforms.dustHalo.value=v}
+  /** Dust scattering of the headlight and skylight shafts; null skips the pass. */
+  beam(state:{density:number,spot?:T.SpotLight,shaft?:{pos:T.Vector3,color:T.Color,slope?:T.Vector2}}|null){this.beamState=state}
   get colorSpace(){return this.hdr?'HDR':'SDR'}
   constructor(renderer:T.WebGLRenderer){
     this.renderer=renderer
@@ -341,10 +377,10 @@ export class Film {
       zMap:{value:this.main.depthTexture},px:{value:new T.Vector2()},planes:{value:new T.Vector2()},focal:{value:1}
     }})
     this.result=new T.ShaderMaterial({vertexShader,fragmentShader:post,depthTest:false,depthWrite:false,
-      defines:this.hdr?{HDR_GLOW:1,KEY:'.26'}:{KEY:'.26'},uniforms:{
-      frame:{value:this.main.texture},halo:{value:this.a.texture},glare:{value:this.mips[0]?.texture??null},adapt:{value:this.adapted[0]?.texture??null},lift:{value:1},veil:{value:.022},occlusionMap:{value:this.ao.texture},
+      defines:this.hdr?{HDR_GLOW:1,KEY:'.26',DUST_SKIRT:'.26'}:{KEY:'.26'},uniforms:{
+      frame:{value:this.main.texture},halo:{value:this.a.texture},glare:{value:this.mips[0]?.texture??null},wide:{value:this.mips[2]?.texture??null},adapt:{value:this.adapted[0]?.texture??null},lift:{value:1},veil:{value:.022},dustHalo:{value:1},occlusionMap:{value:this.ao.texture},beamTex:{value:this.noBeam},beamPx:{value:new T.Vector2(1,1)},
       reflections:{value:null},receiverZ:{value:null},useReflections:{value:false},
-      exposure:{value:1},useAO:{value:true},px:this.contact.uniforms.px,aoPixel:{value:new T.Vector2()},
+      exposure:{value:1},useAO:{value:true},useBeam:{value:false},px:this.contact.uniforms.px,aoPixel:{value:new T.Vector2()},
       zMap:this.contact.uniforms.zMap,planes:this.contact.uniforms.planes
     }})
     this.glow=new T.ShaderMaterial({vertexShader,fragmentShader:bright,depthTest:false,depthWrite:false,defines:{KEY:'.26'},uniforms:{
@@ -367,6 +403,7 @@ export class Film {
     this.fxaa=new T.ShaderMaterial({vertexShader,fragmentShader:fxaa,depthTest:false,depthWrite:false,uniforms:{
       inputFrame:{value:this.ldr.texture},pixel:{value:new T.Vector2()}
     }})
+    this.noBeam.needsUpdate=true
     this.quad=new FullScreenQuad(this.result)
     // Dev only: lets a test harness read the metered exposure (stalls the GPU).
     if(import.meta.env?.DEV&&typeof window!=='undefined')(window as any).__film={meter:()=>{
@@ -384,6 +421,7 @@ export class Film {
       this.a.setSize(Math.max(1,w>>2),Math.max(1,h>>2));this.b.setSize(this.a.width,this.a.height)
       this.mips.forEach((m,i)=>m.setSize(Math.max(1,Math.ceil(w/2**(i+1))),Math.max(1,Math.ceil(h/2**(i+1)))))
     }
+    this.beamTarget?.setSize(Math.max(1,w>>1),Math.max(1,h>>1))
     this.result.uniforms.useAO.value=ambientOcclusion
     this.ao.setSize(ambientOcclusion?Math.ceil(w/2):1,ambientOcclusion?Math.ceil(h/2):1)
     this.result.uniforms.aoPixel.value.set(1/this.ao.width,1/this.ao.height)
@@ -447,14 +485,25 @@ export class Film {
     renderer.setRenderTarget(this.main)
     try{
       if(incoming)renderer.compile(incoming,camera,scene)
-      else return renderer.compileAsync(scene,camera)
+      else return this.compileDust(scene,camera)
     }
     finally{renderer.setRenderTarget(previous)}
+  }
+  // Compile the beam pass and the (normally invisible) motes program up front, so the first portal
+  // for a player who starts outdoors does not stall on a driver compile. Runs inside prepare's target.
+  private compileDust(scene:T.Scene,camera:T.PerspectiveCamera){
+    const renderer=this.renderer,extra=new T.Scene()
+    scene.traverse(o=>{if(o.userData.skipPhoto){const c=o.clone(false);c.visible=true;extra.add(c)}})
+    const quad=new T.Mesh(new T.PlaneGeometry(2,2),this.beamPass)
+    extra.add(quad)
+    renderer.compile(extra,camera)
+    quad.geometry.dispose()
+    return renderer.compileAsync(scene,camera)
   }
   render(scene:T.Scene,camera:T.PerspectiveCamera){
     const r=this.renderer,v=this.result.uniforms
     const trace=this.screenReflections&&this.hdr
-    this.main.resolveDepthBuffer=this.main.storeMultisampledDepthBuffer=trace||v.useAO.value
+    this.main.resolveDepthBuffer=this.main.storeMultisampledDepthBuffer=trace||v.useAO.value||!!this.beamState
     r.setRenderTarget(this.main)
     r.render(scene,camera)
     const hit=trace?(this.reflections??=new ScreenReflections()).render(r,scene,camera,this.main):null
@@ -480,11 +529,43 @@ export class Film {
       r.setRenderTarget(this.ao)
       this.quad.material=this.contact;this.quad.render(r)
     }
+    v.beamTex.value=this.scatter(r,camera)
     v.exposure.value=this.exposure
     r.setRenderTarget(this.ldr)
     this.quad.material=this.result;this.quad.render(r)
     r.setRenderTarget(null)
     this.quad.material=this.fxaa;this.quad.render(r)
+  }
+  // Half-resolution dust scattering; the 1x1 black texture stands in whenever the tier or density skips it.
+  private scatter(r:T.WebGLRenderer,camera:T.PerspectiveCamera):T.Texture{
+    const state=this.beamState
+    this.result.uniforms.useBeam.value=false
+    if(!state||state.density<=0||!state.spot&&!state.shaft)return this.noBeam
+    const target=this.beamTarget??=new T.WebGLRenderTarget(Math.max(1,this.main.width>>1),Math.max(1,this.main.height>>1),
+      {type:this.hdr?T.HalfFloatType:T.UnsignedByteType,depthBuffer:false})
+    const u=this.beamPass.uniforms,{spot,shaft}=state
+    this.result.uniforms.beamPx.value.set(1/target.width,1/target.height)
+    u.zMap.value=this.main.depthTexture
+    u.planes.value.set(camera.near,camera.far)
+    u.invProj.value.copy(camera.projectionMatrixInverse)
+    u.camToWorld.value.copy(camera.matrixWorld)
+    u.density.value=state.density
+    if(spot){
+      const cone=spot.angle
+      u.spotPos.value.setFromMatrixPosition(spot.matrixWorld)
+      u.spotDir.value.setFromMatrixPosition(spot.target.matrixWorld).sub(u.spotPos.value).normalize()
+      u.spotCos.value.set(Math.cos(cone),Math.cos(cone*(1-spot.penumbra)))
+      u.spotColor.value.set(spot.color.r,spot.color.g,spot.color.b).multiplyScalar(spot.intensity)
+    }else u.spotColor.value.set(0,0,0)
+    if(shaft){
+      u.shaftPos.value.copy(shaft.pos)
+      u.shaftColor.value.set(shaft.color.r,shaft.color.g,shaft.color.b)
+      u.shaftSlope.value.copy(shaft.slope??this.noSlope)
+    }else u.shaftColor.value.set(0,0,0)
+    r.setRenderTarget(target)
+    this.quad.material=this.beamPass;this.quad.render(r)
+    this.result.uniforms.useBeam.value=true
+    return target.texture
   }
   // Progressive downsample, then upsample additively back to the 1/2 mip.
   private glare(r:T.WebGLRenderer){
@@ -517,6 +598,7 @@ export class Film {
   dispose(){
     this.releaseReflections()
     this.dissolve.dispose();this.probeBox.geometry.dispose()
-    for(const t of [this.main,this.a,this.b,...this.mips,...this.adapted,this.meterPass,this.downsample,this.upsample,this.ao,this.contact,this.result,this.ldr,this.fxaa,this.glow,this.gauss,this.quad])t.dispose()
+    for(const t of [this.main,this.a,this.b,...this.mips,...this.adapted,this.meterPass,this.downsample,this.upsample,this.ao,this.contact,this.beamPass,this.noBeam,this.result,this.ldr,this.fxaa,this.glow,this.gauss,this.quad])t.dispose()
+    this.beamTarget?.dispose()
   }
 }

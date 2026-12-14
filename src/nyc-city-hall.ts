@@ -10,7 +10,12 @@ const pi=Math.PI
 const radius=44.88,axis=125.25,offset=87.2
 const enter=79.2*pi/180,leave=29.2*pi/180
 const arc=radius*(pi+enter-leave)
-export const hall={bays:12,span:73.15,radius,stairs:6,glass:[2,6,10]}
+// The 240 ft measurement follows the platform edge, on the outside of
+// the bend. Centreline chainage is shorter over the same subtended arc.
+const edge=1.825,length=240*.3048
+// Three tile vaults flank each skylight and separate it from its
+// neighbour. The middle of the platform lines up with the stair arch.
+export const hall={bays:15,edge,length,span:length*radius/(radius+edge),radius,stairs:7,glass:[3,7,11]}
 
 function approach(start:number,r:number,angle:number,k:number){
   const c=Math.cos(angle),s=Math.sin(angle)
