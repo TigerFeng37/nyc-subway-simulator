@@ -22,6 +22,8 @@ const shots=[
   {name:'exterior-elevated-day',url:ELEV,light:'day',view:'exterior',reuse:true},
   {name:'cab-elevated-golden',url:ELEV,light:'golden',view:'cab'},
   {name:'cab-underground',url:UNDER,light:'day',view:'cab'},
+  {name:'cab-elevated-night',url:ELEV,light:'night',view:'cab'},
+  {name:'exterior-elevated-night',url:ELEV,light:'night',view:'exterior',reuse:true},
 ].filter(s=>!only||s.name===only||(s.reuse&&only===s.name))
 
 const server=await createServer({configFile:false,root,logLevel:'warn',server:{host:'127.0.0.1',port,strictPort:true}})
@@ -64,7 +66,8 @@ try{
     await page.waitForTimeout(settle)
     const file=join(out,s.name+'.png')
     await page.screenshot({path:file})
-    console.log(file,((Date.now()-t0)/1000).toFixed(1)+'s')
+    const meter=await page.evaluate(()=>window.__film?.meter?.()).catch(()=>undefined)
+    console.log(file,((Date.now()-t0)/1000).toFixed(1)+'s',meter?JSON.stringify(meter):'')
     if(await page.locator('#heads-up:visible').count()===0)await page.keyboard.press('KeyH')
   }
 }finally{

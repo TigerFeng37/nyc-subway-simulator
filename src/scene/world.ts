@@ -1006,7 +1006,8 @@ export class RailWorld {
       this.camera.updateProjectionMatrix()
     }
     this.film.exposure=mix(.94-.17*station,mix(1.05,1.62,light),outside)
-    this.film.lift=outside
+    // Metering may lift exposure only while the sky is lit; night stays dark.
+    this.film.lift=outside*light
     this.film.dust=this.dustTier.halo?haloGain(this.dust):1
     // Headlight cone, plus the oculus shaft while the loop room is lit by direct sun.
     const shaft=room&&this.hallLight?hallSun(sun).shaft:0
