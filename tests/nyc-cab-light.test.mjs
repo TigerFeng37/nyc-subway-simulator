@@ -19,7 +19,7 @@ import {course} from './nyc-render-helpers.mjs'
 function lightWorld(c){
   const sun=solarPosition(Date.UTC(2026,5,21,5))
   return Object.assign(Object.create(RailWorld.prototype),{
-    course:c,kit:{},resolution:{scale:1},sim:{elapsed:0,stopped:true,current:c.stations[0]},track:new Map(),stations:new Map(),portals:[],
+    course:c,kit:{fixtures(){}},resolution:{scale:1},sim:{elapsed:0,stopped:true,current:c.stations[0]},track:new Map(),stations:new Map(),portals:[],
     train:{floor:c.line.train.floor,cars:[new T.Group()],setInteriorCar(){}},car:0,
     camera:new T.PerspectiveCamera(),openRange:23000,scene:new T.Scene(),focus:new T.Vector3(),
     sunClock:{sample:()=>sun},sunDir:new T.Vector3(),horizon:new T.Color(),fog:new T.FogExp2(),
