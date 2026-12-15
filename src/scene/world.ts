@@ -898,6 +898,9 @@ export class RailWorld {
     // only in a car in sunlight, the structure and street light terms only where some of that
     // light can reach the eye. A portal within 350 m asks for everything.
     this.litWant={near:!!nearCar&&nearStrength>0,structure:exterior>0,soon:this.portals.some(g=>Math.abs(camd-g.at)<350)}
+    // Outdoor fixtures stay on in daylight but vanish beside the sun: ~10% by day, full from
+    // dusk (earlier than street lamps, as canopies shade the platform). Enclosed views keep 1.
+    this.kit.fixtures(mix(1,.1+.9*smoothstep(.1,.6,sun.windows),outside))
     this.kit.structureLight?.fixtures.update(this.camera.position,sun.windows*exterior,prefs.quality==='low')
     this.kit.structureLight?.update(this.renderer,this.scene,this.camera.position,this.sunDir,
       daylight*smoothstep(0,.15,sun.direct),useAmbientOcclusion(prefs,this.resolution.scale)?daylight*light:0,

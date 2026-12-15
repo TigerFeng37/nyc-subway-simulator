@@ -26,6 +26,7 @@ const names={cement:'concrete_wall_009',liner:'concrete_slab_wall_02',bed:'concr
 const dim={cement:1.82,liner:2.1,bed:2.5,stone:1.7,granite:1.8,tile:1.27,porcelain:1.9,grime:2}
 export type LightMode='day'|'dusk'|'night'
 type Mat=T.MeshStandardMaterial|T.MeshBasicMaterial
+const fixtureColors:[string,[number,number,number]][]=[['lamp',[3.6,3.56,3.39]],['strip',[1.44,1.5,1.54]]]
 export class Surfaces{
   readonly tile=dim
   structureLight?:StructureLight
@@ -65,6 +66,18 @@ export class Surfaces{
       ctx.fillStyle=gr;ctx.fillRect(0,0,w,h)
     }))}))
     this.set('bumps',warningStrip(this.keep(studNormals()),()=>this.wear))
+  }
+  // Platform and canopy fixtures glow at night strength by construction. Scale the
+  // emissive colour (a plain uniform: no recompile) so daylight swamps them. The vertex-
+  // coloured copies are separate clones, so update both.
+  private fixtureLevel=1
+  fixtures(level:number){
+    if(Math.abs(level-this.fixtureLevel)<1e-3)return
+    this.fixtureLevel=level
+    for(const [key,base] of fixtureColors){
+      for(const m of [this.items.get(key),this.copies.get(key)])
+        if(m)(m as T.MeshBasicMaterial).color.setRGB(base[0]*level,base[1]*level,base[2]*level)
+    }
   }
   keep<M extends T.Texture>(tex:M):M{
     if(this.released)tex.dispose()
