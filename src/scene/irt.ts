@@ -8,6 +8,7 @@ import {eastAccess,eastColumn,eastUtilities} from './east-midtown.ts'
 import {irtOriginal} from './irt-wall.ts'
 import {stackedAccess} from './atlas-stacked.ts'
 import type {BayContext} from './nyc-bay.ts'
+import {mortarLines} from './mortar-lines.ts'
 export {irtWall} from './irt-wall.ts'
 
 const iron=0x313533,cream=0xe2decf,bronze=0xb3884f,bay=4.572
@@ -143,7 +144,7 @@ function tiledPier(ctx:BayContext,d:number,x:number,i:number){
   const r=grand?.316:id==='636'?.235:.202
   const bottom=f+(grand?.266:.126),top=y-.473
   const shade=grand?0xe6e7e1:id==='634'?0xeae5d9:0xf1ede2
-  const tile=ceramic(b,grand?'square':'subway')
+  const tile=ceramic(b,grand?'square':'subway'),mortar=mortarLines(b)
   const trim=grand?0x9b8c76:id==='634'?0x382f30:0x183453
   b.box('column',d,x,(bottom+top)/2,r*2-.019,top-bottom,r*2-.019,shade)
   b.box('steel',d,x,(bottom+f)/2,r*2+.049,bottom-f,r*2+.049,0x474945)
@@ -159,8 +160,8 @@ function tiledPier(ctx:BayContext,d:number,x:number,i:number){
     const count=Math.ceil((top-bottom)/.1524)
     // Separate mortar returns on the ends of the piers. Keep the light
     // number tiles flush with the adjacent ceramic.
-    for(let j=1;j<count;j++)b.box('base',d+k*r,x,bottom+j*.1524,r*2,.0029,.004,0xaba89c)
-    for(const side of [-1,1])b.box('base',d+k*r,x+side*r*.36,(bottom+top)/2,.0025,top-bottom,.004,0xb1ab9f)
+    for(let j=1;j<count;j++)b.box(mortar,d+k*r,x,bottom+j*.1524,r*2,.0029,.004,0xaba89c)
+    for(const side of [-1,1])b.box(mortar,d+k*r,x+side*r*.36,(bottom+top)/2,.0025,top-bottom,.004,0xb1ab9f)
     if(numeric)flushPanel(b,twin,d,x,f+1.658,w,h,k*(r+.009))
     if(grand){
       b.box('paint',d,x+k*(r+.02),top-.105,.045,.052,r*2+.143,0xd0b67b)

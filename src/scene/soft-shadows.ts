@@ -153,13 +153,13 @@ uniform vec4 softSpot;
 float getShadow( highp sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ){
   ${frame}
   float shadow=1.;
-  if(inFrustum)shadow=orthoShadow(shadowMap,shadowCoord.xyz,slope,softDirectional.x,softDirectional.y,.3,softDirectional.z>.5);
+  if(inFrustum&&shadowIntensity>0.)shadow=orthoShadow(shadowMap,shadowCoord.xyz,slope,softDirectional.x,softDirectional.y,.3,softDirectional.z>.5);
   return mix(1.,shadow,shadowIntensity);
 }
 float getSpotShadow( highp sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ){
   ${frame}
   float shadow=1.;
-  if(inFrustum)shadow=perspShadow(shadowMap,shadowCoord.xyz,slope,softSpot.x,softSpot.y,softSpot.z>.5,vec2(${spot.far.toFixed(1)},${spot.near.toFixed(3)}));
+  if(inFrustum&&shadowIntensity>0.)shadow=perspShadow(shadowMap,shadowCoord.xyz,slope,softSpot.x,softSpot.y,softSpot.z>.5,vec2(${spot.far.toFixed(1)},${spot.near.toFixed(3)}));
   return mix(1.,shadow,shadowIntensity);
 }
 #endif

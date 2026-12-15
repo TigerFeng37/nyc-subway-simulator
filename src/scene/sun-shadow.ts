@@ -2,7 +2,7 @@ import {MeshStandardMaterial,ShaderChunk,Vector3,type DirectionalLight,type Mate
 import type {Frame} from '../course.ts'
 import {mix} from '../lines.ts'
 import {softLight,sunTan} from './soft-shadows.ts'
-import {nearSun,nearSunBlend,nearSunShader} from './near-sun.ts'
+import {facing,nearSun,nearSunBlend,nearSunShader} from './near-sun.ts'
 import {structureShader,type StructureLight} from './structure-light.ts'
 import {streetResponse,streetShader,streetVertex} from './street-lamps.ts'
 import {fixtureReceiver,fixtureShader,fixtureResponse} from './street-lighting.ts'
@@ -20,13 +20,26 @@ const indoorSize=.16
 // themselves, like the cab's, still receive both.
 const overlap=`smoothstep(.314,.498,max(abs(vDirectionalShadowCoord[ i ].x-.5),abs(vDirectionalShadowCoord[ i ].y-.5)))`
 // Kept without the fade: its call must stay on one line for blendSun below.
-const nearChunk=nearSunBlend(ShaderChunk.lights_fragment_begin)
-ShaderChunk.lights_fragment_begin=nearChunk.replace(/directionalLightShadow\.shadowIntensity,/g,
-  `directionalLightShadow.shadowIntensity
+// The lamp's spot shadow likewise needs no lookup on a face turned away from it.
+const nearChunk=nearSunBlend(ShaderChunk.lights_fragment_begin.replace(
+  /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getSpotShadow\([^\n]*?\)) : 1\.0;/g,
+  (_,call:string)=>`{
+    ${facing}
+    if( directLight.visible && receiveShadow )directLight.color*=${call.replace('spotLightShadow.shadowIntensity,','spotLightShadow.shadowIntensity*shadowFacing,')};
+  }`))
+ShaderChunk.lights_fragment_begin=nearChunk.replace(/directionalLightShadow\.shadowIntensity\*shadowFacing,/g,
+  `directionalLightShadow.shadowIntensity*shadowFacing
 #ifdef SUN_FADE
 *(1.-${overlap})
 #endif
 ,`)
+// A light that adds nothing here (switched off, out of its cone or range: three marks it not
+// visible) skips its whole BRDF, not only its shadow lookup. The test is on a uniform-fed value,
+// so the branch is coherent across the draw, and it needs no change of program when a light
+// goes dark, unlike hiding the light.
+ShaderChunk.lights_fragment_begin=ShaderChunk.lights_fragment_begin.replace(
+  /\n(\s*)RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);/g,
+  '\n$1if( directLight.visible ) RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );')
 // Interpolate visibility, so a beam present in both maps still casts
 // just one shadow. At low sun angles a street can leave the far plane
 // of the narrow map before reaching its left or right boundary.
@@ -60,32 +73,46 @@ const skyLight=`
       saturate(dot(geometryNormal,geometryViewDir)),1.-.35*blocked,material.roughness);
   }
 `
+// Two parts of the lit shader do nothing in some places: the cabin sun map when the viewer
+// is outside the car or the sun is off, and the structure/street light terms when no daylight
+// or street light reaches the eye (tunnels). The world flips these when it has compiled the
+// other program in the background (lit-variants.ts), so a switch never stalls a frame.
+export const litVariant={near:true,structure:true}
 const wrapped=new WeakSet<Material['onBeforeCompile']>()
 export function softenShadowBoundary(m:Material,light?:StructureLight,distant='1.'){
   if(!(m instanceof MeshStandardMaterial)||wrapped.has(m.onBeforeCompile))return
   const compile=m.onBeforeCompile,key=m.customProgramCacheKey()
   const spill=light?streetResponse(m.name):0
   const local=light&&fixtureReceiver(m.name)
-  m.customProgramCacheKey=()=>key+(light?'-structure-light-'+distant+'-'+spill+(local?'-fixtures':''):'-shadow-edge')+'-near'
+  // Ground that shades itself through `distant` keeps its terms: they are not a no-op there.
+  const droppable=distant==='1.'
+  const lit=()=>!!light&&!(droppable&&!litVariant.structure)
+  m.customProgramCacheKey=()=>key+(light?'-structure-light-'+distant+'-'+spill+(local?'-fixtures':''):'-shadow-edge')+
+    (light&&!lit()?'-bare':'')+(litVariant.near?'-near':'-far')
   m.onBeforeCompile=function(shader,renderer){
     compile.call(this,shader,renderer)
+    // Every variant of a material shares one uniform table (the last compile's), so all of
+    // them register all uniforms; only the GLSL differs.
     Object.assign(shader.uniforms,nearSun.uniforms)
+    const near=litVariant.near?'#define NEAR_SUN\n':''
     if(light){
       Object.assign(shader.uniforms,light.uniforms)
+      if(local)Object.assign(shader.uniforms,light.fixtures.uniforms)
+      if(spill)Object.assign(shader.uniforms,light.lamps.uniforms)
+    }
+    if(lit()){
       if(local){
-        Object.assign(shader.uniforms,light.fixtures.uniforms)
         shader.fragmentShader=fixtureShader+shader.fragmentShader.replace('#include <lights_fragment_end>',
           '#include <lights_fragment_end>\n'+fixtureResponse)
       }
       if(spill){
-        Object.assign(shader.uniforms,light.lamps.uniforms)
         shader.vertexShader=streetVertex+shader.vertexShader.replace('#include <project_vertex>',`
           #include <project_vertex>
           streetAddress=streetAt(vec4(transformed,1.));
         `)
         shader.fragmentShader=streetShader+'varying vec4 streetAddress;\n'+shader.fragmentShader
       }
-      shader.fragmentShader='#define NEAR_SUN\n'+structureShader+nearSunShader+blendSun+shader.fragmentShader
+      shader.fragmentShader=near+structureShader+(litVariant.near?nearSunShader:'')+blendSun+shader.fragmentShader
         .replace('#include <lights_fragment_begin>',`
           vec3 worldPoint=cameraPosition-vViewPosition*mat3(viewMatrix);
           vec3 worldFace=nonPerturbedNormal*mat3(viewMatrix);
@@ -95,7 +122,7 @@ export function softenShadowBoundary(m:Material,light?:StructureLight,distant='1
           reflectedLight.indirectDiffuse+=material.diffuseContribution*streetSpill(streetAddress.xy,streetAddress.z,
             worldFace,${spill}*streetAddress.w*structureRange(worldPoint)${local?'*(1.-.82*streetPower.x)':''});
         `:''))
-    }else shader.fragmentShader=`#define NEAR_SUN\n#define SUN_FADE\n`+nearSunShader+shader.fragmentShader
+    }else shader.fragmentShader=near+'#define SUN_FADE\n'+(litVariant.near?nearSunShader:'')+shader.fragmentShader
   }
   wrapped.add(m.onBeforeCompile)
 }

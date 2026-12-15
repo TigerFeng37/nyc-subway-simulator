@@ -215,15 +215,27 @@ void main(){
 const fxaa=`
 uniform sampler2D inputFrame;
 uniform vec2 pixel;
+uniform float sharpness;
 varying vec2 vUv;
 float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
 void main(){
   vec3 m=texture2D(inputFrame,vUv).rgb;
   float lM=luma(m);
-  float lNW=luma(texture2D(inputFrame,vUv+vec2(-1.,1.)*pixel).rgb),lNE=luma(texture2D(inputFrame,vUv+vec2(1.,1.)*pixel).rgb);
-  float lSW=luma(texture2D(inputFrame,vUv+vec2(-1.,-1.)*pixel).rgb),lSE=luma(texture2D(inputFrame,vUv+vec2(1.,-1.)*pixel).rgb);
+  vec3 cNW=texture2D(inputFrame,vUv+vec2(-1.,1.)*pixel).rgb,cNE=texture2D(inputFrame,vUv+vec2(1.,1.)*pixel).rgb;
+  vec3 cSW=texture2D(inputFrame,vUv+vec2(-1.,-1.)*pixel).rgb,cSE=texture2D(inputFrame,vUv+vec2(1.,-1.)*pixel).rgb;
+  float lNW=luma(cNW),lNE=luma(cNE),lSW=luma(cSW),lSE=luma(cSE);
   float lo=min(lM,min(min(lNW,lNE),min(lSW,lSE))),hi=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
-  if(hi-lo<max(.0312,hi*.125)){gl_FragColor=vec4(m,1.);return;}
+  if(hi-lo<max(.0312,hi*.125)){
+    // Flat of the image, away from edges FXAA touches. Contrast-adaptive sharpen (AMD CAS) on the
+    // five taps already fetched: lifts texture detail lost to a reduced render scale. Off at scale 1.
+    if(sharpness>0.){
+      vec3 mn=min(m,min(min(cNW,cNE),min(cSW,cSE))),mx=max(m,max(max(cNW,cNE),max(cSW,cSE)));
+      vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-3)),0.,1.));
+      float w=-max(amp.r,max(amp.g,amp.b))/mix(8.,5.,sharpness);
+      m=clamp((m+w*(cNW+cNE+cSW+cSE))/(1.+4.*w),0.,1.);
+    }
+    gl_FragColor=vec4(m,1.);return;
+  }
   vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
   float reduce=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
   dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+reduce),-8.,8.)*pixel;
@@ -354,6 +366,10 @@ export class Film {
   /** 0..1: how far metering may raise exposure; 0 keeps tunnels and night dark. */
   set lift(v:number){this.result.uniforms.lift.value=v}
   /** Lamp halo gain (1 = unchanged); underground dust widens the halos. */
+  /** 0 leaves the output untouched; above 0 sharpens (the game uses 0.35 at most) the flat areas after a reduced render scale. */
+  set sharpness(v:number){this.fxaa.uniforms.sharpness.value=v}
+  get sharpness(){return this.fxaa.uniforms.sharpness.value as number}
+  get samples(){return this.main.samples}
   set dust(v:number){this.result.uniforms.dustHalo.value=v}
   /** Dust scattering of the headlight and skylight shafts; null skips the pass. */
   beam(state:{density:number,spot?:T.SpotLight,shaft?:{pos:T.Vector3,color:T.Color,slope?:T.Vector2}}|null){this.beamState=state}
@@ -401,7 +417,7 @@ export class Film {
     }})
     this.ldr=new T.WebGLRenderTarget(16,16,{type:T.UnsignedByteType,depthBuffer:false})
     this.fxaa=new T.ShaderMaterial({vertexShader,fragmentShader:fxaa,depthTest:false,depthWrite:false,uniforms:{
-      inputFrame:{value:this.ldr.texture},pixel:{value:new T.Vector2()}
+      inputFrame:{value:this.ldr.texture},pixel:{value:new T.Vector2()},sharpness:{value:0}
     }})
     this.noBeam.needsUpdate=true
     this.quad=new FullScreenQuad(this.result)
@@ -488,6 +504,12 @@ export class Film {
       else return this.compileDust(scene,camera)
     }
     finally{renderer.setRenderTarget(previous)}
+  }
+  /** Run a compile on the linear offscreen target, so it builds the program the lit pass uses. */
+  compileOnMain(run:()=>void){
+    const renderer=this.renderer,previous=renderer.getRenderTarget()
+    renderer.setRenderTarget(this.main)
+    try{run()}finally{renderer.setRenderTarget(previous)}
   }
   // Compile the beam pass and the (normally invisible) motes program up front, so the first portal
   // for a player who starts outdoors does not stall on a driver compile. Runs inside prepare's target.

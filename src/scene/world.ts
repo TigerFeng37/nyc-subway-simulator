@@ -16,6 +16,7 @@ import {Sky} from './sky.ts'
 import {aimSun,softenShadowBoundary} from './sun-shadow.ts'
 import {softLight,softQuality,softShadowMap} from './soft-shadows.ts'
 import {insideCar,nearSun} from './near-sun.ts'
+import {LitVariants,type LitWant} from './lit-variants.ts'
 import {StructureLight} from './structure-light.ts'
 import {Surfaces,type LightMode} from './materials.ts'
 import {PI,type Batch} from './geometry.ts'
@@ -34,7 +35,7 @@ import {blendPassage,standingZ,walkAlong} from './aisle.ts'
 import {Film} from './post.ts'
 import {StationProbe} from './station-probe.ts'
 import {SaloonProbe} from './saloon-probe.ts'
-import {frameBudget,ResolutionPolicy,useAmbientOcclusion} from './adaptive.ts'
+import {frameBudget,HighAdapt,ResolutionPolicy,useAmbientOcclusion} from './adaptive.ts'
 import {ios} from '../ios.ts'
 import {DustMotes} from './dust-motes.ts'
 import {dustDensity,dustTier,hazeCoefficient,haloGain,type DustTier} from './dust.ts'
@@ -170,6 +171,10 @@ export class RailWorld {
   private point=new T.Vector3()
   private focus=new T.Vector3()
   private resolution=new ResolutionPolicy()
+  private highAdapt=new HighAdapt()
+  private variants?:LitVariants
+  private litGroups=[[this.lamp,this.fill],[this.bounce],this.dots]
+  private litWant:LitWant={near:true,structure:true,soon:false}
   private closed=false
   private loaded=false
   private canvas:HTMLCanvasElement
@@ -543,10 +548,19 @@ export class RailWorld {
   resize(w?:number,h?:number){
     if(!w||!h){w=this.canvas.clientWidth||window.innerWidth;h=this.canvas.clientHeight||window.innerHeight}
     const {ratio,pixels,samples}=frameBudget(prefs.quality,ios)
-    const m=this.resolution.scale*Math.min(devicePixelRatio||1,ratio,Math.sqrt(pixels/(w*h)))
+    const high=prefs.quality==='high',adapt=this.highAdapt
+    const base=Math.min(devicePixelRatio||1,ratio,Math.sqrt(pixels/(w*h)))
+    if(high)adapt.configure(w*h*base*base,samples)
+    const scale=high?adapt.scale:this.resolution.scale
+    const m=scale*base
     const width=Math.round(w*m),height=Math.round(h*m)
     if(width!==this.canvas.width||height!==this.canvas.height)this.renderer.setSize(width,height,false)
-    this.film.resize(width,height,useAmbientOcclusion(prefs,this.resolution.scale),samples)
+    // High keeps every effect; only MSAA and the pixel count adapt (see HighAdapt).
+    this.film.sharpness=high?Math.min(.35,Math.max(0,1-scale)):0
+    this.film.resize(width,height,useAmbientOcclusion(prefs,scale),high&&!adapt.msaa?0:samples)
+    const info=(globalThis as {__render?:Record<string,unknown>}).__render??={}
+    Object.assign(info,{quality:prefs.quality,scale,msaa:this.film.samples,width,height,sharpness:this.film.sharpness,
+      ...(high?{adapt:adapt.state}:{})})
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
   }
   updateSettings(){
@@ -561,7 +575,7 @@ export class RailWorld {
       this.film.releaseReflections()
       this.probe.dispose();this.localEnv?.dispose();this.localEnv=undefined
     }
-    this.resolution.reset()
+    this.resolution.reset();this.highAdapt.reset()
     this.resize()
   }
   private timeOfDay(){
@@ -866,15 +880,24 @@ export class RailWorld {
       this.direct.intensity*=1-.66*station
       this.ambient.color.lerp(sunlit,.32*station)
     }
-    this.direct.shadow.autoUpdate=!this.direct.shadow.map||this.direct.intensity>0
+    // The shadow of a light this dim (the tunnel's 0.05) is below what the eye can tell, and
+    // its filter is the dearest part of the lit pass: fade it out rather than switch it.
+    const sunShadow=smoothstep(.05,.16,this.direct.intensity)
+    this.direct.shadow.intensity=sunShadow
+    this.direct.shadow.autoUpdate=!this.direct.shadow.map||sunShadow>0
     // The directional lamp in a tunnel is artificial. Bring in the
     // wider outdoor shadows only as that light turns towards the sun.
     const exterior=smoothstep(.62,.98,outside)
     const daylight=prefs.quality==='low'?0:exterior
     // Fittings a few centimetres proud of the cab wall need a finer sun map.
     const car=this.train.cars[this.listenerCar]
-    nearSun.update(this.renderer,car&&insideCar(car,this.camera.position,this.train)?car:undefined,
-      this.camera.position,this.sunDir,daylight*smoothstep(0,.15,sun.direct),prefs.quality==='high')
+    const nearCar=car&&insideCar(car,this.camera.position,this.train)?car:undefined
+    const nearStrength=daylight*smoothstep(0,.15,sun.direct)
+    nearSun.update(this.renderer,nearCar,this.camera.position,this.sunDir,nearStrength,prefs.quality==='high')
+    // What the lit shader needs compiled in right now (see lit-variants.ts): the cabin sun map
+    // only in a car in sunlight, the structure and street light terms only where some of that
+    // light can reach the eye. A portal within 350 m asks for everything.
+    this.litWant={near:!!nearCar&&nearStrength>0,structure:exterior>0,soon:this.portals.some(g=>Math.abs(camd-g.at)<350)}
     this.kit.structureLight?.fixtures.update(this.camera.position,sun.windows*exterior,prefs.quality==='low')
     this.kit.structureLight?.update(this.renderer,this.scene,this.camera.position,this.sunDir,
       daylight*smoothstep(0,.15,sun.direct),useAmbientOcclusion(prefs,this.resolution.scale)?daylight*light:0,
@@ -1058,7 +1081,7 @@ export class RailWorld {
   }
   private updateReflections(){
     const skyline=this.city
-    const enabled=prefs.quality!=='low'&&this.resolution.scale>.71
+    const enabled=prefs.quality!=='low'&&(prefs.quality==='high'||this.resolution.scale>.71)
     this.film.screenReflections=enabled&&!!this.course.line.nyc&&this.mode!=='cab'&&this.mode!=='front'
     const city=enabled&&skyline instanceof NYCSkyline&&!this.course.tunnel(this.eyeDistance)?skyline.reflection:undefined
     const crossing=this.rivers.reflect(this.renderer,this.camera,city)
@@ -1134,14 +1157,24 @@ export class RailWorld {
   }
   render(now=performance.now()){
     if(!this.loaded||this.closed)return
-    if(prefs.quality==='auto'&&this.resolution.sample(now))this.resize()
+    if(prefs.quality==='auto'?this.resolution.sample(now):prefs.quality==='high'&&this.highAdapt.sample(now))this.resize()
     this.kit.groundReflection.reset()
     this.advance();this.locate()
     const hidden=this.loopVisibility()
     try{this.draw()}finally{if(hidden)for(const o of hidden)o.visible=true}
   }
+  private litVariants(){
+    this.variants??=new LitVariants(this.renderer,this.scene,run=>this.film.compileOnMain(run),()=>{
+      const list=this.renderer.renderLists.get(this.scene,0)
+      return [...list.opaque,...list.transmissive,...list.transparent]
+    })
+    // The headlamp pair (and the lamp's shadow pass), the saloon fill and the platform lamps
+    // each go dark together. The other train's headlight comes and goes with traffic: leave it.
+    this.variants.update(performance.now(),this.camera,this.litGroups??=[[this.lamp,this.fill],[this.bounce],this.dots],this.litWant)
+  }
   private draw(){
     this.lights()
+    this.litVariants()
     this.updateCommuters()
     const now=performance.now(),camd=this.eyeDistance,axis=this.course.frame(camd)
     this.motes.track(axis.dx,axis.dz)
@@ -1183,7 +1216,7 @@ export class RailWorld {
   }
   dispose(){
     if(this.closed)return
-    this.closed=true;this.signal.abort()
+    this.closed=true;this.variants?.dispose();this.signal.abort()
     for(const b of this.track.values())b.dispose()
     for(const b of this.stations.values())b.dispose()
     this.track.clear();this.stations.clear()

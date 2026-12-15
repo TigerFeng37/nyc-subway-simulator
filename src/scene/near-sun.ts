@@ -17,17 +17,20 @@ export const nearSunShader=/* glsl */`
   uniform highp sampler2D nearSunDepth;
   uniform mat4 nearSunView;
   uniform vec3 nearSunParams;
-  void nearSunAt(vec3 point,vec3 n,out float weight,out float lit){
-    weight=0.;lit=1.;
-    if(nearSunParams.x<=0.)return;
+  // Cheap part, evaluated once per fragment: how much the cabin map governs this point.
+  float nearSunWeight(vec3 point,vec3 n){
+    if(nearSunParams.x<=0.)return 0.;
     vec3 q=(nearSunView*vec4(point+n*.003,1.)).xyz*.5+.5;
     vec3 e=abs(q-.5);
-    weight=nearSunParams.x*(1.-smoothstep(.425,.5,max(max(e.x,e.y),e.z)));
-    if(weight<=0.)return;
+    return nearSunParams.x*(1.-smoothstep(.425,.5,max(max(e.x,e.y),e.z)));
+  }
+  // The filter itself: only for fragments that face the sun and have weight.
+  float nearSunLit(vec3 point,vec3 n){
+    vec3 q=(nearSunView*vec4(point+n*.003,1.)).xyz*.5+.5;
     q.z-=.004/${depth}.;
     vec3 t=normalize(cross(n,abs(n.y)<.9?vec3(0,1,0):vec3(1,0,0)));
     mat3 view=mat3(nearSunView)*.5;
-    lit=orthoShadow(nearSunDepth,q,softSlope(view*t,view*cross(n,t)),nearSunParams.y,1.3,.12,nearSunParams.z>.5);
+    return orthoShadow(nearSunDepth,q,softSlope(view*t,view*cross(n,t)),nearSunParams.y,1.3,.12,nearSunParams.z>.5);
   }
 `
 // Evaluated once per fragment, ahead of the light loop. The shared chunk
@@ -37,21 +40,38 @@ const nearSunSetup=`
 #ifdef NEAR_SUN
   vec3 nearPoint=cameraPosition-vViewPosition*mat3(viewMatrix);
   vec3 nearFace=nonPerturbedNormal*mat3(viewMatrix);
-  float nearW,nearLit;
-  nearSunAt(nearPoint,nearFace,nearW,nearLit);
+  float nearW=nearSunWeight(nearPoint,nearFace);
+#endif
+`
+// A face turned away from a light (N.L <= 0) receives nothing from it, whatever its shadow
+// says, so the filter is skipped: the call stays (its screen derivatives need every pixel of
+// a quad) but gets a shadow intensity of zero. A clearcoat has its own normal: keep it exact.
+export const facing=`
+  float shadowFacing=1.;
+#ifndef USE_CLEARCOAT
+  shadowFacing=dot( geometryNormal, directLight.direction )>0.?1.:0.;
 #endif
 `
 // Wrap the directional shadow lookup of lights_fragment_begin.
 export function nearSunBlend(chunk:string){
   let hit=false
-  const out=nearSunSetup+chunk.replace(/getShadow\( directionalShadowMap\[ i \][^\n]*?\)/,call=>{
+  const out=nearSunSetup+chunk.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap\[ i \][^\n]*?\)) : 1\.0;/,(_,raw:string)=>{
     hit=true
+    const call=raw.replace('directionalLightShadow.shadowIntensity,','directionalLightShadow.shadowIntensity*shadowFacing,')
     return `
+  if( directLight.visible && receiveShadow ){
+    ${facing}
+    float sunShadow;
 #ifdef NEAR_SUN
-  (nearW>.999?nearLit:mix(${call},nearLit,nearW))
+    float nearL=1.;
+    if(nearW>0.&&shadowFacing>0.)nearL=nearSunLit(nearPoint,nearFace);
+    sunShadow=nearL;
+    if(nearW<.999)sunShadow=mix(${call},nearL,nearW);
 #else
-  ${call}
+    sunShadow=${call};
 #endif
+    directLight.color*=sunShadow;
+  }
   `
   })
   if(!hit)throw new Error('near-sun: directional getShadow call not found in lights_fragment_begin')

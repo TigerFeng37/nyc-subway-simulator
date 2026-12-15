@@ -4,6 +4,7 @@ import {canvasMap} from './materials.ts'
 import {chain,broadwayJoin,lexJoin,lexLevel,eighthEnd,ghost18,railElevation,splitStart,stubEnd,throat,trunk,fourWide,splitBroadway} from '../nyc-trackwork.ts'
 import {trackOffsets} from '../union.ts'
 import {ceramic} from './irt-surfaces.ts'
+import {mortarLines} from './mortar-lines.ts'
 
 const dark=0x292824,steel=0x52473b,old=0x473d34
 const iGrid=(a:number,z:number,step:number,draw:(d:number,i:number)=>void)=>{
@@ -331,12 +332,12 @@ export function canalStops(b:Batch,rails:number[],a:number,z:number,f:number,y:n
 // end return and a centre recess are visible ahead of an arriving L.
 export function eighthAvenueStops(b:Batch,rails:number[],f:number,roof:number){
   const d=chain(b.course,eighthEnd),k=b.course.dir
-  const tile=ceramic(b,'square')
+  const tile=ceramic(b,'square'),mortar=mortarLines(b)
   for(const [i,x] of rails.entries()){
     const s=i?-1:1,wall=d-k*1.68
     b.box('base',wall,x+s*.38,roof*.5,4.238,roof+.888,.261,0xf8f6f2)
-    for(let j=1;j<32;j++)b.box('base',wall+k*.133,x+s*.38,j*.1524,4.23,.004,.006,0xb2aaa4)
-    for(let j=-13;j<=13;j++)b.box('base',wall+k*.133,x+s*.38+j*.1524,roof/2,.004,roof,.006,0xb2aaa4)
+    for(let j=1;j<32;j++)b.box(mortar,wall+k*.133,x+s*.38,j*.1524,4.23,.004,.006,0xb2aaa4)
+    for(let j=-13;j<=13;j++)b.box(mortar,wall+k*.133,x+s*.38+j*.1524,roof/2,.004,roof,.006,0xb2aaa4)
     for(const h of [.21,roof-.211])b.box('column',wall+k*.173,x+s*.38,h,4.21,.17,.147,dark)
     const side=x+s*2.11
     b.sweep(tile,Math.min(d,wall),Math.max(d,wall),[[side,.21],[side,roof]],0xeee9dc,1.2192)
