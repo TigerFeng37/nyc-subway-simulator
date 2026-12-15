@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {Matrix4,Vector3} from 'three'
+import {Matrix4,MeshStandardMaterial,ShaderLib,Vector3} from 'three'
+import {softenShadowBoundary} from '../src/scene/sun-shadow.ts'
+import {StructureLight} from '../src/scene/structure-light.ts'
 import {WindowSpill,WINDOW_SPILL_MAX,spillTint} from '../src/scene/window-spill.ts'
 
 const eye=new Vector3()
@@ -65,4 +67,49 @@ test('door pattern fields',()=>{
   assert.equal(s.uniforms.windowSpillPattern.value,1)
   s.update([car(10)],eye,1,false)
   assert.equal(s.uniforms.windowSpillPattern.value,0)
+})
+
+function compiled(name,light){
+  const m=new MeshStandardMaterial({name})
+  softenShadowBoundary(m,light)
+  const {vertexShader,fragmentShader}=ShaderLib.standard
+  const source={uniforms:{},vertexShader,fragmentShader}
+  m.onBeforeCompile(source)
+  return {m,source}
+}
+
+test('world materials receive the spill term',()=>{
+  const light=new StructureLight()
+  for(const name of ['sleeper','paint']){
+    const {source}=compiled(name,light)
+    assert.match(source.fragmentShader,/windowSpillLight\(/)
+    assert.match(source.fragmentShader,/#define WINDOW_SPILL_MAX 16/)
+    assert.equal(source.uniforms.windowSpill,light.spill.uniforms.windowSpill)
+  }
+  light.dispose()
+})
+
+test('the spill term also applies where the structure terms are dropped (tunnels)',async()=>{
+  const {litVariant}=await import('../src/scene/sun-shadow.ts')
+  const light=new StructureLight()
+  litVariant.structure=false
+  try{
+    const {source}=compiled('sleeper',light)
+    assert.match(source.fragmentShader,/windowSpillLight\(/)
+  }finally{litVariant.structure=true;light.dispose()}
+})
+
+test('cache key does not depend on spill state',()=>{
+  const light=new StructureLight(),{m}=compiled('sleeper',light)
+  const before=m.customProgramCacheKey()
+  light.spill.update([car(10)],eye,1,false)
+  assert.equal(m.customProgramCacheKey(),before)
+  light.spill.update([],eye,0,true)
+  assert.equal(m.customProgramCacheKey(),before)
+  light.dispose()
+})
+
+test('materials without a structure light are not patched',()=>{
+  const {source}=compiled('sleeper')
+  assert.doesNotMatch(source.fragmentShader,/windowSpillLight/)
 })

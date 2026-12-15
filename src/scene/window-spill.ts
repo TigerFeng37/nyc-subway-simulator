@@ -74,3 +74,43 @@ export class WindowSpill{
     for(let i=0;i<n;i++)picks[i].car=null
   }
 }
+
+// One record per car (see update): [3i]=(centre xyz, half length), [3i+1]=(axis x, axis z,
+// half width, door pitch), [3i+2]=(tint*weight rgb, first door). Each side of the car is a
+// soft emitter band; surfaces under the car (out<=0) get nothing from it.
+export const windowSpillShader=/* glsl */`
+  #define WINDOW_SPILL_MAX ${WINDOW_SPILL_MAX}
+  uniform vec4 windowSpill[3*WINDOW_SPILL_MAX];
+  uniform int windowSpillCount;
+  uniform float windowSpillPattern;
+  // 1 at a door centre, 0 in the window run between doors.
+  float doorNotch(float x,float pitch,float blur){
+    return 1.-smoothstep(.55,.55+blur,abs(x-pitch*round(x/pitch)));
+  }
+  vec3 windowSpillLight(vec3 p,vec3 n){
+    vec3 E=vec3(0.);
+    for(int i=0;i<WINDOW_SPILL_MAX;i++){
+      if(i>=windowSpillCount)break;
+      vec4 a=windowSpill[3*i],b=windowSpill[3*i+1],c=windowSpill[3*i+2];
+      vec3 d=p-a.xyz;
+      vec2 axis=b.xy;
+      float along=dot(d.xz,axis);
+      float side=dot(d.xz,vec2(-axis.y,axis.x));
+      float out_=abs(side)-b.z;
+      if(out_<=0.)continue;
+      float dy=d.y,r2=out_*out_+dy*dy;
+      float blur=.45+.55*out_;
+      float box=smoothstep(-a.w-blur,-a.w+blur,along)*(1.-smoothstep(a.w-blur,a.w+blur,along));
+      float door=b.w>0.?1.-.85*windowSpillPattern*doorNotch(along-c.w,b.w,blur):1.;
+      vec3 perp=vec3(-axis.y,0.,axis.x);
+      vec3 L=normalize(-sign(side)*perp*out_-vec3(0.,dy,0.));
+      float cosR=max(0.,dot(n,L));
+      float cosE=out_*inversesqrt(r2);
+      E+=c.rgb*box*door*cosR*cosE*1.6/(1.+r2);
+    }
+    return E;
+  }
+`
+export const windowSpillResponse=/* glsl */`
+  if(windowSpillCount>0)reflectedLight.directDiffuse+=material.diffuseContribution*windowSpillLight(worldPoint,worldFace);
+`
