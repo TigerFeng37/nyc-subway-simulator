@@ -13,6 +13,13 @@ import profiles from '../train/saloon-lighting.json' with {type:'json'}
 export const WINDOW_SPILL_MAX=16
 const FADE_NEAR=120,FADE_FAR=150,BAND=1.375
 
+// Record [3i+1].w packs door pitch and count as pitch+count*DOOR_COUNT_SCALE (pitch < scale).
+export const DOOR_COUNT_SCALE=1000
+export function decodeDoors(w:number){
+  const count=Math.floor(w/DOOR_COUNT_SCALE)
+  return {count,pitch:w-count*DOOR_COUNT_SCALE}
+}
+
 export interface SpillCar{matrix:Matrix4;series:string;length:number;width:number;floor:number;doors:readonly number[]}
 
 export function spillTint(series:string):[number,number,number]{
@@ -67,7 +74,7 @@ export class WindowSpill{
       const tint=cachedTint(c.series),doors=c.doors
       const pitch=doors.length>1?(doors[doors.length-1]-doors[0])/(doors.length-1):0
       t[3*i].set(e[12],e[13]+c.floor+BAND,e[14],c.length/2)
-      t[3*i+1].set(e[8]/h,e[10]/h,c.width/2,pitch)
+      t[3*i+1].set(e[8]/h,e[10]/h,c.width/2,pitch+doors.length*DOOR_COUNT_SCALE)
       t[3*i+2].set(tint[0]*w,tint[1]*w,tint[2]*w,doors.length?doors[0]:0)
     }
     u.windowSpillCount.value=count
@@ -84,8 +91,9 @@ export const windowSpillShader=/* glsl */`
   uniform int windowSpillCount;
   uniform float windowSpillPattern;
   // 1 at a door centre, 0 in the window run between doors.
-  float doorNotch(float x,float pitch,float blur){
-    return 1.-smoothstep(.55,.55+blur,abs(x-pitch*round(x/pitch)));
+  // Only between the first and last door: the index is clamped to 0..n-1.
+  float doorNotch(float x,float pitch,float n,float blur){
+    return 1.-smoothstep(.55,.55+blur,abs(x-pitch*clamp(round(x/pitch),0.,n-1.)));
   }
   vec3 windowSpillLight(vec3 p,vec3 n){
     vec3 E=vec3(0.);
@@ -101,7 +109,8 @@ export const windowSpillShader=/* glsl */`
       float dy=d.y,r2=out_*out_+dy*dy;
       float blur=.45+.55*out_;
       float box=smoothstep(-a.w-blur,-a.w+blur,along)*(1.-smoothstep(a.w-blur,a.w+blur,along));
-      float door=b.w>0.?1.-.85*windowSpillPattern*doorNotch(along-c.w,b.w,blur):1.;
+      float doors=floor(b.w/${DOOR_COUNT_SCALE}.),pitch=b.w-doors*${DOOR_COUNT_SCALE}.;
+      float door=pitch>0.?1.-.85*windowSpillPattern*doorNotch(along-c.w,pitch,doors,blur):1.;
       vec3 perp=vec3(-axis.y,0.,axis.x);
       vec3 L=normalize(-sign(side)*perp*out_-vec3(0.,dy,0.));
       float cosR=max(0.,dot(n,L));

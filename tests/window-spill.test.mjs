@@ -3,7 +3,7 @@ import test from 'node:test'
 import {Matrix4,MeshStandardMaterial,ShaderLib,Vector3} from 'three'
 import {softenShadowBoundary} from '../src/scene/sun-shadow.ts'
 import {StructureLight} from '../src/scene/structure-light.ts'
-import {WindowSpill,WINDOW_SPILL_MAX,spillTint} from '../src/scene/window-spill.ts'
+import {WindowSpill,WINDOW_SPILL_MAX,spillTint,decodeDoors} from '../src/scene/window-spill.ts'
 
 const eye=new Vector3()
 const car=(x,rot=0,series='R62A')=>({
@@ -62,11 +62,23 @@ test('door pattern fields',()=>{
   const s=new WindowSpill()
   s.update([car(10)],eye,1,true)
   const a=s.uniforms.windowSpill.value
-  assert.ok(Math.abs(a[1].w-5.543333)<1e-3)
+  const d=decodeDoors(a[1].w)
+  assert.equal(d.count,4)
+  assert.ok(Math.abs(d.pitch-5.543333)<1e-3)
   assert.equal(a[2].w,-7.87)
   assert.equal(s.uniforms.windowSpillPattern.value,1)
   s.update([car(10)],eye,1,false)
   assert.equal(s.uniforms.windowSpillPattern.value,0)
+})
+
+test('door count and pitch round-trip through the record',()=>{
+  assert.deepEqual(decodeDoors(4005.5),{count:4,pitch:1.5*3+1})
+  const s=new WindowSpill()
+  s.update([{...car(0),doors:[0,5]},{...car(1),doors:[2]}],eye,1,true)
+  const t=s.uniforms.windowSpill.value
+  assert.equal(decodeDoors(t[1].w).count,2)
+  assert.ok(Math.abs(decodeDoors(t[1].w).pitch-5)<1e-3)
+  assert.deepEqual(decodeDoors(t[4].w),{count:1,pitch:0})
 })
 
 function compiled(name,light){
