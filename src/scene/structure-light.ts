@@ -3,7 +3,6 @@ import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import {StreetLamps} from './street-lamps.ts'
 import {StreetLighting} from './street-lighting.ts'
 import {softCore,sunTan} from './soft-shadows.ts'
-import {WindowSpill} from './window-spill.ts'
 
 // Keep the small, moving shadow map for the train, passengers and nearby
 // rail detail. Static structures can share a much wider projection, even
@@ -107,7 +106,6 @@ export const structureShader=/* glsl */`
 export class StructureLight{
   readonly lamps=new StreetLamps()
   readonly fixtures=new StreetLighting()
-  readonly spill=new WindowSpill()
   readonly uniforms={
     structureDepth:new T.Uniform<T.DepthTexture|null>(null),
     structureView:new T.Uniform(new T.Matrix4()),

@@ -18,7 +18,7 @@ import {softLight,softQuality,softShadowMap} from './soft-shadows.ts'
 import {insideCar,nearSun} from './near-sun.ts'
 import {LitVariants,type LitWant} from './lit-variants.ts'
 import {StructureLight} from './structure-light.ts'
-import type {SpillCar} from './window-spill.ts'
+import {UNDERGROUND_STRENGTH,windowSpill,type SpillCar} from './window-spill.ts'
 import {Surfaces,type LightMode} from './materials.ts'
 import {PI,type Batch} from './geometry.ts'
 import {gapAt,isTube,trackSection,tunnelLight} from './way.ts'
@@ -368,7 +368,7 @@ export class RailWorld {
     // entire shadow lookup with receiveShadow, so these non-receivers
     // keep their original lighting without a second set of PBR programs.
     if(train!==this.train)for(const car of train.cars)car.traverse(o=>{
-      if(o instanceof T.Mesh&&!o.receiveShadow)softenShadowBoundary(o.material)
+      if(o instanceof T.Mesh&&!o.receiveShadow)softenShadowBoundary(o.material,undefined,'1.',false)
     })
     this.finished.add(train)
   }
@@ -384,7 +384,7 @@ export class RailWorld {
     for(const car of this.train.cars){
       car.traverse(o=>{
         if(o instanceof T.Mesh){
-          softenShadowBoundary(o.material)
+          softenShadowBoundary(o.material,undefined,'1.',false)
           o.castShadow=!o.material.transparent
           o.receiveShadow=true
         }
@@ -920,11 +920,11 @@ export class RailWorld {
     // dusk (earlier than street lamps, as canopies shade the platform). Enclosed views keep 1.
     this.kit.fixtures(mix(1,.1+.9*smoothstep(.1,.6,sun.windows),outside))
     this.kit.structureLight?.fixtures.update(this.camera.position,sun.windows*exterior,prefs.quality==='low')
-    const spill=this.kit.structureLight?.spill
-    if(spill){
+    const spill=windowSpill
+    {
       // Dev only: lets a harness read the spill uniforms or stub update() to time its cost.
       if(import.meta.env?.DEV&&typeof window!=='undefined')(window as any).__spill=spill
-      const strength=mix(1,smoothstep(.1,.6,sun.windows),outside)
+      const strength=mix(UNDERGROUND_STRENGTH,smoothstep(.1,.6,sun.windows),outside)
       this.spillBuffer.length=0
       // Strength 0 (daytime outdoors) skips the packing: the shader count is zeroed by update.
       if(strength>0){

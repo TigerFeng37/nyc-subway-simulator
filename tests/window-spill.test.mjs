@@ -3,7 +3,7 @@ import test from 'node:test'
 import {Matrix4,MeshStandardMaterial,ShaderLib,Vector3} from 'three'
 import {softenShadowBoundary} from '../src/scene/sun-shadow.ts'
 import {StructureLight} from '../src/scene/structure-light.ts'
-import {WindowSpill,WINDOW_SPILL_MAX,spillTint,decodeDoors} from '../src/scene/window-spill.ts'
+import {WindowSpill,windowSpill,WINDOW_SPILL_MAX,spillTint,decodeDoors} from '../src/scene/window-spill.ts'
 
 const eye=new Vector3()
 const car=(x,rot=0,series='R62A')=>({
@@ -81,9 +81,9 @@ test('door count and pitch round-trip through the record',()=>{
   assert.deepEqual(decodeDoors(t[4].w),{count:1,pitch:0})
 })
 
-function compiled(name,light){
+function compiled(name,light,receives=true){
   const m=new MeshStandardMaterial({name})
-  softenShadowBoundary(m,light)
+  softenShadowBoundary(m,light,'1.',receives)
   const {vertexShader,fragmentShader}=ShaderLib.standard
   const source={uniforms:{},vertexShader,fragmentShader}
   m.onBeforeCompile(source)
@@ -96,7 +96,7 @@ test('world materials receive the spill term',()=>{
     const {source}=compiled(name,light)
     assert.match(source.fragmentShader,/windowSpillLight\(/)
     assert.match(source.fragmentShader,/#define WINDOW_SPILL_MAX 16/)
-    assert.equal(source.uniforms.windowSpill,light.spill.uniforms.windowSpill)
+    assert.equal(source.uniforms.windowSpill,windowSpill.uniforms.windowSpill)
   }
   light.dispose()
 })
@@ -114,14 +114,35 @@ test('the spill term also applies where the structure terms are dropped (tunnels
 test('cache key does not depend on spill state',()=>{
   const light=new StructureLight(),{m}=compiled('sleeper',light)
   const before=m.customProgramCacheKey()
-  light.spill.update([car(10)],eye,1,false)
+  windowSpill.update([car(10)],eye,1,false)
   assert.equal(m.customProgramCacheKey(),before)
-  light.spill.update([],eye,0,true)
+  windowSpill.update([],eye,0,true)
   assert.equal(m.customProgramCacheKey(),before)
   light.dispose()
 })
 
-test('materials without a structure light are not patched',()=>{
-  const {source}=compiled('sleeper')
-  assert.doesNotMatch(source.fragmentShader,/windowSpillLight/)
+test('materials wrapped without a structure light still receive the spill and share its uniforms',()=>{
+  const {m,source}=compiled('sleeper')
+  assert.match(source.fragmentShader,/windowSpillLight\(/)
+  assert.equal(source.uniforms.windowSpill,windowSpill.uniforms.windowSpill)
+  assert.equal(source.uniforms.windowSpillCount,windowSpill.uniforms.windowSpillCount)
+  assert.match(m.customProgramCacheKey(),/-wspill/)
+})
+
+test('rolling stock opted out never receives the spill',()=>{
+  for(const light of [undefined,new StructureLight()]){
+    const {m,source}=compiled('car-body',light,false)
+    assert.doesNotMatch(source.fragmentShader,/windowSpillLight/)
+    assert.equal(source.uniforms.windowSpill,undefined)
+    assert.doesNotMatch(m.customProgramCacheKey(),/wspill/)
+    light?.dispose()
+  }
+})
+
+test('the world wraps train materials with the spill opted out',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const src=await readFile(new URL('../src/scene/world.ts',import.meta.url),'utf8')
+  const calls=[...src.matchAll(/softenShadowBoundary\(o\.material[^)]*\)/g)].map(m=>m[0])
+  assert.equal(calls.length,2)
+  for(const c of calls)assert.match(c,/,false\)$/)
 })

@@ -11,6 +11,10 @@ import {Matrix4,Vector3,Vector4} from 'three'
 import profiles from '../train/saloon-lighting.json' with {type:'json'}
 
 export const WINDOW_SPILL_MAX=16
+const SPILL_REACH=24
+// Tunnel walls are pale tile close to the car and the eye is dark-adapted, so the full outdoor
+// gain clips there: underground runs at this share of it.
+export const UNDERGROUND_STRENGTH=.2
 const FADE_NEAR=120,FADE_FAR=150,BAND=1.375
 
 // Record [3i+1].w packs door pitch and count as pitch+count*DOOR_COUNT_SCALE (pitch < scale).
@@ -105,7 +109,9 @@ export const windowSpillShader=/* glsl */`
       float along=dot(d.xz,axis);
       float side=dot(d.xz,vec2(-axis.y,axis.x));
       float out_=abs(side)-b.z;
-      if(out_<=0.)continue;
+      // Cheap early-outs before the heavy math: at gain 24 the falloff 24/(1+r2) is under .04
+      // past ${SPILL_REACH} m (invisible at night exposure), and the band ends ${SPILL_REACH} m beyond the car's ends.
+      if(out_<=0.||out_>${SPILL_REACH}.||abs(along)>a.w+${SPILL_REACH}.)continue;
       float dy=d.y,r2=out_*out_+dy*dy;
       float blur=.45+.55*out_;
       float box=smoothstep(-a.w-blur,-a.w+blur,along)*(1.-smoothstep(a.w-blur,a.w+blur,along));
@@ -115,7 +121,7 @@ export const windowSpillShader=/* glsl */`
       vec3 L=normalize(-sign(side)*perp*out_-vec3(0.,dy,0.));
       float cosR=max(0.,dot(n,L));
       float cosE=out_*inversesqrt(r2);
-      E+=c.rgb*box*door*cosR*cosE*24./(1.+r2);
+      E+=c.rgb*box*door*cosR*cosE*24./(1.+r2)*(1.-smoothstep(${SPILL_REACH*.65},${SPILL_REACH}.,out_));
     }
     return E;
   }
@@ -123,3 +129,6 @@ export const windowSpillShader=/* glsl */`
 export const windowSpillResponse=/* glsl */`
   if(windowSpillCount>0)reflectedLight.directDiffuse+=material.diffuseContribution*windowSpillLight(worldPoint,worldFace);
 `
+
+// One shared table for the whole scene: every wrapped world material registers these uniforms.
+export const windowSpill=new WindowSpill()

@@ -6,7 +6,7 @@ import {facing,nearSun,nearSunBlend,nearSunShader} from './near-sun.ts'
 import {structureShader,type StructureLight} from './structure-light.ts'
 import {streetResponse,streetShader,streetVertex} from './street-lamps.ts'
 import {fixtureReceiver,fixtureShader,fixtureResponse} from './street-lighting.ts'
-import {windowSpillResponse,windowSpillShader} from './window-spill.ts'
+import {windowSpill,windowSpillResponse,windowSpillShader} from './window-spill.ts'
 
 const right=new Vector3(),up=new Vector3(),forward=new Vector3()
 const indoor=new Vector3(-12,22,-12)
@@ -90,7 +90,8 @@ function spillWindows(shader:{fragmentShader:string},lit:boolean){
   shader.fragmentShader=windowSpillShader+shader.fragmentShader.replace(anchor,anchor+'\n{'+point+windowSpillResponse+'}')
 }
 const wrapped=new WeakSet<Material['onBeforeCompile']>()
-export function softenShadowBoundary(m:Material,light?:StructureLight,distant='1.'){
+// `receivesSpill` is false for rolling stock: train materials never take window light from cars.
+export function softenShadowBoundary(m:Material,light?:StructureLight,distant='1.',receivesSpill=true){
   if(!(m instanceof MeshStandardMaterial)||wrapped.has(m.onBeforeCompile))return
   const compile=m.onBeforeCompile,key=m.customProgramCacheKey()
   const spill=light?streetResponse(m.name):0
@@ -98,7 +99,7 @@ export function softenShadowBoundary(m:Material,light?:StructureLight,distant='1
   // Ground that shades itself through `distant` keeps its terms: they are not a no-op there.
   const droppable=distant==='1.'
   const lit=()=>!!light&&!(droppable&&!litVariant.structure)
-  m.customProgramCacheKey=()=>key+(light?'-structure-light-'+distant+'-'+spill+(local?'-fixtures':'')+'-wspill':'-shadow-edge')+
+  m.customProgramCacheKey=()=>key+(light?'-structure-light-'+distant+'-'+spill+(local?'-fixtures':''):'-shadow-edge')+(receivesSpill?'-wspill':'')+
     (light&&!lit()?'-bare':'')+(litVariant.near?'-near':'-far')
   m.onBeforeCompile=function(shader,renderer){
     compile.call(this,shader,renderer)
@@ -110,8 +111,8 @@ export function softenShadowBoundary(m:Material,light?:StructureLight,distant='1
       Object.assign(shader.uniforms,light.uniforms)
       if(local)Object.assign(shader.uniforms,light.fixtures.uniforms)
       if(spill)Object.assign(shader.uniforms,light.lamps.uniforms)
-      Object.assign(shader.uniforms,light.spill.uniforms)
     }
+    if(receivesSpill)Object.assign(shader.uniforms,windowSpill.uniforms)
     if(lit()){
       if(local){
         shader.fragmentShader=fixtureShader+shader.fragmentShader.replace('#include <lights_fragment_end>',
@@ -135,7 +136,7 @@ export function softenShadowBoundary(m:Material,light?:StructureLight,distant='1
             worldFace,${spill}*streetAddress.w*structureRange(worldPoint)${local?'*(1.-.82*streetPower.x)':''});
         `:''))
     }else shader.fragmentShader=near+'#define SUN_FADE\n'+(litVariant.near?nearSunShader:'')+shader.fragmentShader
-    if(light)spillWindows(shader,lit())
+    if(receivesSpill)spillWindows(shader,lit())
   }
   wrapped.add(m.onBeforeCompile)
 }
