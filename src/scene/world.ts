@@ -18,6 +18,7 @@ import {softLight,softQuality,softShadowMap} from './soft-shadows.ts'
 import {insideCar,nearSun} from './near-sun.ts'
 import {LitVariants,type LitWant} from './lit-variants.ts'
 import {StructureLight} from './structure-light.ts'
+import type {SpillCar} from './window-spill.ts'
 import {Surfaces,type LightMode} from './materials.ts'
 import {PI,type Batch} from './geometry.ts'
 import {gapAt,isTube,trackSection,tunnelLight} from './way.ts'
@@ -98,6 +99,23 @@ export class RailWorld {
   private saloons=new Map<string,SaloonProbe>()
   private saloonPaint?:T.Material[]=[]
   private finished=new WeakSet<Train>()
+  // One record per car, made once and reused: the window spill reads these every frame.
+  private spillCars=new WeakMap<T.Group,SpillCar>()
+  private spillBuffer:SpillCar[]=[]
+  private spillTrain=(train:Train)=>{
+    for(const car of train.cars){
+      if(!car.visible||!car.parent)continue
+      let rec=this.spillCars.get(car)
+      if(!rec)this.spillCars.set(car,rec={matrix:new T.Matrix4(),series:'',length:0,width:0,floor:0,doors:train.doors})
+      // Cars move before this frame's render() refreshes matrixWorld: compose the car's pose here
+      // (its parent never moves) rather than updating the whole car subtree and its flags.
+      car.updateMatrix()
+      rec.matrix.multiplyMatrices(car.parent.matrixWorld,car.matrix)
+      rec.series=train.stock.spec.series
+      rec.length=train.length;rec.width=train.width;rec.floor=train.floor;rec.doors=train.doors
+      this.spillBuffer.push(rec)
+    }
+  }
   traffic?:Traffic
   private parallel?:ParallelService
   private adjacent?:AdjacentTraffic
@@ -902,6 +920,19 @@ export class RailWorld {
     // dusk (earlier than street lamps, as canopies shade the platform). Enclosed views keep 1.
     this.kit.fixtures(mix(1,.1+.9*smoothstep(.1,.6,sun.windows),outside))
     this.kit.structureLight?.fixtures.update(this.camera.position,sun.windows*exterior,prefs.quality==='low')
+    const spill=this.kit.structureLight?.spill
+    if(spill){
+      const strength=mix(1,smoothstep(.1,.6,sun.windows),outside)
+      this.spillBuffer.length=0
+      // Strength 0 (daytime outdoors) skips the packing: the shader count is zeroed by update.
+      if(strength>0){
+        this.spillTrain(this.train)
+        if(this.traffic)this.spillTrain(this.traffic.consist)
+        if(this.parallel)this.spillTrain(this.parallel.consist)
+        this.adjacent?.eachTrain(this.spillTrain)
+      }
+      spill.update(this.spillBuffer,this.camera.position,strength,prefs.quality!=='low')
+    }
     this.kit.structureLight?.update(this.renderer,this.scene,this.camera.position,this.sunDir,
       daylight*smoothstep(0,.15,sun.direct),useAmbientOcclusion(prefs,this.resolution.scale)?daylight*light:0,
       prefs.quality==='high',exterior)
