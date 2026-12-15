@@ -47,7 +47,7 @@ const pts=Array.from({length:16},(_,i)=>{
 // every `stride`-th tap, `count` of them, each as a GLSL statement
 const unroll=(count:number,stride:number,body:(offset:string)=>string)=>
   Array.from({length:count},(_,i)=>`{vec2 o=softRot(vec2(${pts[i*stride]}),spin)*RADIUS;${body('o')}}`).join('\n    ')
-// blocker search: High 8 taps (+ centre), Auto 4
+// blocker search: sun 4 taps (+ centre), spot 8; Auto halves
 const search=(sample:string)=>(n:number,stride:number)=>unroll(n,stride,()=>
   `float d=texture(map,c.xy+o).r;float b=step(d,c.z+dot(g,o));sum+=b*${sample};n+=b;`)
 const filter=(n:number,stride:number,fine:boolean)=>unroll(n,stride,()=>fine?
@@ -55,6 +55,23 @@ const filter=(n:number,stride:number,fine:boolean)=>unroll(n,stride,()=>fine?
 const radius=(code:string,r:string)=>code.replace(/RADIUS/g,r)
 const both=(f:(n:number,stride:number)=>string,r:string,high:number,low:number)=>
   `if(full){${radius(f(high,16/high),r)}}else{${radius(f(low,16/low),r)}}`
+
+// Disc filter of radius r (uv). Up to ~3 texels: bilinear taps in one
+// fixed orientation (smooth, noise-free); wider penumbrae are soft enough
+// for 16 nearest taps with per-pixel noise. Reduced halves both. The
+// bilinear taps cost four fetches each and dominate the lit pass, so the
+// sun (small, sharp penumbrae) uses 4 where the lamp's spot uses 8.
+const softFilterFn=(name:string,small:number)=>/* glsl */`
+float ${name}(highp sampler2D map,vec3 c,vec2 g,float r,vec2 spin,bool full){
+  float lit=0.;
+  if(r*float(textureSize(map,0).x)<3.){
+    spin=vec2(.92388,.38268);
+    ${both((n,st)=>filter(n,st,true),'r',small,small/2)}
+    return lit/(full?${small}.:${small/2}.);
+  }
+  ${both((n,st)=>filter(n,st,false),'r',16,8)}
+  return lit/(full?16.:8.);
+}`
 
 // The core is shared with the cached structure map, so it is guarded.
 export const softCore=/* glsl */`
@@ -90,19 +107,8 @@ float softCompare(highp sampler2D map,vec2 uv,float z){
     texelFetch(map,clamp(b+ivec2(1,1),ivec2(0),hi),0).r));
   return mix(mix(l.x,l.y,f.x),mix(l.z,l.w,f.x),f.y);
 }
-// Disc filter of radius r (uv). Up to ~3 texels: 8 bilinear taps in one
-// fixed orientation (smooth, noise-free); wider penumbrae are soft enough
-// for 16 nearest taps with per-pixel noise. Reduced halves both.
-float softFilter(highp sampler2D map,vec3 c,vec2 g,float r,vec2 spin,bool full){
-  float lit=0.;
-  if(r*float(textureSize(map,0).x)<3.){
-    spin=vec2(.92388,.38268);
-    ${both((n,st)=>filter(n,st,true),'r',8,4)}
-    return lit/(full?8.:4.);
-  }
-  ${both((n,st)=>filter(n,st,false),'r',16,8)}
-  return lit/(full?16.:8.);
-}
+${softFilterFn('softFilter',8)}
+${softFilterFn('softFilterSun',4)}
 // Orthographic (sun, tunnel directional light). pen: uv width of penumbra
 // per unit of depth difference. reach: deepest blocker searched (depth).
 float orthoShadow(highp sampler2D map,vec3 c,vec2 g,float pen,float minTexels,float reach,bool full){
@@ -111,12 +117,12 @@ float orthoShadow(highp sampler2D map,vec3 c,vec2 g,float pen,float minTexels,fl
   if(pen>0.){
     float sr=min(.5*pen*min(c.z,reach),softCap);
     float d0=texture(map,c.xy).r,b0=step(d0,c.z),sum=b0*d0,n=b0;
-    ${both(search('d'),'sr',8,4)}
+    ${both(search('d'),'sr',4,2)}
     if(n==0.)return 1.;
-    if(n==(full?9.:5.))return 0.;
+    if(n==(full?5.:3.))return 0.;
     r=clamp(.5*pen*(c.z-sum/n),r,max(r,softCap));
   }
-  return softFilter(map,c,g,r,spin,full);
+  return softFilterSun(map,c,g,r,spin,full);
 }
 // Perspective (spot): the penumbra at the receiver is
 // size*(dr-db)/db wide, a fraction size/(2 tan(half fov)) per unit of
