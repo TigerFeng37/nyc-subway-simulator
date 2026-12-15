@@ -20,6 +20,13 @@ export function spillTint(series:string):[number,number,number]{
   return [p.tint[0]*k,p.tint[1]*k,p.tint[2]*k]
 }
 
+const tints=new Map<string,[number,number,number]>()
+function cachedTint(series:string){
+  let t=tints.get(series)
+  if(!t)tints.set(series,t=spillTint(series))
+  return t
+}
+
 function smoothstep(a:number,b:number,x:number){
   const t=Math.min(1,Math.max(0,(x-a)/(b-a)))
   return t*t*(3-2*t)
@@ -57,7 +64,7 @@ export class WindowSpill{
     for(let i=0;i<count;i++){
       const {car,d}=picks[i],c=car!,e=c.matrix.elements,w=strength*(1-smoothstep(FADE_NEAR,FADE_FAR,d))
       const h=Math.hypot(e[8],e[10])||1
-      const tint=spillTint(c.series),doors=c.doors
+      const tint=cachedTint(c.series),doors=c.doors
       const pitch=doors.length>1?(doors[doors.length-1]-doors[0])/(doors.length-1):0
       t[3*i].set(e[12],e[13]+c.floor+BAND,e[14],c.length/2)
       t[3*i+1].set(e[8]/h,e[10]/h,c.width/2,pitch)
