@@ -115,7 +115,7 @@ export const windowSpillShader=/* glsl */`
       vec3 L=normalize(-sign(side)*perp*out_-vec3(0.,dy,0.));
       float cosR=max(0.,dot(n,L));
       float cosE=out_*inversesqrt(r2);
-      E+=c.rgb*box*door*cosR*cosE*1.6/(1.+r2);
+      E+=c.rgb*box*door*cosR*cosE*24./(1.+r2);
     }
     return E;
   }

@@ -922,6 +922,8 @@ export class RailWorld {
     this.kit.structureLight?.fixtures.update(this.camera.position,sun.windows*exterior,prefs.quality==='low')
     const spill=this.kit.structureLight?.spill
     if(spill){
+      // Dev only: lets a harness read the spill uniforms or stub update() to time its cost.
+      if(import.meta.env?.DEV&&typeof window!=='undefined')(window as any).__spill=spill
       const strength=mix(1,smoothstep(.1,.6,sun.windows),outside)
       this.spillBuffer.length=0
       // Strength 0 (daytime outdoors) skips the packing: the shader count is zeroed by update.
