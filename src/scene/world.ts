@@ -206,6 +206,8 @@ export class RailWorld {
   constructor(canvas:HTMLCanvasElement,sim:Simulation,net:Network,mode:CameraType,feed?:{vehicles:Vehicle[],now:number},
               sunClock:Pick<SolarClock,'sample'>&{readonly timestamp?:number}=new SolarClock()){
     this.sunClock=sunClock
+    // Dev only: lets a harness read the spill uniforms or stub update() to time its cost.
+    if(import.meta.env?.DEV&&typeof window!=='undefined')(window as any).__spill=windowSpill
     this.canvas=canvas;this.snapshot=feed
     this.renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',antialias:false,alpha:false,stencil:false})
     this.renderer.info.autoReset=false
@@ -920,21 +922,16 @@ export class RailWorld {
     // dusk (earlier than street lamps, as canopies shade the platform). Enclosed views keep 1.
     this.kit.fixtures(mix(1,.1+.9*smoothstep(.1,.6,sun.windows),outside))
     this.kit.structureLight?.fixtures.update(this.camera.position,sun.windows*exterior,prefs.quality==='low')
-    const spill=windowSpill
-    {
-      // Dev only: lets a harness read the spill uniforms or stub update() to time its cost.
-      if(import.meta.env?.DEV&&typeof window!=='undefined')(window as any).__spill=spill
-      const strength=mix(UNDERGROUND_STRENGTH,smoothstep(.1,.6,sun.windows),outside)
-      this.spillBuffer.length=0
-      // Strength 0 (daytime outdoors) skips the packing: the shader count is zeroed by update.
-      if(strength>0){
-        this.spillTrain(this.train)
-        if(this.traffic)this.spillTrain(this.traffic.consist)
-        if(this.parallel)this.spillTrain(this.parallel.consist)
-        this.adjacent?.eachTrain(this.spillTrain)
-      }
-      spill.update(this.spillBuffer,this.camera.position,strength,prefs.quality!=='low')
+    const strength=mix(UNDERGROUND_STRENGTH,smoothstep(.1,.6,sun.windows),outside)
+    this.spillBuffer.length=0
+    // Strength 0 (daytime outdoors) skips the packing: the shader count is zeroed by update.
+    if(strength>0){
+      this.spillTrain(this.train)
+      if(this.traffic)this.spillTrain(this.traffic.consist)
+      if(this.parallel)this.spillTrain(this.parallel.consist)
+      this.adjacent?.eachTrain(this.spillTrain)
     }
+    windowSpill.update(this.spillBuffer,this.camera.position,strength,prefs.quality!=='low')
     this.kit.structureLight?.update(this.renderer,this.scene,this.camera.position,this.sunDir,
       daylight*smoothstep(0,.15,sun.direct),useAmbientOcclusion(prefs,this.resolution.scale)?daylight*light:0,
       prefs.quality==='high',exterior)

@@ -3,7 +3,7 @@ import test from 'node:test'
 import {Matrix4,MeshStandardMaterial,ShaderLib,Vector3} from 'three'
 import {softenShadowBoundary} from '../src/scene/sun-shadow.ts'
 import {StructureLight} from '../src/scene/structure-light.ts'
-import {WindowSpill,windowSpill,WINDOW_SPILL_MAX,spillTint,decodeDoors} from '../src/scene/window-spill.ts'
+import {WindowSpill,windowSpill,WINDOW_SPILL_MAX,spillTint,DOOR_COUNT_SCALE} from '../src/scene/window-spill.ts'
 
 const eye=new Vector3()
 const car=(x,rot=0,series='R62A')=>({
@@ -57,6 +57,11 @@ test('tint follows the model',()=>{
   ;[1,.781,.54].forEach((v,i)=>assert.ok(Math.abs(t[i]-v*k)<1e-9))
   assert.deepEqual(spillTint('nope'),spillTint('R160'))
 })
+
+function decodeDoors(w){
+  const count=Math.floor(w/DOOR_COUNT_SCALE)
+  return {count,pitch:w-count*DOOR_COUNT_SCALE}
+}
 
 test('door pattern fields',()=>{
   const s=new WindowSpill()

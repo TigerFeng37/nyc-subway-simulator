@@ -19,10 +19,6 @@ const FADE_NEAR=120,FADE_FAR=150,BAND=1.375
 
 // Record [3i+1].w packs door pitch and count as pitch+count*DOOR_COUNT_SCALE (pitch < scale).
 export const DOOR_COUNT_SCALE=1000
-export function decodeDoors(w:number){
-  const count=Math.floor(w/DOOR_COUNT_SCALE)
-  return {count,pitch:w-count*DOOR_COUNT_SCALE}
-}
 
 export interface SpillCar{matrix:Matrix4;series:string;length:number;width:number;floor:number;doors:readonly number[]}
 
@@ -51,13 +47,14 @@ export class WindowSpill{
   }
   private readonly picks:{car:SpillCar|null,d:number}[]=[]
 
-  update(cars:Iterable<SpillCar>,eye:Vector3,strength:number,pattern:boolean){
+  update(cars:readonly SpillCar[],eye:Vector3,strength:number,pattern:boolean){
     const u=this.uniforms
     u.windowSpillPattern.value=pattern?1:0
     u.windowSpillCount.value=0
     if(!(strength>0))return
     let n=0
-    for(const car of cars){
+    for(let k=0;k<cars.length;k++){
+      const car=cars[k]
       const e=car.matrix.elements,dx=e[12]-eye.x,dy=e[13]-eye.y,dz=e[14]-eye.z
       const d=Math.hypot(dx,dy,dz)
       if(d>=FADE_FAR)continue
@@ -87,8 +84,8 @@ export class WindowSpill{
 }
 
 // One record per car (see update): [3i]=(centre xyz, half length), [3i+1]=(axis x, axis z,
-// half width, door pitch), [3i+2]=(tint*weight rgb, first door). Each side of the car is a
-// soft emitter band; surfaces under the car (out<=0) get nothing from it.
+// half width, door pitch + door count*DOOR_COUNT_SCALE),
+// [3i+2]=(tint*weight rgb, first door). Each side of the car is a soft emitter band; surfaces under the car (out<=0) get nothing from it.
 export const windowSpillShader=/* glsl */`
   #define WINDOW_SPILL_MAX ${WINDOW_SPILL_MAX}
   uniform vec4 windowSpill[3*WINDOW_SPILL_MAX];
