@@ -110,6 +110,7 @@ export class Rivers{
       const water=this.coney=new T.Mesh(geometry,this.material)
       water.position.set(origin.x,.192,origin.z)
       water.name='Coney Island Creek and Lower Bay'
+      water.userData.noSSR=true
       this.scene.add(water)
       this.lowerBay=new FerryTraffic('coney',water.position,this.kit,this.material,this.scene)
     }
@@ -124,6 +125,7 @@ export class Rivers{
       const water=this.flushing=new T.Mesh(flushingSurface(),this.material)
       water.position.set(x,creekLevel,z)
       water.name='Flushing Creek'
+      water.userData.noSSR=true
       this.scene.add(water)
     }
     if(this.flushing)this.flushing.visible=byCreek

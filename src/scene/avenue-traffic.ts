@@ -41,6 +41,7 @@ export class AvenueTraffic{
 
   constructor(scene:T.Scene,kit:Surfaces,c:Course,roads:Road[]){
     this.group.name='Traffic beneath the elevated lines'
+    this.group.userData.noSSR=true
     scene.add(this.group)
     this.near=new RoadFleet(this.group,kit,64)
     this.far=new RoadFleet(this.group,kit,128,true)

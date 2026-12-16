@@ -8,7 +8,7 @@ import {studNormals,warningStrip} from './tactile.ts'
 import {stationWear} from './station-wear.ts'
 import {wearMap} from './wear-map.ts'
 import {prefs} from '../preferences.ts'
-import {fitImage,ios} from '../ios.ts'
+import {fitImage,mobile,textureAnisotropy} from '../ios.ts'
 import type {CarPrints} from '../train/stock.ts'
 export const latin='"Inter Variable",Arial,sans-serif'
 export const font=latin
@@ -19,8 +19,8 @@ export function canvasMap(w:number,h:number,draw:(ctx:CanvasRenderingContext2D,w
   if(scale!==1)ctx.scale(canvas.width/w,canvas.height/h)
   draw(ctx,w,h)
   const tex=new T.CanvasTexture(canvas)
-  if(ios)tex.addEventListener('dispose',()=>{canvas.width=canvas.height=0})
-  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
+  if(mobile)tex.addEventListener('dispose',()=>{canvas.width=canvas.height=0})
+  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=textureAnisotropy(8)
   return tex
 }
 const names={cement:'concrete_wall_009',liner:'concrete_slab_wall_02',bed:'concrete_floor_03',stone:'gravel_stones',granite:'granite_tile_03',tile:'long_white_tiles',porcelain:'interior_tiles',grime:'metal_plate_02'}
@@ -37,6 +37,7 @@ export class Surfaces{
   private textures=new Set<T.Texture>()
   private items=new Map<string,Mat>()
   private copies=new Map<string,Mat>()
+  private solids=new Map<string,Mat>()
   private signUsers=new Map<string,number>()
   private progress=0
   private wear?:T.DataTexture
@@ -72,14 +73,14 @@ export class Surfaces{
   }
   // Platform and canopy fixtures glow at night strength by construction. Scale the
   // emissive colour (a plain uniform: no recompile) so daylight swamps them. The vertex-
-  // coloured copies are separate clones, so update both.
+  // coloured and solid copies are separate clones, so update all of them.
   private fixtureLevel=1
   fixtures(level:number,sky?:T.Color){
     if(sky)this.portalSky.copy(sky).multiplyScalar(.39+3.48*sky.g)
     if(Math.abs(level-this.fixtureLevel)<1e-3)return
     this.fixtureLevel=level
     for(const [key,base] of fixtureColors){
-      for(const m of [this.items.get(key),this.copies.get(key)])
+      for(const m of [this.items.get(key),this.copies.get(key),this.solids.get(key)])
         if(m)(m as T.MeshBasicMaterial).color.setRGB(base[0]*level,base[1]*level,base[2]*level)
     }
   }
@@ -131,22 +132,47 @@ export class Surfaces{
       if(!m)continue
       if(m.map){m.map.dispose();this.textures.delete(m.map)}
       this.copies.get(key)?.dispose();this.copies.delete(key)
+      this.solids.get(key)?.dispose();this.solids.delete(key)
       m.dispose();this.items.delete(key)
     }
   }
-  material(key:string,vertex=false):Mat{
+  private clone(mat:Mat){
+    const m=mat.clone()
+    // Material.clone omits shader hooks.
+    m.onBeforeCompile=mat.onBeforeCompile
+    m.customProgramCacheKey=mat.customProgramCacheKey
+    return m
+  }
+  material(key:string,vertex=false,solid=false):Mat{
     const mat=this.items.get(key)
     if(!mat)throw Error('Unknown material '+key)
-    if(!vertex)return mat
-    if(!this.copies.has(key)){
-      const m=mat.clone()
-      // Material.clone omits shader hooks. Swept track and structures use
-      // this vertex-coloured copy, sharing the same maps as the instances.
-      m.onBeforeCompile=mat.onBeforeCompile
-      m.customProgramCacheKey=mat.customProgramCacheKey
-      m.vertexColors=true;this.copies.set(key,m)
+    if(vertex){
+      if(!this.copies.has(key)){
+        // Swept track and structures use this vertex-coloured copy, sharing
+        // the same maps as the instances.
+        const m=this.clone(mat)
+        m.side=T.DoubleSide;m.vertexColors=true;this.copies.set(key,m)
+      }
+      return this.copies.get(key)!
     }
-    return this.copies.get(key)!
+    if(solid&&mat.side!==T.FrontSide){
+      if(!this.solids.has(key)){
+        const m=this.clone(mat)
+        m.side=T.FrontSide
+        // Callers animate lights and emissive trims via kit.material(key).
+        // Forward live appearance properties so FrontSide solids stay in sync.
+        for(const prop of ['color','emissive','emissiveIntensity','opacity','visible'] as const){
+          if(prop in mat)Object.defineProperty(m,prop,{
+            configurable:true,enumerable:true,
+            get:()=>(mat as unknown as Record<string,unknown>)[prop],
+            set:v=>{(mat as unknown as Record<string,unknown>)[prop]=v}
+          })
+        }
+        this.solids.set(key,m)
+      }
+      return this.solids.get(key)!
+    }
+    return mat
   }
   private daylight?:Promise<void>
   loadOutdoor(step=()=>{}){
@@ -161,7 +187,7 @@ export class Surfaces{
       sky('sky','kloofendal_38d_partly_cloudy_puresky'),
       sky('darkSky','qwantani_dusk_1_puresky'),
       new T.TextureLoader().loadAsync('/art/facades.png').then(tex=>{
-        tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;this.facades=this.keep(tex);step()
+        tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=textureAnisotropy(8);this.facades=this.keep(tex);step()
       })
     ]).then(()=>{}).catch(error=>{this.daylight=undefined;throw error})
   }
@@ -173,7 +199,7 @@ export class Surfaces{
     const surface=async(name:string,type:string)=>{
       const tex=this.keep(await loader.loadAsync('/materials/'+name+'_'+type+'.jpg'))
       tex.wrapS=tex.wrapT=T.RepeatWrapping
-      tex.anisotropy=type==='Diffuse'?8:4
+      tex.anisotropy=type==='Diffuse'?textureAnisotropy(8):4
       if(type==='Diffuse')tex.colorSpace=T.SRGBColorSpace
       step()
       return tex
@@ -185,7 +211,7 @@ export class Surfaces{
     }
     const print=async()=>{
       const img=this.keep(await (prints?.image('posters')??loader.loadAsync('/art/posters.png')))
-      img.colorSpace=T.SRGBColorSpace;img.anisotropy=8
+      img.colorSpace=T.SRGBColorSpace;img.anisotropy=textureAnisotropy(8)
       for(let n=0;n<4;n++){
         const t=this.keep(img.clone())
         t.offset.set(n%2*.5+.002,(n<2?.5:0)+.002);t.repeat.set(.496,.496)
@@ -225,8 +251,8 @@ export class Surfaces{
     this.released=true
     this.structureLight?.dispose()
     this.groundReflection.dispose()
-    for(const m of [...this.items.values(),...this.copies.values()])m.dispose()
+    for(const m of [...this.items.values(),...this.copies.values(),...this.solids.values()])m.dispose()
     for(const t of this.textures)t.dispose()
-    this.items.clear();this.copies.clear();this.textures.clear();this.signUsers.clear()
+    this.items.clear();this.copies.clear();this.solids.clear();this.textures.clear();this.signUsers.clear()
   }
 }

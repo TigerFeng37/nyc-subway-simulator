@@ -4,8 +4,8 @@ export const minScalePercent=64
 
 // Bound allocations before shader warmup. Frame-time adaptation starts
 // after the first render and cannot prevent a kill during station loading.
-export function frameBudget(quality:Preferences['quality'],ios:boolean){
-  if(ios){
+export function frameBudget(quality:Preferences['quality'],mobile:boolean){
+  if(mobile){
     if(quality==='high')return {ratio:1.5,pixels:960000,samples:0}
     if(quality==='low')return {ratio:1,pixels:540000,samples:0}
     return {ratio:1.25,pixels:720000,samples:0}
@@ -92,6 +92,10 @@ export class HighAdapt{
   scale=1
   msaa=true
   target=frameTarget
+  private readonly floorScale:number
+  constructor(floorScale=highFloorScale){
+    this.floorScale=floorScale
+  }
   private hasMsaa=true
   private floor=1
   private built=false
@@ -124,7 +128,7 @@ export class HighAdapt{
     if(!this.hasMsaa)this.msaa=false
     if(Math.abs(basePixels-this.lastBase)>.01*basePixels){this.cap=0;this.trial=this.strike=null}
     this.lastBase=basePixels
-    const floor=Math.min(1,Math.max(highFloorScale,Math.sqrt(lowPixels/Math.max(1,basePixels))))
+    const floor=Math.min(1,Math.max(this.floorScale,Math.sqrt(lowPixels/Math.max(1,basePixels))))
     if(floor===this.floor&&this.built)return
     this.built=true;this.floor=floor
     const levels=[1]
@@ -226,4 +230,10 @@ export class HighAdapt{
     this.probeAt=now;this.strike=null
     return this.change(now,false)
   }
+}
+
+/** Auto shares HighAdapt's 60 fps MSAA-first ladder down to `minScalePercent / 100`
+ * (0.64), where automatic AO and volumetric dust beam/motes yield cleanly. */
+export class AutoAdapt extends HighAdapt{
+  constructor(){super(minScalePercent/100)}
 }

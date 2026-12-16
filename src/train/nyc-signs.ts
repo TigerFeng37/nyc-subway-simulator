@@ -1,6 +1,6 @@
 import { CanvasTexture, DoubleSide, FrontSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Group } from 'three'
 import {stationName} from '../i18n.ts'
-import { ios } from '../ios.ts'
+import { mobile } from '../ios.ts'
 import { drawMtaLogo } from '../nyc-brand.ts'
 import { aisle, circle, paintOps, displayFamily, doorMap, frontDestination, frontRoute, header, rect, sideDestination, sideWidth, text, R46_PAGE_SECONDS, r46Messages, type Display } from './nyc-displays.ts'
 import { carNumber, nycRoute, type TrainSpec } from './fleet.ts'
@@ -157,13 +157,13 @@ export function nycSigns(f:TrainSpec,destination:string,service:string,stops:rea
       aisleLED&&f.series.startsWith('R160')?[1152,123]:sizes[key]
     const fine=key.startsWith('sign_')||key.endsWith('_placards')||key==='mta_roundel'||key==='display_ad'
     const sharp=exteriorLED||key==='display_door'||key==='strip_map'||legacy&&key.startsWith('sign_')
-    const scale=run?.lowDetail?(exteriorLED?1:fine?.5:.25):(sharp?2:1)*(ios?.5:1)
+    const scale=run?.lowDetail?(exteriorLED?1:fine?.5:.25):(sharp?2:1)*(mobile?.5:1)
     const canvas=document.createElement('canvas')
     canvas.width=(key.startsWith('sign_side_destination')?sideWidth(f.series):w)*scale
     canvas.height=h*scale
     const c=canvas.getContext('2d',{alpha:cutout})!
     const map=new CanvasTexture(canvas)
-    if(ios)map.addEventListener('dispose',()=>{canvas.width=canvas.height=0})
+    if(mobile)map.addEventListener('dispose',()=>{canvas.width=canvas.height=0})
     map.flipY=false
     map.colorSpace=SRGBColorSpace
     map.anisotropy=4

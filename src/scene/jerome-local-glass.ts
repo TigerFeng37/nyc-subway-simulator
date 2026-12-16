@@ -4,7 +4,7 @@
 import {MeshStandardMaterial} from 'three'
 import type {Batch} from './geometry.ts'
 import {canvasMap} from './materials.ts'
-import {ios} from '../ios.ts'
+import {mobile} from '../ios.ts'
 import type {Ctx} from './nyc-sign-graphics.ts'
 import {studio,facets,type Studio,gold,sun,red,pink,violet,sea,blue,night,snow,leaf,fir,lead} from './jerome-facets.ts'
 
@@ -243,7 +243,7 @@ export function localGlass(b:Batch,id:string,i:number,wide=false){
     if(id==='406')street(p,g,i)
     if(id==='411'||id==='410')facets(p,seed,false)
     p.restore()
-  },ios?.5:1))
+  },mobile?.5:1))
   b.kit.set(key,new MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.611,roughness:.36}))
   return key
 }

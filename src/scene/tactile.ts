@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {textureAnisotropy} from '../ios.ts'
 import {random,type Batch} from './geometry.ts'
 import {smoothstep} from '../lines.ts'
 
@@ -27,7 +28,7 @@ export function studNormals(){
   field??=normalField()
   const tex=new T.DataTexture(field,n,n,T.RGBAFormat)
   tex.wrapS=tex.wrapT=T.RepeatWrapping
-  tex.anisotropy=8;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter
+  tex.anisotropy=textureAnisotropy(8);tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter
   tex.generateMipmaps=true;tex.needsUpdate=true
   return tex
 }

@@ -1,7 +1,7 @@
 import {MeshStandardMaterial} from 'three'
 import type {Batch} from './geometry.ts'
 import {canvasMap} from './materials.ts'
-import {ios} from '../ios.ts'
+import {mobile} from '../ios.ts'
 import {studio,facets} from './jerome-facets.ts'
 import {gardens,lights} from './jerome-drawings.ts'
 
@@ -17,7 +17,7 @@ export function artGlass(b:Batch,index:number,river:boolean){
     else lights(draw,index)
     facets(p,seed,river)
     p.restore()
-  },ios?.5:1))
+  },mobile?.5:1))
   b.kit.set(key,new MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.622,
     roughness:.331,metalness:.028}))
   return key

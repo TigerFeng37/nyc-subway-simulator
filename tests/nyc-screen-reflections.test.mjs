@@ -189,3 +189,66 @@ test('failed traces release the borrowed geometry, clear settings and GPU buffer
   assert.equal(disposed,2)
   frame.dispose()
 })
+
+test('ScreenReflections skips userData.noSSR subtrees without descending into children',()=>{
+  const r=captureRenderer(),screen=new ScreenReflections(),scene=new T.Scene()
+  const camera=new T.PerspectiveCamera(),frame=new T.WebGLRenderTarget(120,80,{depthTexture:new T.DepthTexture(120,80)})
+  const active=leaf(),skipped=new T.Group(),ignoredChild=leaf()
+  skipped.userData.noSSR=true
+  skipped.add(ignoredChild)
+  let childReads=0
+  const children=skipped.children
+  Object.defineProperty(skipped,'children',{get(){childReads++;return children}})
+  scene.add(active,skipped)
+  scene.updateMatrixWorld()
+  childReads=0
+
+  const hit=screen.render(r,scene,camera,frame)
+  assert.ok(hit)
+  assert.equal(childReads,0)
+  assert.deepEqual(r.draws.at(-1).parts.map(p=>p.geometry),[active.geometry])
+
+  active.userData.noSSR=true
+  assert.equal(screen.render(r,scene,camera,frame),null)
+  assert.equal(childReads,0)
+  screen.dispose();frame.dispose()
+})
+
+test('ScreenReflections and Film.render respect optional receivers list, visibility flags and noSSR',()=>{
+  const r=captureRenderer(),screen=new ScreenReflections(),scene=new T.Scene()
+  const camera=new T.PerspectiveCamera(),frame=new T.WebGLRenderTarget(120,80,{depthTexture:new T.DepthTexture(120,80)})
+  const station=new T.Group(),paving=leaf(),car=new T.Group(),glass=leaf(),decoy=leaf()
+  paving.material.name='nyct-granite';paving.geometry.deleteAttribute('saloonLight')
+  glass.material.name='glass';glass.geometry.deleteAttribute('saloonLight')
+  glass.geometry.setAttribute('panelPosition',glass.geometry.getAttribute('position'))
+  const hiddenGroup=new T.Group(),hiddenLeaf=leaf()
+  hiddenGroup.visible=false;hiddenGroup.add(hiddenLeaf)
+  const noSSRGroup=new T.Group(),noSSRLeaf=leaf()
+  noSSRGroup.userData.noSSR=true;noSSRGroup.add(noSSRLeaf)
+  station.add(paving);car.add(glass)
+  scene.add(station,car,decoy,hiddenGroup,noSSRGroup)
+  scene.updateMatrixWorld()
+
+  // Only receivers in the list (and visible without noSSR ancestors) are collected; decoy in scene is untouched.
+  const hit=screen.render(r,scene,camera,frame,[station,car,hiddenGroup,noSSRGroup,hiddenLeaf,noSSRLeaf])
+  assert.ok(hit)
+  assert.deepEqual(r.draws.at(-1).parts.map(p=>p.geometry),[paving.geometry,glass.geometry])
+
+  // Empty receivers skips tracing cleanly.
+  assert.equal(screen.render(r,scene,camera,frame,[]),null)
+  screen.dispose();frame.dispose()
+
+  // Film.render forwards receivers to ScreenReflections.
+  const film=new Film(r)
+  film.screenReflections=true
+  film.resize(640,360,false,4)
+  r.draws.length=0
+  film.render(scene,camera,[car])
+  assert.deepEqual(r.draws[2].parts.map(p=>p.geometry),[glass.geometry])
+  assert.equal(r.draws.findLast(d=>d.uniforms?.useReflections).uniforms.useReflections.value,true)
+
+  r.draws.length=0
+  film.render(scene,camera,[])
+  assert.equal(r.draws.findLast(d=>d.uniforms?.useReflections).uniforms.useReflections.value,false)
+  film.dispose()
+})

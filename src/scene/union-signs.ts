@@ -5,7 +5,7 @@ import {drawBullet} from '../nyc-brand.ts'
 import {MeshPhysicalMaterial} from 'three'
 import {type Batch,faceLayouts,random} from './geometry.ts'
 import {canvasMap} from './materials.ts'
-import {ios} from '../ios.ts'
+import {mobile} from '../ios.ts'
 
 import {bespoke,serviceInfo,sharedIsland,signData,stepFree,type ServiceBoard,type PlatformLevel} from './nyc-sign-content.ts'
 import {exitGuide,streetAt,type Guide} from './nyc-sign-exits.ts'
@@ -23,7 +23,7 @@ export function plate(b:Batch,key:string,w:number,h:number,paint:Paint,queue?:((
     if(!b.kit.has(key)){
       // A single complex can contain hundreds of distinct printed boards.
       // Paint in the original coordinates so line breaks and fittings match.
-      const map=b.kit.keep(canvasMap(w,h,paint,ios?.5:1))
+      const map=b.kit.keep(canvasMap(w,h,paint,mobile?.5:1))
       const material=new MeshPhysicalMaterial({map,roughness:.68,metalness:0,specularIntensity:.065,color:0xd9d9d9,
         emissive:0xffffff,emissiveMap:map,emissiveIntensity:.23})
       // Older fixtures vary in size. Lay out the same copy again in

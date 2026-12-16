@@ -185,38 +185,51 @@ export class ScreenReflections{
     planes:new T.Uniform(new T.Vector2()),
     focus:new T.Uniform(new T.Vector2())
   }
-  render(r:T.WebGLRenderer,scene:T.Scene,eye:T.PerspectiveCamera,frame:T.WebGLRenderTarget){
+  private visible(o:T.Object3D){
+    for(let p:T.Object3D|null=o;p;p=p.parent)if(!p.visible||p.userData.noSSR)return false
+    return true
+  }
+  private collect(o:T.Object3D,eye:T.PerspectiveCamera,count:number):number{
+    if(!o.visible||o.userData.noSSR)return count
+    if(o instanceof T.Mesh&&!(o instanceof T.InstancedMesh)&&o.layers.test(eye.layers)){
+      const response=finish(o)
+      if(response){
+        const g=o.geometry
+        if(!g.boundingSphere)g.computeBoundingSphere()
+        this.bounds.copy(g.boundingSphere!).applyMatrix4(o.matrixWorld)
+        if(this.bounds.distanceToPoint(this.origin)<=12&&this.frustum.intersectsSphere(this.bounds)){
+          let m=this.materials.get(response)
+          if(!m){
+            m=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:trace,
+              uniforms:{...this.uniforms,response:new T.Uniform(response)}})
+            this.materials.set(response,m)
+          }
+          let draw=this.draws[count++]
+          if(!draw){
+            draw=new T.Mesh(g,m)
+            draw.matrixAutoUpdate=false
+            draw.frustumCulled=false // Culled against the source's world bounds above.
+            this.draws.push(draw)
+            this.scene.add(draw)
+          }
+          draw.matrix.copy(o.matrixWorld)
+          draw.layers.mask=o.layers.mask
+          draw.geometry=g
+          draw.material=m
+          draw.visible=true
+        }
+      }
+    }
+    for(let i=0,c=o.children,n=c.length;i<n;i++)count=this.collect(c[i],eye,count)
+    return count
+  }
+  render(r:T.WebGLRenderer,scene:T.Scene,eye:T.PerspectiveCamera,frame:T.WebGLRenderTarget,receivers?:Iterable<T.Object3D>){
     let count=0
     this.origin.setFromMatrixPosition(eye.matrixWorld)
     this.frustum.setFromProjectionMatrix(this.view.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
-    scene.traverseVisible(o=>{
-      if(!(o instanceof T.Mesh)||o instanceof T.InstancedMesh||!o.layers.test(eye.layers))return
-      const response=finish(o)
-      if(!response)return
-      const g=o.geometry
-      if(!g.boundingSphere)g.computeBoundingSphere()
-      this.bounds.copy(g.boundingSphere!).applyMatrix4(o.matrixWorld)
-      if(this.bounds.distanceToPoint(this.origin)>12||!this.frustum.intersectsSphere(this.bounds))return
-      let m=this.materials.get(response)
-      if(!m){
-        m=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:trace,
-          uniforms:{...this.uniforms,response:new T.Uniform(response)}})
-        this.materials.set(response,m)
-      }
-      let draw=this.draws[count++]
-      if(!draw){
-        draw=new T.Mesh(g,m)
-        draw.matrixAutoUpdate=false
-        draw.frustumCulled=false // Culled against the source's world bounds above.
-        this.draws.push(draw)
-        this.scene.add(draw)
-      }
-      draw.matrix.copy(o.matrixWorld)
-      draw.layers.mask=o.layers.mask
-      draw.geometry=g
-      draw.material=m
-      draw.visible=true
-    })
+    if(receivers){
+      for(const root of receivers)if(this.visible(root))count=this.collect(root,eye,count)
+    }else count=this.collect(scene,eye,0)
     if(!count)return null
     const w=Math.ceil(frame.width/2),h=Math.ceil(frame.height/2)
     this.hit.setSize(w,h)

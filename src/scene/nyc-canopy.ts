@@ -21,6 +21,18 @@ import {groveDetail,treeForm,watchGrove} from './grove-detail.ts'
 export type Plant=[east:number,south:number,height:number,seed:number]
 type Street={d:number;dx:number;dz:number}
 type StreetRoot={x:number;y:number;z:number;d:number}
+type StagedGrove={
+  i:number
+  j:number
+  center:T.Vector2
+  nearLine:(x:number,z:number)=>boolean|Street
+  indexed:boolean
+  cell:number
+  plants:Plant[]
+  roots:Map<Plant,StreetRoot>
+  placed:number
+  batch?:Grove
+}
 const surveys=new WeakMap<Surfaces,{data:Districts;sites:TreeSites;parcels?:Parcels}>()
 // Extra planting between mapped trees must clear the actual lots. A
 // crown can overhang a roof, but keep the trunk clear of the facade.
@@ -142,81 +154,177 @@ export class Canopy{
   private sites=new TreeSites()
   private center=new T.Vector2()
   private roots=new Map<Plant,StreetRoot>()
+  private staged?:StagedGrove
   plants:Plant[]=[]
+  get pending(){return !!this.staged}
+  get readyToPlace(){return !!this.staged&&this.staged.indexed&&this.staged.cell>=81}
+  get stagedPlants(){return this.staged?.plants}
   constructor(scene:T.Scene,kit:Surfaces,c:Course,data:Districts,streets:Tile[]=[],parcels?:Parcels){
     this.scene=scene;this.c=c;this.kit=kit;this.data=data
     this.streets=streets
     surveys.set(kit,{data,sites:this.sites,parcels})
     this.parkway=c.scenery.some(st=>st.nyc?.id==='R03')
   }
-  select(i:number,j:number,active:boolean,nearLine:(x:number,z:number)=>boolean|Street){
-    watchGrove(this.kit)
-    this.batch?.dispose();this.batch=undefined;this.plants=[]
-    this.roots.clear()
-    if(!active)return
+  private selectCell(a:number,b:number,center:T.Vector2,nearLine:(x:number,z:number)=>boolean|Street,
+    plants:Plant[],roots:Map<Plant,StreetRoot>){
     const {trees,canopy}=this.data
-    this.center.set((i+.5)*districtSize,(j+.5)*districtSize)
-    this.sites.index(this.streets,this.center.x,this.center.y)
-    for(let a=i-4;a<=i+4;a++)for(let b=j-4;b<=j+4;b++){
-      const ids=trees.get(districtId(a,b))
-      if(!ids)continue
-      for(const idx of ids){
-        const east=canopy[idx],south=canopy[idx+1]
-        if((east-this.center.x)**2+(south-this.center.y)**2>canopyRange**2)continue
-        const site=this.sites.site(east,south,(x,z)=>!nearTree(this.kit,x,z,idx)&&treeClearance(this.kit,x,z)>.84)
-        if(!site)continue
-        const [x,z]=site
-        const street=nearLine(x,z)
-        if(street===true)continue
-        // The parkway has its own surveyed medians, shoulders and planting.
-        if(this.parkway&&x>5480&&x<6510&&z< -3790&&z> -4650){
-          let d=(6117-x)*.725+(-3960-z)*.689
-          for(let n=0;n<2;n++){
-            const p=parkwayFrame(d)
-            d+=(x-p.x)*p.dx+(z-p.z)*p.dz
-          }
+    const ids=trees.get(districtId(a,b))
+    if(!ids)return
+    for(const idx of ids){
+      const east=canopy[idx],south=canopy[idx+1]
+      if((east-center.x)**2+(south-center.y)**2>canopyRange**2)continue
+      const site=this.sites.site(east,south,(x,z)=>!nearTree(this.kit,x,z,idx)&&treeClearance(this.kit,x,z)>.84)
+      if(!site)continue
+      const [x,z]=site
+      const street=nearLine(x,z)
+      if(street===true)continue
+      // The parkway has its own surveyed medians, shoulders and planting.
+      if(this.parkway&&x>5480&&x<6510&&z< -3790&&z> -4650){
+        let d=(6117-x)*.725+(-3960-z)*.689
+        for(let n=0;n<2;n++){
           const p=parkwayFrame(d)
-          if(Math.hypot(x-p.x,z-p.z)<50)continue
+          d+=(x-p.x)*p.dx+(z-p.z)*p.dz
         }
-        const seed=(Math.imul(east,148973)^Math.imul(south,380041))>>>0
-        const plant:Plant=[x,z,crownHeight(canopy[idx+2],seed),seed]
-        this.plants.push(plant)
-        if(street){
-          const root=streetRoot(this.c,street)
-          if(root)this.roots.set(plant,root)
-        }
+        const p=parkwayFrame(d)
+        if(Math.hypot(x-p.x,z-p.z)<50)continue
+      }
+      const seed=(Math.imul(east,148973)^Math.imul(south,380041))>>>0
+      const plant:Plant=[x,z,crownHeight(canopy[idx+2],seed),seed]
+      plants.push(plant)
+      if(street){
+        const root=streetRoot(this.c,street)
+        if(root)roots.set(plant,root)
       }
     }
   }
-  place(ground:CityGround){
-    if(this.batch||!this.plants.length)return
-    const b=this.batch=new Grove(this.c,this.kit,'NYC street trees')
-    const detailed=this.kit.has('cityBranch')
-    for(const plant of this.plants){
-      const [x,z,h,seed]=plant,root=this.roots.get(plant)
-      const at=root??ground.surface(x,z)
-      const pit=root&&this.sites.sidewalk(x,z)
-      if(root&&pit)surveyPit(b,root,pit)
-      const limit=pit?Math.max(4,1.76*treeClearance(this.kit,x,z)):Infinity
-      b.tint=shade[seed%shade.length]
-      const y=at.y+(pit?.165:-.14),height=Math.min(h,limit*2.63)
-      // Identical seeds keep the same height, species, colour and turn
-      // as a crown approaches the viewer or moves into the background.
-      const fallback=!detailed&&!!root&&(x-this.center.x)**2+(z-this.center.y)**2<208**2
-      tree(b,at.x,y,at.z,height,random(seed),fallback,limit)
-      if(detailed){
-        tree(b,at.x,y,at.z,height,random(seed),'mid',limit)
-        tree(b,at.x,y,at.z,height,random(seed),true,limit)
-      }
+  private placePlant(b:Grove,plant:Plant,ground:CityGround,center:T.Vector2,roots:Map<Plant,StreetRoot>,detailed:boolean){
+    const [x,z,h,seed]=plant,root=roots.get(plant)
+    const at=root??ground.surface(x,z)
+    const pit=root&&this.sites.sidewalk(x,z)
+    if(root&&pit)surveyPit(b,root,pit)
+    const limit=pit?Math.max(4,1.76*treeClearance(this.kit,x,z)):Infinity
+    b.tint=shade[seed%shade.length]
+    const y=at.y+(pit?.165:-.14),height=Math.min(h,limit*2.63)
+    // Identical seeds keep the same height, species, colour and turn
+    // as a crown approaches the viewer or moves into the background.
+    const fallback=!detailed&&!!root&&(x-center.x)**2+(z-center.y)**2<208**2
+    tree(b,at.x,y,at.z,height,random(seed),fallback,limit)
+    if(detailed){
+      tree(b,at.x,y,at.z,height,random(seed),'mid',limit)
+      tree(b,at.x,y,at.z,height,random(seed),true,limit)
     }
+  }
+  private finishGrove(b:Grove,center:T.Vector2){
     b.finish()
+    b.group.userData.noSSR=true
     // A street tree casts a detailed moving shadow on its neighbours.
     // Distant crowns already cast batched shadows in the ground atlas.
     for(const o of b.group.children)if(o instanceof T.InstancedMesh)
       o.castShadow=o.geometry.userData.streetTree===true
     watchGrove(this.kit,b.group)
-    groveDetail(this.kit,{x:this.center.x,z:this.center.y})
+    groveDetail(this.kit,{x:center.x,z:center.y})
     this.scene.add(b.group)
   }
-  dispose(){watchGrove(this.kit);this.batch?.dispose();this.plants=[];this.roots.clear();surveys.delete(this.kit)}
+  abort(){
+    this.staged?.batch?.dispose()
+    this.staged=undefined
+  }
+  begin(i:number,j:number,active:boolean,nearLine:(x:number,z:number)=>boolean|Street){
+    this.abort()
+    if(!active){
+      watchGrove(this.kit)
+      this.batch?.dispose();this.batch=undefined;this.plants=[]
+      this.roots.clear()
+      return
+    }
+    this.staged={
+      i,j,center:new T.Vector2((i+.5)*districtSize,(j+.5)*districtSize),
+      nearLine,indexed:false,cell:0,plants:[],roots:new Map(),placed:0
+    }
+  }
+  stepSelect(deadlineMs=Infinity){
+    const s=this.staged
+    if(!s)return false
+    if(!s.indexed){
+      this.sites.index(this.streets,s.center.x,s.center.y)
+      s.indexed=true
+      if(performance.now()>=deadlineMs)return true
+    }
+    let worked=false
+    while(s.cell<81){
+      const a=s.i-4+Math.floor(s.cell/9),b=s.j-4+(s.cell%9)
+      s.cell++
+      if(this.data.trees.has(districtId(a,b))){
+        this.selectCell(a,b,s.center,s.nearLine,s.plants,s.roots)
+        worked=true
+      }
+      if(worked&&performance.now()>=deadlineMs)break
+    }
+    return s.cell<81
+  }
+  stepPlace(ground:CityGround,deadlineMs=Infinity){
+    const s=this.staged
+    if(!s)return false
+    if(!s.plants.length){
+      watchGrove(this.kit)
+      this.batch?.dispose();this.batch=undefined
+      this.plants=[];this.roots.clear()
+      this.center.copy(s.center)
+      this.staged=undefined
+      return false
+    }
+    const b=s.batch??=new Grove(this.c,this.kit,'NYC street trees')
+    if(s.placed<s.plants.length){
+      const detailed=this.kit.has('cityBranch')
+      do{
+        const end=Math.min(s.placed+24,s.plants.length)
+        for(;s.placed<end;s.placed++)
+          this.placePlant(b,s.plants[s.placed],ground,s.center,s.roots,detailed)
+      }while(s.placed<s.plants.length&&performance.now()<deadlineMs)
+      if(s.placed<s.plants.length||performance.now()>=deadlineMs)return true
+    }
+    this.batch?.dispose()
+    this.batch=b
+    this.plants=s.plants
+    this.roots=s.roots
+    this.center.copy(s.center)
+    this.staged=undefined
+    this.finishGrove(b,this.center)
+    return false
+  }
+  step(ground:CityGround,deadlineMs=Infinity){
+    if(!this.staged)return false
+    if(!this.staged.indexed||this.staged.cell<81){
+      if(this.stepSelect(deadlineMs)||performance.now()>=deadlineMs)return true
+    }
+    return this.stepPlace(ground,deadlineMs)
+  }
+  flush(ground:CityGround){
+    while(this.step(ground,Infinity)){}
+  }
+  select(i:number,j:number,active:boolean,nearLine:(x:number,z:number)=>boolean|Street){
+    this.abort()
+    watchGrove(this.kit)
+    this.batch?.dispose();this.batch=undefined;this.plants=[]
+    this.roots.clear()
+    if(!active)return
+    this.center.set((i+.5)*districtSize,(j+.5)*districtSize)
+    this.sites.index(this.streets,this.center.x,this.center.y)
+    for(let a=i-4;a<=i+4;a++)for(let b=j-4;b<=j+4;b++)
+      this.selectCell(a,b,this.center,nearLine,this.plants,this.roots)
+  }
+  place(ground:CityGround){
+    if(this.batch||!this.plants.length)return
+    const b=this.batch=new Grove(this.c,this.kit,'NYC street trees')
+    const detailed=this.kit.has('cityBranch')
+    for(const plant of this.plants)this.placePlant(b,plant,ground,this.center,this.roots,detailed)
+    this.finishGrove(b,this.center)
+  }
+  dispose(){
+    this.abort()
+    watchGrove(this.kit)
+    this.batch?.dispose();this.batch=undefined
+    this.plants=[];this.roots.clear()
+    surveys.delete(this.kit)
+  }
 }

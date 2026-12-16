@@ -183,6 +183,7 @@ export class NYCWaters{
     }
     for(const spans of regions.values()){
       const view=new CrossingView(c,kit,material,spans,houses)
+      view.root.userData.noSSR=true
       scene.add(view.root)
       this.views.push(view)
     }

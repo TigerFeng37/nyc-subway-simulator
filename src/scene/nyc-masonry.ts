@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {textureAnisotropy} from '../ios.ts'
 import type {Surfaces} from './materials.ts'
 export {runningBond} from './nyc-running-bond.ts'
 
@@ -19,7 +20,7 @@ export async function loadMasonry(kit:Surfaces,low=false){
       const tex=kit.keep(await loader.loadAsync(url))
       if(name!=='joints')tex.colorSpace=T.SRGBColorSpace
       if(name==='brick'||name==='joints')tex.wrapS=tex.wrapT=T.RepeatWrapping
-      tex.anisotropy=8
+      tex.anisotropy=textureAnisotropy(8)
       library[name]=tex
     }catch(e){console.warn('Missing optional facade map',url,e)}
   }

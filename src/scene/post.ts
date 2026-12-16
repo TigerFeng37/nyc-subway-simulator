@@ -523,14 +523,14 @@ export class Film {
     quad.geometry.dispose()
     return renderer.compileAsync(scene,camera)
   }
-  render(scene:T.Scene,camera:T.PerspectiveCamera){
+  render(scene:T.Scene,camera:T.PerspectiveCamera,receivers?:Iterable<T.Object3D>){
     const r=this.renderer,v=this.result.uniforms
     const trace=this.screenReflections&&this.hdr
     this.main.resolveDepthBuffer=trace||v.useAO.value||!!this.beamState
     this.main.storeMultisampledDepthBuffer=false
     r.setRenderTarget(this.main)
     r.render(scene,camera)
-    const hit=trace?(this.reflections??=new ScreenReflections()).render(r,scene,camera,this.main):null
+    const hit=trace?(this.reflections??=new ScreenReflections()).render(r,scene,camera,this.main,receivers):null
     v.planes.value.set(camera.near,camera.far)
     v.reflections.value=hit?.texture??null
     v.receiverZ.value=hit?.depthTexture??null

@@ -6,6 +6,7 @@ import {streetTiles,type Tile} from '../city.ts'
 import {clamp,mix,pointAt,smoothstep} from '../lines.ts'
 import {atlasStops,streetElevation} from '../nyc-atlas.ts'
 import {prefs} from '../preferences.ts'
+import {textureAnisotropy} from '../ios.ts'
 import type {Course} from '../course.ts'
 import {streetHeight,spanAt,stationFront} from '../nyc-land.ts'
 import {plazaClearance} from '../nyc-plaza.ts'
@@ -66,7 +67,7 @@ async function loadCity(kit:Surfaces){
     loadParcels(kit).catch(e=>console.warn('City ground cover unavailable',e))
   ])
   if(frontage){
-    frontage.colorSpace=T.SRGBColorSpace;frontage.anisotropy=8
+    frontage.colorSpace=T.SRGBColorSpace;frontage.anisotropy=textureAnisotropy(8)
     kit.keep(frontage)
   }
   return {tiles,streets,frontage,roofCells,night:new T.Uniform(0)}
@@ -112,7 +113,18 @@ export class NYCSkyline{
   private junction:ReturnType<typeof junctionOrigin>
   private districts:ReturnType<typeof districtOrigins>
   private previous=''
+  private committedI=Infinity
+  private committedJ=Infinity
+  private committedActive=false
+  private targetI=Infinity
+  private targetJ=Infinity
+  private targetActive=false
+  private latestAt?:number
   private patches=new Map<number,Patch>()
+  private staged?:Map<number,Patch>
+  private jobs:(()=>void)[]=[]
+  private deadline=Infinity
+  get pending(){return this.jobs.length>0}
   constructor(scene:T.Scene,kit:Surfaces,c:Course){
     this.scene=scene;this.kit=kit;this.c=c
     this.views=new StationViews(scene,c,kit)
@@ -160,18 +172,23 @@ export class NYCSkyline{
         this.architecture.group.add(this.roofscape.group)
       }
       this.grove=new Canopy(this.scene,this.kit,this.c,this.tiles,this.streets,streetParcels(this.kit))
+      this.architecture.group.visible=false
       this.scene.add(this.architecture.group)
       if(this.sun)this.architecture.light(this.sun)
     }
     if(this.sun)this.horizon.light(this.sun)
+    this.ground.mesh.userData.noSSR=true
+    this.horizon.mesh.userData.noSSR=true
+    this.horizon.mirror.userData.noSSR=true
     this.scene.add(this.ground.mesh,this.horizon.mesh)
     const b=new Batch(this.c,this.kit,'Building materials')
     b.block('facade',0,0,0,1,1,1)
     this.scene.add(b.finish().group)
+    b.group.userData.noSSR=true
     b.group.visible=false
     return b
   }
-  private tile(i:number,j:number,ids:number[],detail:number){
+  private tile(i:number,j:number,ids:number[],detail:number,visible=true){
     const c=this.c,data=this.tiles!.blocks
     const limits=boulevardLimits(c)
     const footprints:Footprint[]=[]
@@ -402,10 +419,57 @@ export class NYCSkyline{
     }
     b.finish()
     if(detail!==2)b.group.traverse(o=>{o.castShadow=false;o.receiveShadow=false})
+    b.group.userData.noSSR=true
+    b.group.visible=visible
     this.scene.add(b.group)
     return {batch:b,detail,footprints}
   }
-  update(d:number,_mode:LightMode,elapsed=0,connected=false,enclosed=false){
+  private clearStaged(){
+    this.jobs.length=0
+    if(this.staged){
+      for(const p of this.staged.values())p.batch.dispose()
+      this.staged=undefined
+    }
+    this.grove?.abort()
+  }
+  private refreshHorizon(i:number,j:number,at?:number){
+    this.horizon!.district(i,j,size,this.tiles!,(x,z)=>this.ground!.origin(x,z),
+      this.patches.values(),this.architecture?.group.position,
+      at===undefined?undefined:(x,z)=>this.views.replaces(x,z,at))
+  }
+  private treeClearance(i:number,j:number){
+    const cx=(i+.5)*size,cz=(j+.5)*size
+    const segments=this.fitting.filter(f=>(f.x-cx)**2+(f.z-cz)**2<2*f.len+2*658**2)
+    return (x:number,z:number)=>{
+      if(this.views.inYard(x,z)||this.junction&&junctionClear(x,z))return true
+      if(districtClear(this.districts,x,z))return true
+      let best=63**2,near
+      for(const f of segments){
+        const a=x-f.x,b=z-f.z,t=clamp((a*f.dx+b*f.dz)/f.len,0,1)
+        const dx=a-t*f.dx,dz=b-t*f.dz,sq=dx*dx+dz*dz
+        if(sq<23**2)return true
+        if(sq<best){best=sq;near={d:f.d+t*f.step,dx,dz}}
+      }
+      // The north and south bridges at Queensboro extend well past
+      // the ordinary 23 m tree clearance. Account for crown width.
+      if(near&&this.plaza){
+        const c=this.c,st=c.nearestScenery(near.d),id=st.nyc?.id
+        if(id==='718'||id==='R09'){
+          const p=c.frame(near.d),side=near.dz*p.dx-near.dx*p.dz
+          if(stationFront(id,(st.d-near.d)*c.dir,-side*c.dir,4.276,5.318))return true
+        }
+      }
+      return near??false
+    }
+  }
+  private pumpJobs(budgetMs=4){
+    if(!this.jobs.length)return
+    this.deadline=performance.now()+budgetMs
+    do{
+      this.jobs.shift()!()
+    }while(this.jobs.length&&performance.now()<this.deadline)
+  }
+  update(d:number,_mode:LightMode,elapsed=0,connected=false,enclosed=false,immediate=false){
     if(!this.tiles||!this.ground)return
     swayTrees(this.kit,elapsed)
     updateStreetSignals(this.kit,elapsed)
@@ -417,46 +481,50 @@ export class NYCSkyline{
     const i=Math.floor(q.x/size),j=Math.floor(q.y/size)
     const coverage=active?this.views.coverage(d):0
     const here=cell(i,j)+'/'+active+'/'+coverage
+    const at=coverage?d:undefined
+    this.latestAt=at
     if(active)this.architecture?.locate(d)
-    if(here!==this.previous)this.loadDistrict(i,j,here,active,coverage?d:undefined)
-    this.views.update(d,active,elapsed,this.night.value,this.sun,this.patches)
+    let flush=immediate
+    if(here!==this.previous)flush=this.loadDistrict(i,j,here,active,at)||flush
     if(active){
-      this.ground.update(q.x,q.y,d,this.patches.values(),this.sun,this.grove?.plants)
-      this.grove?.place(this.ground)
+      if(flush&&this.jobs.length){
+        this.deadline=Infinity
+        while(this.jobs.length&&!this.grove?.readyToPlace)this.jobs.shift()!()
+        this.ground.update(q.x,q.y,d,this.patches.values(),this.sun,this.grove?.stagedPlants??this.grove?.plants)
+        while(this.jobs.length)this.jobs.shift()!()
+      }else{
+        this.ground.update(q.x,q.y,d,this.patches.values(),this.sun,this.grove?.plants)
+        if(this.jobs.length)this.pumpJobs()
+      }
     }
+    this.views.update(d,active,elapsed,this.night.value,this.sun,this.patches)
   }
   private loadDistrict(i:number,j:number,here:string,active:boolean,at?:number){
+    const first=!this.previous
     this.previous=here
-    const wanted=new Set<number>()
-    this.horizon!.mesh.visible=active
-    this.architecture?.update(i,j,active)
-    if(active)this.roofscape?.update((i+.5)*size,(j+.5)*size)
-    if(this.grove){
-      const cx=(i+.5)*size,cz=(j+.5)*size
-      const segments=this.fitting.filter(f=>(f.x-cx)**2+(f.z-cz)**2<2*f.len+2*658**2)
-      this.grove.select(i,j,active,(x,z)=>{
-        if(this.views.inYard(x,z)||this.junction&&junctionClear(x,z))return true
-        if(districtClear(this.districts,x,z))return true
-        let best=63**2,near
-        for(const f of segments){
-          const a=x-f.x,b=z-f.z,t=clamp((a*f.dx+b*f.dz)/f.len,0,1)
-          const dx=a-t*f.dx,dz=b-t*f.dz,sq=dx*dx+dz*dz
-          if(sq<23**2)return true
-          if(sq<best){best=sq;near={d:f.d+t*f.step,dx,dz}}
-        }
-        // The north and south bridges at Queensboro extend well past
-        // the ordinary 23 m tree clearance. Account for crown width.
-        if(near&&this.plaza){
-          const c=this.c,st=c.nearestScenery(near.d),id=st.nyc?.id
-          if(id==='718'||id==='R09'){
-            const p=c.frame(near.d),side=near.dz*p.dx-near.dx*p.dz
-            if(stationFront(id,(st.d-near.d)*c.dir,-side*c.dir,4.276,5.318))return true
-          }
-        }
-        return near??false
-      })
+    if(!active){
+      if(first||this.committedActive||this.targetActive||this.jobs.length){
+        this.clearStaged()
+        this.horizon!.mesh.visible=false
+        this.architecture?.update(i,j,false)
+        this.grove?.select(i,j,false,()=>false)
+        for(const {batch} of this.patches.values())batch.dispose()
+        this.patches.clear()
+      }
+      this.committedI=i;this.committedJ=j;this.committedActive=false
+      this.targetI=i;this.targetJ=j;this.targetActive=false
+      return false
     }
-    if(active)for(let a=i-3;a<=i+3;a++)for(let z=j-3;z<=j+3;z++){
+    if(!first&&i===this.targetI&&j===this.targetJ&&active===this.targetActive){
+      if(this.committedActive)this.refreshHorizon(this.committedI,this.committedJ,at)
+      return false
+    }
+    const jump=Math.max(Math.abs(i-this.committedI),Math.abs(j-this.committedJ))>1
+    this.clearStaged()
+    this.targetI=i;this.targetJ=j;this.targetActive=true
+    const wanted=new Set<number>()
+    const pendingTiles:{id:number;a:number;z:number;ids:number[];detail:number}[]=[]
+    for(let a=i-3;a<=i+3;a++)for(let z=j-3;z<=j+3;z++){
       const range=(a-i)**2+(z-j)**2
       if(range>15)continue
       const id=cell(a,z),ids=this.tiles!.all.get(id)
@@ -466,17 +534,47 @@ export class NYCSkyline{
       if(!old&&detail<2&&!ids.some(n=>this.tiles!.blocks[n+5]>=60))continue
       wanted.add(id)
       if(old&&old.detail===detail)continue
-      old?.batch.dispose()
-      this.patches.set(id,this.tile(a,z,ids,detail))
+      pendingTiles.push({id,a,z,ids,detail})
     }
-    for(const [id,{batch}] of this.patches)if(!wanted.has(id)){
-      batch.dispose();this.patches.delete(id)
+    const staged=this.staged=new Map<number,Patch>()
+    if(this.roofscape)this.jobs.push(()=>this.roofscape!.update((i+.5)*size,(j+.5)*size))
+    if(this.architecture){
+      const stepArch=()=>{
+        if(this.architecture!.step(i,j,true,1,false))this.jobs.unshift(stepArch)
+      }
+      this.jobs.push(stepArch)
     }
-    if(active)this.horizon!.district(i,j,size,this.tiles!,(x,z)=>this.ground!.origin(x,z),
-      this.patches.values(),this.architecture?.group.position,
-      at===undefined?undefined:(x,z)=>this.views.replaces(x,z,at))
+    for(const {id,a,z,ids,detail} of pendingTiles){
+      this.jobs.push(()=>{staged.set(id,this.tile(a,z,ids,detail,false))})
+    }
+    this.jobs.push(()=>{
+      for(const [id,{batch}] of this.patches)if(!wanted.has(id)||staged.has(id)){
+        batch.dispose();this.patches.delete(id)
+      }
+      for(const [id,patch] of staged){
+        patch.batch.group.visible=true
+        this.patches.set(id,patch)
+      }
+      this.staged=undefined
+      this.committedI=i;this.committedJ=j;this.committedActive=true
+      this.architecture?.step(i,j,true,Infinity,true)
+      this.horizon!.mesh.visible=true
+      this.refreshHorizon(i,j,this.latestAt)
+    })
+    if(this.grove){
+      this.grove.begin(i,j,true,this.treeClearance(i,j))
+      const stepSelect=()=>{
+        if(this.grove!.stepSelect(this.deadline))this.jobs.unshift(stepSelect)
+      }
+      const stepPlace=()=>{
+        if(this.grove!.stepPlace(this.ground!,this.deadline))this.jobs.unshift(stepPlace)
+      }
+      this.jobs.push(stepSelect,stepPlace)
+    }
+    return first||jump
   }
   dispose(){
+    this.clearStaged()
     for(const p of this.patches.values())p.batch.dispose()
     this.patches.clear()
     this.views.dispose()

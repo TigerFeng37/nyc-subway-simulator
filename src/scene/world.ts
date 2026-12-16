@@ -40,8 +40,8 @@ import {blendPassage,standingZ,walkAlong} from './aisle.ts'
 import {Film} from './post.ts'
 import {StationProbe} from './station-probe.ts'
 import {SaloonProbe} from './saloon-probe.ts'
-import {frameBudget,HighAdapt,ResolutionPolicy,useAmbientOcclusion} from './adaptive.ts'
-import {ios} from '../ios.ts'
+import {AutoAdapt,frameBudget,HighAdapt,useAmbientOcclusion} from './adaptive.ts'
+import {mobile} from '../ios.ts'
 import {DustMotes} from './dust-motes.ts'
 import {dustDensity,dustTier,hazeCoefficient,haloGain,type DustTier} from './dust.ts'
 import {NYCSkyline} from './nyc-skyline.ts'
@@ -157,7 +157,7 @@ export class RailWorld {
   private motesAt=0
   // ?dust=0 turns the underground dust off (before/after shots); any ?dust also mirrors the unforced density on window.__dust.
   private dustFlag=typeof location==='undefined'?null:new URLSearchParams(location.search).get('dust')
-  dustTier:DustTier=dustTier(prefs.quality,ios,1)
+  dustTier:DustTier=dustTier(prefs.quality,mobile,1)
   get riding(){return this.mode==='passenger'||this.mode==='window'}
   get listenerCar(){return this.riding?this.car:0}
   get plaqueWindow(){return !!this.sim.cityHall&&this.mode==='window'&&this.aimSide<0}
@@ -214,8 +214,9 @@ export class RailWorld {
   private portals:{at:number;out:number}[]=[]
   private point=new T.Vector3()
   private focus=new T.Vector3()
-  private resolution=new ResolutionPolicy()
+  private resolution=new AutoAdapt()
   private highAdapt=new HighAdapt()
+  private ssrReceivers:T.Object3D[]=[]
   private variants?:LitVariants
   private litGroups=[[this.lamp,this.fill],[this.bounce],this.dots]
   private litWant:LitWant={near:true,structure:true,soon:false}
@@ -267,6 +268,7 @@ export class RailWorld {
     // A 0.4 m luminaire: soft except where a seat or rail touches the floor.
     this.lamp.userData.sourceSize=.4
     softShadowMap(this.lamp)
+    this.motes.points.userData.noSSR=true
     this.scene.add(this.motes.points)
     this.scene.add(this.ambient,this.direct,this.direct.target,this.lamp,this.lamp.target,this.fill,this.fill.target,this.bounce,...this.dots)
     this.resize()
@@ -282,6 +284,7 @@ export class RailWorld {
   private addSky(){
     if(!this.city||this.sky)return
     this.sky=new Sky(this.kit.sky,this.kit.darkSky)
+    this.sky.mesh.userData.noSSR=true
     this.scene.add(this.sky.mesh)
     // The small reflection scene shares the sky uniforms and has no cars,
     // track, shadows or buildings to render into its six cube faces.
@@ -304,6 +307,7 @@ export class RailWorld {
         // Upload the shared wardrobe while the route is still opening.
         riders.models.prepare(this.renderer)
         this.commuters=riders
+        riders.models.group.userData.noSSR=true
         this.scene.add(riders.models.group)
       }).catch(e=>console.warn('Commuter assets unavailable',e)),
       this.fleet.load(this.course.line.train).then(stock=>{
@@ -362,6 +366,7 @@ export class RailWorld {
       const mesh=new T.Mesh(this.shadowPlane,this.kit.material('shadow'))
       mesh.scale.set(this.train.width*1.83,this.train.length*1.57,1)
       mesh.renderOrder=1
+      mesh.userData.noSSR=true
       this.scene.add(mesh)
       return mesh
     })
@@ -376,7 +381,7 @@ export class RailWorld {
       if(!this.preview)this.preview=new BoardingPreview(door)
       // Keep one alignment, but avoid a second station's GPU buffers on
       // devices with a particularly tight WebGL memory budget.
-      else if(!ios)this.preview.prepare(this.kit,this.renderer,len)
+      else if(!mobile)this.preview.prepare(this.kit,this.renderer,len)
     }catch(error){
       this.previewFailed=door.train
       this.preview?.dispose()
@@ -418,7 +423,10 @@ export class RailWorld {
     if(preview)this.preview=undefined
     this.reset(false)
     this.releaseCourse()
-    if(preview)this.track=preview.track
+    if(preview){
+      this.track=preview.track
+      for(const b of this.track.values())b.group.userData.noSSR=true
+    }
     if(prepared)this.stations.set(prepared.st.index,prepared)
     this.sim=next;this.course=c;this.net={[c.line.code]:c.line}
     this.city=city;this.rivers=rivers;this.stock=stock
@@ -803,20 +811,21 @@ export class RailWorld {
   }
   resize(w?:number,h?:number){
     if(!w||!h){w=this.canvas.clientWidth||window.innerWidth;h=this.canvas.clientHeight||window.innerHeight}
-    const {ratio,pixels,samples}=frameBudget(prefs.quality,ios)
-    const high=prefs.quality==='high',adapt=this.highAdapt
+    const {ratio,pixels,samples}=frameBudget(prefs.quality,mobile)
+    const high=prefs.quality==='high'
+    const adapt=high?this.highAdapt:prefs.quality==='auto'?this.resolution:undefined
     const base=Math.min(devicePixelRatio||1,ratio,Math.sqrt(pixels/(w*h)))
-    if(high)adapt.configure(w*h*base*base,samples)
-    const scale=high?adapt.scale:this.resolution.scale
+    adapt?.configure(w*h*base*base,samples)
+    const scale=adapt?adapt.scale:1
     const m=scale*base
     const width=Math.round(w*m),height=Math.round(h*m)
     if(width!==this.canvas.width||height!==this.canvas.height)this.renderer.setSize(width,height,false)
-    // High keeps every effect; only MSAA and the pixel count adapt (see HighAdapt).
-    this.film.sharpness=high?Math.min(.35,Math.max(0,1-scale)):0
-    this.film.resize(width,height,useAmbientOcclusion(prefs,scale),high&&!adapt.msaa?0:samples)
+    // High and Auto drop MSAA first, then adapt pixel count (see HighAdapt / AutoAdapt).
+    this.film.sharpness=adapt?Math.min(.35,Math.max(0,1-scale)):0
+    this.film.resize(width,height,useAmbientOcclusion(prefs,scale),adapt&&!adapt.msaa?0:samples)
     const info=(globalThis as {__render?:Record<string,unknown>}).__render??={}
     Object.assign(info,{quality:prefs.quality,scale,msaa:this.film.samples,width,height,sharpness:this.film.sharpness,
-      ...(high?{adapt:adapt.state}:{})})
+      ...(adapt?{adapt:adapt.state}:{})})
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
   }
   updateSettings(){
@@ -861,6 +870,7 @@ export class RailWorld {
       for(let i=key-back;i<=key+front;i++){
         if(!this.track.has(i)){
           const b=trackSection(c,this.kit,i*len,(i+1)*len)
+          b.group.userData.noSSR=true
           this.track.set(i,b);this.scene.add(b.group)
         }
       }
@@ -911,7 +921,7 @@ export class RailWorld {
     const archer=eye&&stop&&walking&&archerDaylight(stop.id,stop.level,(walking.d-eye.d)*c.dir,eye.height??0)
     for(const site of this.stations.values())if(site.street)
       site.street.group.visible=site.st===walking&&!!archer?.sky
-    this.city?.update(d,this.day,this.sim.elapsed,!!(archer?.sky||hubDaylight(hub,eye)?.sky),enclosedHub(hub))
+    this.city?.update(d,this.day,this.sim.elapsed,!!(archer?.sky||hubDaylight(hub,eye)?.sky),enclosedHub(hub),!this.loaded)
     this.rivers.update(d,this.sim.elapsed,this.day)
   }
   private locate(){
@@ -1189,8 +1199,9 @@ export class RailWorld {
       this.adjacent?.eachTrain(this.spillTrain)
     }
     windowSpill.update(this.spillBuffer,this.camera.position,strength,prefs.quality!=='low',this.camera)
+    const adaptScale=prefs.quality==='auto'?this.resolution.scale:prefs.quality==='high'?(this.highAdapt?.scale??1):1
     this.kit.structureLight?.update(this.renderer,this.scene,this.camera.position,this.sunDir,
-      daylight*smoothstep(0,.15,sun.direct),useAmbientOcclusion(prefs,this.resolution.scale)?daylight*light:0,
+      daylight*smoothstep(0,.15,sun.direct),useAmbientOcclusion(prefs,adaptScale)?daylight*light:0,
       prefs.quality==='high',exterior)
     const luminaire=(light:T.SpotLight,start:number,end:number,sy:number,ey:number)=>{
       const a=c.frame(start),b=c.frame(end)
@@ -1274,7 +1285,7 @@ export class RailWorld {
     cabOpenSky.value=mix(.8,1,outside)
     // Dust hangs in every underground space: thickest in the bore, thinner in halls.
     // The City Hall loop is underground wherever its room model reports a room.
-    this.dustTier=dustTier(prefs.quality,ios,this.resolution.scale)
+    this.dustTier=dustTier(prefs.quality,mobile,adaptScale)
     this.dust=dustDensity({underground:underground||!!room,outside,station})
     if(this.dustFlag!==null)(globalThis as {__dust?:number}).__dust=this.dust
     if(this.dustFlag==='0')this.dust=0
@@ -1464,6 +1475,22 @@ export class RailWorld {
     // each go dark together. The other train's headlight comes and goes with traffic: leave it.
     this.variants.update(performance.now(),this.camera,this.litGroups??=[[this.lamp,this.fill],[this.bounce],this.dots],this.litWant)
   }
+  private collectSSR(){
+    const list=this.ssrReceivers
+    list.length=0
+    if(!this.film.screenReflections)return list
+    for(const s of this.stations.values())if(!s.pending&&s.group.visible)list.push(s.group)
+    const eye=this.camera.position
+    const addCars=(cars?:T.Group[])=>{
+      if(!cars)return
+      for(const car of cars)if(car.visible&&car.parent&&car.position.distanceToSquared(eye)<28*28)list.push(car)
+    }
+    addCars(this.train.cars)
+    addCars(this.traffic?.cars)
+    addCars(this.parallel?.cars)
+    addCars(this.adjacent?.cars)
+    return list
+  }
   private draw(){
     this.train.updateDetail(this.camera.position)
     this.traffic?.updateDetail(this.camera.position)
@@ -1481,12 +1508,13 @@ export class RailWorld {
     this.motesAt=now
     this.renderer.info.reset()
     this.updateReflections()
+    const ssrReceivers=this.collectSSR()
     const loop=this.sim.cityHall
     if(loop){
       const rooms=this.stations.get(loop.station.index)?.cityHall
       if(rooms?.chamber.group.visible){
         const inside=this.mode==='platform'&&cityHallView(loop,this.hallView).x>stairHall.front
-        cityHallVisibility(loop,rooms).render(this.camera,this.eyeDistance,inside,()=>this.film.render(this.scene,this.camera))
+        cityHallVisibility(loop,rooms).render(this.camera,this.eyeDistance,inside,()=>this.film.render(this.scene,this.camera,ssrReceivers))
         return
       }
     }
@@ -1513,9 +1541,9 @@ export class RailWorld {
           if(train)for(const car of train.cars)hide(car)
         if(this.commuters)hide(this.commuters.models.group)
       }
-      try{this.film.render(this.scene,this.camera)}
+      try{this.film.render(this.scene,this.camera,ssrReceivers)}
       finally{for(const q of hidden)q.visible=true}
-    }else this.film.render(this.scene,this.camera)
+    }else this.film.render(this.scene,this.camera,ssrReceivers)
   }
   private releaseCourse(){
     this.preview?.dispose()
