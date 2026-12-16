@@ -213,7 +213,7 @@ export function coatTrain(mesh:T.Mesh,train:TrainSpec,kit:Surfaces,side:RailRefl
   coated.add(m)
 }
 
-const axis=new T.Vector3(),delta=new T.Vector3(),forward=new T.Vector3()
+const endAxis=new T.Vector3(),sideAxis=new T.Vector3(),delta=new T.Vector3(),forward=new T.Vector3()
 // Only one train can own the two full-resolution mirror views. On an
 // island platform look down the chosen track, including nearby services.
 export function viewedTrain(eye:T.PerspectiveCamera,trains:Train[]){
@@ -232,7 +232,8 @@ export function viewedTrain(eye:T.PerspectiveCamera,trains:Train[]){
 }
 
 export function reflectTrain(side:RailReflection,end:RailReflection,r:T.WebGLRenderer,eye:T.PerspectiveCamera,
-                             scene:T.Scene,objects:T.Object3D[],train:Train,size:number,city?:CityHorizon['mirror']){
+                             scene:T.Scene,objects:T.Object3D[],train:Train,size:number,city?:CityHorizon['mirror'],
+                             now=performance.now()){
   // Follow the closest car as the doors pass a stationary platform eye.
   let closest=Infinity,car=train.cars[0]
   for(const part of train.cars){
@@ -240,15 +241,29 @@ export function reflectTrain(side:RailReflection,end:RailReflection,r:T.WebGLRen
     const d=part.position.distanceToSquared(eye.position)
     if(d<closest){car=part;closest=d}
   }
-  if(closest>54*54)return
+  if(closest>54*54){end.reset();side.reset();return}
   delta.subVectors(eye.position,car.position)
   const reach=train.length*.5-train.stock.spec.endSetback-.15
-  axis.set(0,0,car===train.cars[0]?-1:1).applyQuaternion(car.quaternion)
-  if((car===train.cars[0]||car===train.cars.at(-1))&&delta.dot(axis)>reach+.06)
-    end.capture(r,eye,scene,objects,axis,car.position.dot(axis)+reach,size,city)
-  axis.set(1,0,0).applyQuaternion(car.quaternion)
-  if(delta.dot(axis)<0)axis.negate()
+  endAxis.set(0,0,car===train.cars[0]?-1:1).applyQuaternion(car.quaternion)
+  const hasEnd=(car===train.cars[0]||car===train.cars.at(-1))&&delta.dot(endAxis)>reach+.06
+  const endHeight=car.position.dot(endAxis)+reach
+  sideAxis.set(1,0,0).applyQuaternion(car.quaternion)
+  if(delta.dot(sideAxis)<0)sideAxis.negate()
   const width=train.width*.5-.063
-  if(delta.dot(axis)>width+.07&&(!end.enabled.value||size>=640))
-    side.capture(r,eye,scene,objects,axis,car.position.dot(axis)+width,size,city)
+  const hasSide=delta.dot(sideAxis)>width+.07
+  if(hasEnd&&hasSide&&size>=640){
+    const sideHeight=car.position.dot(sideAxis)+width
+    // Alternate refreshing the two 768px corner mirrors across consecutive
+    // frames during smooth motion so only one full target renders per frame.
+    const endFirst=end.captureOrder<=side.captureOrder
+    const first=endFirst?end:side,second=endFirst?side:end
+    const rendered=first.capture(r,eye,scene,objects,endFirst?endAxis:sideAxis,endFirst?endHeight:sideHeight,size,city,now,false)
+    second.capture(r,eye,scene,objects,endFirst?sideAxis:endAxis,endFirst?sideHeight:endHeight,size,city,now,rendered)
+    return
+  }
+  if(hasEnd)end.capture(r,eye,scene,objects,endAxis,endHeight,size,city,now)
+  else end.reset()
+  if(hasSide&&(!end.enabled.value||size>=640))
+    side.capture(r,eye,scene,objects,sideAxis,car.position.dot(sideAxis)+width,size,city,now)
+  else side.reset()
 }

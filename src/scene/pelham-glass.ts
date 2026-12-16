@@ -1,7 +1,7 @@
 // Original arrangements of faceted sky, tenements and trains. The two
 // scenes in Grant Circle face the paired flights at different times of day.
 import {MeshStandardMaterial} from 'three'
-import {ios} from '../ios.ts'
+import {mobile} from '../ios.ts'
 import type {Batch} from './geometry.ts'
 import type {Ctx} from './nyc-sign-graphics.ts'
 import {canvasMap} from './materials.ts'
@@ -91,7 +91,7 @@ export function sunrise(b:Batch,i:number,park=true){
       else square(p,i)
       facets(p,517+i*337,true)
       p.restore()
-    },ios?.5:1))
+    },mobile?.5:1))
     b.kit.set(key,new MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,
       roughness:.254,emissiveIntensity:.574}))
   }

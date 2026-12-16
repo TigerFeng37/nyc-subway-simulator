@@ -1,6 +1,7 @@
 // Orange clay pantiles, metal hip caps and shed skylights. Both houses
 // have a small gabled dormer centered on each of the short elevations.
 import {MeshStandardMaterial,RepeatWrapping} from 'three'
+import {textureAnisotropy} from '../ios.ts'
 import {type Batch,random} from './geometry.ts'
 import {canvasMap} from './materials.ts'
 import {directions} from './outdoor-members.ts'
@@ -28,7 +29,7 @@ function pantiles(b:Batch){
       c.fillStyle='rgba(73,64,55,.29)';c.fillRect(x,y,w,9)
     }
   })
-  map.anisotropy=5
+  map.anisotropy=textureAnisotropy(5)
   map.wrapS=map.wrapT=RepeatWrapping
   b.kit.set(key,new MeshStandardMaterial({map:b.kit.keep(map),bumpMap:map,bumpScale:.013,roughness:.75}))
   return key

@@ -3,7 +3,7 @@
 import {MeshStandardMaterial} from 'three'
 import {type Batch,random} from './geometry.ts'
 import {canvasMap} from './materials.ts'
-import {ios} from '../ios.ts'
+import {mobile} from '../ios.ts'
 
 type Ctx=CanvasRenderingContext2D
 const moss='#307449',paper='#edf3d8',deep='#162737',azure='#3093bd',rouge='#dd4129',gold='#f6bf26',sky='#b4d8d9'
@@ -304,7 +304,7 @@ export function facets(b:Batch,id:string,seed:number){
         p.fillStyle=rand()<.48?'#181c2d23':'#fff6c42e';p.fill()
       }
     }
-  },ios?.5:1))
+  },mobile?.5:1))
   b.kit.set(key,new MeshStandardMaterial({map,metalness:.091,roughness:.37,emissiveMap:map,
     emissive:0xffffff,emissiveIntensity:.484}))
   return key

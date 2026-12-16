@@ -42,6 +42,7 @@ type Region={
   x:number;z:number;ids:number[];max:number
   mesh?:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
   limits:number[]
+  empty?:boolean
 }
 const width=districtSize*12
 const ranks=[180,106,74,49,35]
@@ -58,6 +59,7 @@ export class Architecture{
   constructor(c:Course,kit:Surfaces,atlas:Districts,frontage?:T.Texture,views?:StationViews){
     this.material=glazing(kit,frontage,prefs.quality==='high'?relief(atlas):undefined)
     this.group.name='NYC surveyed rooflines'
+    this.group.userData.noSSR=true
     this.atlas=atlas
     const across=new Envelope(true)
     jerseyCity(across)
@@ -105,10 +107,11 @@ export class Architecture{
       r.limits[j]=e.triangles*3
     }
     const geom=e.geometry()
-    if(!geom)return
+    if(!geom){r.empty=true;return}
     r.mesh=new T.Mesh(geom,this.material)
     r.mesh.name='Rooflines '+r.x+'/'+r.z
     this.group.add(r.mesh)
+    return r.mesh
   }
   // Course applies a small horizontal fit to each platform apron. Blend
   // the correction between stations and hold it fixed while walking.
@@ -120,18 +123,24 @@ export class Architecture{
       item.mesh.visible=distance>landmarkRange&&distance<spans.at(-1)!+width
     }
   }
-  update(i:number,j:number,active:boolean){
-    this.group.visible=active
-    if(!active)return
-    this.material.uniforms.localCell.value.set(i,j)
+  step(i:number,j:number,active:boolean,maxUnpacks=1,updateLocalCell=true){
+    if(!active){
+      this.group.visible=false
+      return false
+    }
+    if(updateLocalCell){
+      this.group.visible=true
+      this.material.uniforms.localCell.value.set(i,j)
+    }
     const x=(i+.5)*districtSize,z=(j+.5)*districtSize
-    this.shore.visible=(x+3800)**2+(z-1850)**2<15700**2
+    if(updateLocalCell)this.shore.visible=(x+3800)**2+(z-1850)**2<15700**2
+    let unpacked=0,pending=false
     for(const r of this.regions.values()){
       const range=Math.hypot(Math.max(0,Math.abs(x-r.x)-width/2),Math.max(0,Math.abs(z-r.z)-width/2))
       const band=spans.findLastIndex(d=>range<d)
       const min=ranks.findIndex(h=>h<=r.max)
       if(band<min){
-        if(r.mesh){
+        if(updateLocalCell&&r.mesh){
           r.mesh.visible=false
           if(range>spans[min]+900){
             r.mesh.removeFromParent();r.mesh.geometry.dispose();r.mesh=undefined
@@ -139,11 +148,21 @@ export class Architecture{
         }
         continue
       }
-      if(!r.mesh)this.unpack(r)
-      if(r.mesh){
-        r.mesh.visible=true;r.mesh.geometry.setDrawRange(0,r.limits[band])
+      let mesh=r.mesh
+      if(!mesh&&!r.empty){
+        if(unpacked>=maxUnpacks){pending=true;continue}
+        mesh=this.unpack(r)
+        if(mesh&&!updateLocalCell)mesh.visible=false
+        unpacked++
+      }
+      if(updateLocalCell&&mesh){
+        mesh.visible=true;mesh.geometry.setDrawRange(0,r.limits[band])
       }
     }
+    return pending
+  }
+  update(i:number,j:number,active:boolean,maxUnpacks=Infinity,updateLocalCell=true){
+    return this.step(i,j,active,maxUnpacks,updateLocalCell)
   }
   dispose(){
     for(const r of this.regions.values())r.mesh?.geometry.dispose()

@@ -6,9 +6,9 @@ export type DustTier={haze:boolean,halo:boolean,beam:boolean,motes:boolean}
 
 export const STATION_DUST=.55
 
-export function dustTier(quality:Preferences['quality'],ios:boolean,scale:number):DustTier{
+export function dustTier(quality:Preferences['quality'],mobile:boolean,scale:number):DustTier{
   if(quality==='low')return {haze:true,halo:false,beam:false,motes:false}
-  if(ios)return {haze:true,halo:true,beam:false,motes:false}
+  if(mobile)return {haze:true,halo:true,beam:false,motes:false}
   const full=quality==='high'||scale>minScalePercent/100
   return {haze:true,halo:true,beam:full,motes:full}
 }

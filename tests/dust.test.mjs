@@ -19,8 +19,11 @@ test('density ramps monotonically to zero across the portal',()=>{
 test('tiers follow quality, platform and resolution scale',()=>{
   assert.deepEqual(dustTier('low',false,1),{haze:true,halo:false,beam:false,motes:false})
   assert.deepEqual(dustTier('high',true,1),{haze:true,halo:true,beam:false,motes:false})
+  assert.deepEqual(dustTier('auto',true,1),{haze:true,halo:true,beam:false,motes:false})
   assert.equal(dustTier('high',false,.5).beam,true)
   assert.equal(dustTier('auto',false,.6).beam,false)
+  assert.deepEqual(dustTier('auto',false,.64),{haze:true,halo:true,beam:false,motes:false})
+  assert.deepEqual(dustTier('auto',false,.72),{haze:true,halo:true,beam:true,motes:true})
   assert.equal(dustTier('auto',false,.8).beam,true)
 })
 test('halo and haze scale from density',()=>{

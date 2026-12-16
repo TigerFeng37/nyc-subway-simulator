@@ -152,6 +152,7 @@ export class StationViews{
           const anchor=coneyAnchor(this.c,coneySite(this.c)!)
           site.model.group.position.set(anchor.x,0,anchor.z)
         }
+        site.model.group.userData.noSSR=true
         this.scene.add(site.model.group)
       }
       site.model.group.visible=true

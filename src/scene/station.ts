@@ -47,7 +47,7 @@ export class Station {
   private readonly count:number
   private readonly scheme:typeof schemes[number]
   private readonly historic:boolean
-  private readonly group=new T.Group()
+  readonly group=new T.Group()
   private jobs:(()=>void)[]=[]
 
   constructor(c:Course,kit:Surfaces,st:Platform,net:Network,scene:T.Scene,renderer?:T.WebGLRenderer,

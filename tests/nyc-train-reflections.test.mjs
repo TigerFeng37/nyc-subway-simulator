@@ -9,7 +9,7 @@ import {decodeIrradiance} from '../src/train/saloon-irradiance.ts'
 import {clipMirror,RailReflection} from '../src/scene/rail-reflection.ts'
 import {reflectedCamera} from '../src/scene/reflections.ts'
 import {groundFinish,polishedFloor} from '../src/scene/ground-reflection.ts'
-import {coatTrain,viewedTrain} from '../src/scene/train-finish.ts'
+import {coatTrain,reflectTrain,viewedTrain} from '../src/scene/train-finish.ts'
 import {SaloonProbe} from '../src/scene/saloon-probe.ts'
 
 function renderer(draw,hdr=true){
@@ -243,4 +243,118 @@ test('short movements reproject a ground reflection with the oblique depth and l
   assert.equal(view.shift.value.length(),0)
   view.dispose()
   assert.equal(view.depth.value,null)
+})
+
+test('train mirror reuses tiny camera sway and plane vibration while refreshing on larger moves, turns, zoom or window expiry',()=>{
+  const eye=new T.PerspectiveCamera(60,1.5,.035,200),scene=new T.Scene(),view=new RailReflection()
+  eye.position.set(0,3,5)
+  eye.lookAt(0,0,0)
+  let renders=0
+  const r=renderer(()=>{renders++})
+  const n=new T.Vector3(0,1,0)
+  const capture=(t,height=.4,normal=n)=>{view.reset();view.capture(r,eye,scene,[],normal,height,512,undefined,t)}
+  capture(0)
+  assert.equal(renders,1)
+  assert.equal(view.hasTarget,true)
+  const image=view.texture.value
+
+  // Tiny car sway / camera vibration within 8cm, 2cm plane height, and 0.9998 normal dot reuses target.
+  eye.position.x+=.015
+  eye.position.y-=.01
+  eye.position.z+=.01
+  eye.rotateY(.004)
+  capture(16,.415,new T.Vector3(.004,1,0).normalize())
+  assert.equal(renders,1)
+  assert.equal(view.enabled.value,true)
+  assert.equal(view.texture.value,image)
+
+  // Mirror height shift > 2cm refreshes immediately.
+  capture(32,.435)
+  assert.equal(renders,2)
+
+  // Larger position move (0.5m) refreshes immediately.
+  eye.position.z+=.5
+  capture(48,.435)
+  assert.equal(renders,3)
+
+  // Camera turn beyond tight aim tolerance refreshes immediately.
+  eye.rotateY(.08)
+  capture(64,.435)
+  assert.equal(renders,4)
+
+  // Lens / zoom change refreshes immediately.
+  eye.fov=50
+  eye.updateProjectionMatrix()
+  capture(70,.435)
+  assert.equal(renders,5)
+
+  // Stale window expiry (>= 80ms) refreshes immediately even when stationary.
+  capture(150,.435)
+  assert.equal(renders,6)
+  view.dispose()
+})
+
+test('reflectTrain alternates end and side updates across smooth motion at corner view and refreshes both on large turn or zoom/resize',()=>{
+  const eye=new T.PerspectiveCamera(60,1.6,.035,200),scene=new T.Scene()
+  const side=new RailReflection(),end=new RailReflection()
+  const car=new T.Group()
+  const train={cars:[car],length:18,width:3,stock:{spec:{endSetback:.2}}}
+  eye.position.set(4,2,-12)
+  eye.lookAt(0,1.5,-6)
+  const rendered=[]
+  const r=renderer((_,camera)=>{
+    rendered.push(Math.abs(camera.position.z-eye.position.z)<1e-6?'side':'end')
+  })
+  const step=(now,size=768)=>{
+    side.reset();end.reset()
+    reflectTrain(side,end,r,eye,scene,[],train,size,undefined,now)
+  }
+
+  // Initial capture renders both uncached targets.
+  step(0)
+  assert.deepEqual(rendered,['end','side'])
+  assert.equal(end.enabled.value,true)
+  assert.equal(side.enabled.value,true)
+  const endTex=end.texture.value,sideTex=side.texture.value
+  assert.ok(endTex&&sideTex)
+
+  // Consecutive smooth motion frames alternate refreshing end and side (1 render per frame).
+  for(const [t,expected] of [[16,'end'],[32,'side'],[48,'end'],[64,'side']]){
+    eye.position.x+=.18
+    eye.position.z-=.18
+    eye.rotateY(.03)
+    const before=rendered.length
+    step(t)
+    assert.deepEqual(rendered.slice(before),[expected])
+    assert.equal(end.enabled.value,true)
+    assert.equal(side.enabled.value,true)
+    assert.ok(end.texture.value&&side.texture.value)
+  }
+
+  // Large camera turn refreshes both immediately.
+  eye.rotateY(.45)
+  let before=rendered.length
+  step(80)
+  assert.equal(rendered.length-before,2)
+
+  // Zoom / fov change refreshes both immediately.
+  eye.fov=45
+  eye.updateProjectionMatrix()
+  before=rendered.length
+  step(96)
+  assert.equal(rendered.length-before,2)
+
+  // Output size change refreshes both immediately.
+  before=rendered.length
+  step(112,640)
+  assert.equal(rendered.length-before,2)
+
+  // Below 640px, active end suppresses side reflection.
+  before=rendered.length
+  step(200,512)
+  assert.deepEqual(rendered.slice(before),['end'])
+  assert.equal(end.enabled.value,true)
+  assert.equal(side.enabled.value,false)
+
+  side.dispose();end.dispose()
 })

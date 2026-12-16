@@ -5,7 +5,7 @@ import {MeshStandardMaterial} from 'three'
 import {type Batch,HALF,PI,random} from './geometry.ts'
 import type {BayContext} from './nyc-bay.ts'
 import {canvasMap} from './materials.ts'
-import {ios} from '../ios.ts'
+import {mobile} from '../ios.ts'
 import {exteriorSkin} from './outdoor-surfaces.ts'
 
 type Pen=CanvasRenderingContext2D
@@ -156,7 +156,7 @@ function sheet(b:Batch,rail:boolean){
       }
       p.restore()
     }
-  },ios?.5:1)
+  },mobile?.5:1)
   b.kit.set(key,new MeshStandardMaterial({map:b.kit.keep(map),roughness:rail?.439:.29,
     metalness:rail?.53:.03,alphaTest:rail?.43:0}))
   return key

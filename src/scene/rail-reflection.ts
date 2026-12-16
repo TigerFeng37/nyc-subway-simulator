@@ -71,9 +71,14 @@ export class RailReflection{
   private aim=new T.Quaternion()
   private cityClip=new T.Vector4()
   private fov=0
+  private order=0
+  private static nextOrder=0
   constructor(kind:'train'|'ground'='train'){
     this.track=kind==='ground'
   }
+  get hasTarget(){return !!this.target}
+  get capturedAt(){return this.last}
+  get captureOrder(){return this.order}
   private marked:T.Object3D[]=[]
   private mark=(o:T.Object3D)=>{
     // A section contains thousands of sub-pixel bolts and clips, all
@@ -94,9 +99,19 @@ export class RailReflection{
   }
   // A rail highlight is much softer than a window reflection. Reproject
   // small movements from the last depth image while the train rolls.
-  private reuse(eye:T.PerspectiveCamera,normal:T.Vector3,height:number){
-    if(!this.track)return this.position.equals(eye.position)&&height===this.height.value&&normal.equals(this.normal.value)
-    if(eye.position.distanceToSquared(this.position)>.9*.9||normal.dot(this.normal.value)<.99999)return false
+  // Train mirrors tolerate tiny car sway, and can defer one frame when
+  // alternating two active 768px views during smooth motion.
+  private reuse(eye:T.PerspectiveCamera,normal:T.Vector3,height:number,defer:boolean){
+    if(!this.track){
+      const aim=defer?.995:.9994,move=defer?2.5:.08,plane=defer?2.5:.02,tilt=defer?.995:.9998
+      return Math.abs(this.aim.dot(eye.quaternion))>aim&&
+        eye.position.distanceToSquared(this.position)<=move*move&&
+        Math.abs(height-this.height.value)<=plane&&
+        normal.dot(this.normal.value)>=tilt
+    }
+    if(Math.abs(this.aim.dot(eye.quaternion))<=.9994||
+       eye.position.distanceToSquared(this.position)>.9*.9||
+       normal.dot(this.normal.value)<.99999)return false
     const distance=normal.dot(eye.position)-height
     if(Math.abs(distance-(this.normal.value.dot(eye.position)-this.height.value))>.018)return false
     this.shift.value.copy(eye.position).addScaledVector(normal,-2*distance)
@@ -104,7 +119,7 @@ export class RailReflection{
     return true
   }
   capture(r:T.WebGLRenderer,eye:T.PerspectiveCamera,scene:T.Scene,objects:T.Object3D[],
-          normal:T.Vector3,height:number,size:number,city?:CityHorizon['mirror'],now=performance.now()){
+          normal:T.Vector3,height:number,size:number,city?:CityHorizon['mirror'],now=performance.now(),defer=false){
     this.reset()
     const {camera}=this
     const width=Math.max(1,Math.round(size*Math.min(1,eye.aspect)))
@@ -113,16 +128,17 @@ export class RailReflection{
     // stationary views for moving trains and people. Never reuse after
     // a change of lens, output size or a failed draw.
     if(this.target&&now>=this.last&&now-this.last<80&&this.target.width===width&&this.target.height===h&&
-       this.fov===eye.fov&&Math.abs(this.aim.dot(eye.quaternion))>.9994&&this.reuse(eye,normal,height)){
+       this.fov===eye.fov&&this.reuse(eye,normal,height,defer)){
       this.texture.value=this.target.texture
       this.depth.value=this.target.depthTexture
       this.enabled.value=true
-      return
+      return false
     }
     this.last=-Infinity
+    this.order=0
     reflectedCamera(camera,eye,normal,height)
     camera.layers.set(layer)
-    if(!clipMirror(camera,normal,height+.012))return
+    if(!clipMirror(camera,normal,height+.012))return false
     if(!this.target)this.target=new T.WebGLRenderTarget(width,h,{
       type:r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,
       minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,
@@ -155,6 +171,8 @@ export class RailReflection{
       this.aim.copy(eye.quaternion)
       this.fov=eye.fov
       this.last=now
+      this.order=++RailReflection.nextOrder
+      return true
     }finally{
       if(city){
         city.material.uniforms.reflectingPlane.value.copy(this.cityClip)
@@ -171,6 +189,8 @@ export class RailReflection{
   }
   dispose(){
     this.reset()
+    this.last=-Infinity
+    this.order=0
     this.target?.dispose()
     this.target=undefined
   }

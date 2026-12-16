@@ -3,7 +3,7 @@
 import {MeshStandardMaterial} from 'three'
 import {random,type Batch} from './geometry.ts'
 import {canvasMap} from './materials.ts'
-import {ios} from '../ios.ts'
+import {mobile} from '../ios.ts'
 import type {Ctx} from './nyc-sign-graphics.ts'
 
 const ink='#1d2829',brass='#d19b42'
@@ -243,7 +243,7 @@ export function pelhamPanel(b:Batch,id:string,index:number,solid:boolean){
       p.fillStyle=rng()>.5?'#fcf5cb29':'#1420202d'
       p.fillRect(x+.32,y+.32,3.3,3.3)
     }
-  },ios?.5:1))
+  },mobile?.5:1))
   b.kit.set(key,new MeshStandardMaterial({map,metalness:solid?.049:.529,roughness:solid?.421:.556,
     alphaTest:solid?0:.42,emissiveMap:map,emissive:0xffffff,emissiveIntensity:solid?.351:.082}))
   return key

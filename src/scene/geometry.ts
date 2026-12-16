@@ -10,7 +10,7 @@ type SurfacePoint=[point:T.Vector3,u:number,v:number,brightness?:number]
 export type Instance=[T.Matrix4,T.Color]
 type Buffer={p:number[],uv:number[],c:number[],i:number[]}
 type Projection=(d:number,x:number,p:Frame)=>[u:number,v:number]
-type Collection={shape:T.BufferGeometry;material:T.Material;instances:Instance[]}
+type Collection={shape:T.BufferGeometry;key:string;solid:boolean;instances:Instance[]}
 const white=new T.Color(0xffffff)
 const yAxis=new T.Vector3(0,1,0)
 const unitBox=new T.BoxGeometry()
@@ -19,6 +19,7 @@ const unitPillar=new T.CylinderGeometry(.5,.5,1,28,1)
 // A shallow hemisphere. Its flat back sits flush against a flange.
 const rivetHead=new T.SphereGeometry(1,6,2,0,2*PI,0,HALF).rotateZ(-HALF)
 const unitPlane=new T.PlaneGeometry()
+const closedSolids=new Set<T.BufferGeometry>([unitBox,unitTube,unitPillar,rivetHead])
 const tmp=new T.Object3D(),quat=new T.Quaternion(),axis=new T.Vector3(),tmpVec=new T.Vector3(),tmpScale=new T.Vector3()
 export function random(seed:number){
   let n=seed|0
@@ -94,10 +95,11 @@ export class Batch{
     this.add(shape,material,tmp.matrix,color)
   }
   add(shape:T.BufferGeometry,key:string,matrix:T.Matrix4,color:Shade){
-    const hash=shape.id+'-'+key
+    const solid=closedSolids.has(shape)&&matrix.determinant()>=0
+    const hash=shape.id+'-'+key+(solid?'-1':'')
     let col=this.collections.get(hash)
     if(!col){
-      col={shape,material:this.kit.material(key),instances:[]}
+      col={shape,key,solid,instances:[]}
       this.collections.set(hash,col)
     }
     col.instances.push([matrix.clone(),new T.Color(color)])
@@ -188,7 +190,8 @@ export class Batch{
   finish(outdoor=false){
     const light=this.kit.structureLight
     light?.batches.add(this.group)
-    for(const {shape,material,instances} of this.collections.values()){
+    for(const {shape,key,solid,instances} of this.collections.values()){
+      const material=this.kit.material(key,false,solid)
       softenShadowBoundary(material,light)
       const mesh=new T.InstancedMesh(shape,material,instances.length)
       mesh.receiveShadow=material instanceof T.MeshStandardMaterial

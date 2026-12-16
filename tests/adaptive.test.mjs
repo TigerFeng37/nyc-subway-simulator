@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { HighAdapt, ResolutionPolicy, useAmbientOcclusion } from '../src/scene/adaptive.ts'
+import { AutoAdapt, HighAdapt, ResolutionPolicy, useAmbientOcclusion } from '../src/scene/adaptive.ts'
+import { dustTier } from '../src/scene/dust.ts'
 import { defaults } from '../src/preferences.ts'
 
 function clock(){
@@ -64,9 +65,8 @@ test('automatic ambient occlusion yields at minimum resolution and respects manu
 })
 
 // A frame-time model: dt is a function of the policy's current state, so a degrade only helps if the model says so.
-function highClock(base=4.2e6){
-  const policy=new HighAdapt()
-  policy.configure(base,4)
+function adaptClock(policy,base,samples=4){
+  policy.configure(base,samples)
   let time=1
   const steps=[]
   policy.sample(time)
@@ -79,6 +79,8 @@ function highClock(base=4.2e6){
   }
   return {policy,steps,render}
 }
+const highClock=(base=4.2e6)=>adaptClock(new HighAdapt(),base)
+const autoClock=(base=2.5e6,samples=4)=>adaptClock(new AutoAdapt(),base,samples)
 const fill=p=>(5+35*p.scale**2)*(p.msaa?1.25:1)   // 50 ms at full settings, fill-bound
 test('High holds full settings on a GPU that keeps 60 fps, through hitches and paused tabs',()=>{
   const {policy,steps,render}=highClock()
@@ -152,4 +154,91 @@ test('a step that helped is kept even when vsync hides the MSAA saving',()=>{
   render(60000,p=>{const g=(3+22*p.scale**2*(p.msaa?1.1:1)*(p.scale<.9?.45:1));return g>16.7?33.33:16.67})
   assert.ok(policy.scale<1)
   assert.equal(policy.msaa,false)
+})
+
+test('Auto holds full settings at 60 fps through hitches and paused tabs',()=>{
+  const {policy,steps,render}=autoClock()
+  for(let i=0;i<6;i++){render(1200,16.67);render(1,148);render(700,8.33);render(1,500)}
+  render(20000,16.67)
+  assert.deepEqual(steps,[])
+  assert.equal(policy.scale,1)
+  assert.equal(policy.msaa,true)
+})
+test('Auto drops 4x MSAA first, then steps down to 0.64 where AO and dust yield',()=>{
+  const {policy,steps,render}=autoClock()
+  render(40000,fill)
+  assert.deepEqual(steps[0],[false,1])
+  assert.ok(steps.slice(1).every(([msaa,scale],i)=>!msaa&&scale<steps[i][1]))
+  assert.equal(policy.scale,.64)
+  assert.equal(policy.msaa,false)
+  assert.equal(useAmbientOcclusion({...defaults,quality:'auto'},policy.scale),false)
+  assert.equal(useAmbientOcclusion({...defaults,quality:'auto',ambientOcclusion:'on'},policy.scale),true)
+  assert.deepEqual(dustTier('auto',false,policy.scale),{haze:true,halo:true,beam:false,motes:false})
+  const at=steps.length
+  render(20000,fill)
+  assert.equal(steps.length,at)
+  // Gradual load walks every rung [0.85, 0.72, 0.64], keeping AO and dust alive until 0.64.
+  const ladder=autoClock()
+  let phase=0,tick=0
+  const model=p=>phase===0?(p.msaa?30:p.scale>.9?(tick++%2?25.5:22):19):
+    phase===1?(p.scale>.75?(tick++%2?25.5:22):19):(p.scale>.65?26:19)
+  ladder.render(12000,model)
+  assert.deepEqual(ladder.steps,[[false,1],[false,.85]])
+  assert.equal(useAmbientOcclusion({...defaults,quality:'auto'},ladder.policy.scale),true)
+  assert.equal(dustTier('auto',false,ladder.policy.scale).beam,true)
+  phase=1
+  ladder.render(12000,model)
+  assert.deepEqual(ladder.steps.slice(-1),[[false,.72]])
+  assert.equal(useAmbientOcclusion({...defaults,quality:'auto'},ladder.policy.scale),true)
+  assert.equal(dustTier('auto',false,ladder.policy.scale).motes,true)
+  phase=2
+  ladder.render(12000,model)
+  assert.deepEqual(ladder.steps.slice(-1),[[false,.64]])
+  assert.equal(useAmbientOcclusion({...defaults,quality:'auto'},ladder.policy.scale),false)
+  assert.deepEqual(dustTier('auto',false,ladder.policy.scale),{haze:true,halo:true,beam:false,motes:false})
+})
+test('Auto preserves lowPixels floor on smaller canvases',()=>{
+  const {policy,render}=autoClock(.9e6)
+  render(30000,fill)
+  assert.equal(policy.scale,1)
+  assert.equal(policy.msaa,false)
+  const mid=autoClock(1.2e6)
+  mid.render(40000,fill)
+  assert.ok(mid.policy.scale>=Math.sqrt(.96/1.2)-.01,String(mid.policy.scale))
+  const mobile=autoClock(720000,0)
+  mobile.render(30000,fill)
+  assert.equal(mobile.policy.scale,1)
+  assert.equal(mobile.policy.msaa,false)
+})
+test('Auto detects 30 Hz cap and CPU-bound scenes and reverts to full settings',()=>{
+  const capped=autoClock()
+  capped.render(60000,33.33)
+  assert.equal(capped.policy.scale,1)
+  assert.equal(capped.policy.msaa,true)
+  assert.ok(capped.policy.cap>30)
+  const cpu=autoClock()
+  cpu.render(60000,40)
+  assert.equal(cpu.policy.scale,1)
+  assert.equal(cpu.policy.msaa,true)
+  const at=cpu.steps.length
+  cpu.render(30000,40)
+  assert.equal(cpu.steps.length,at)
+  cpu.render(30000,p=>40+fill(p))
+  assert.equal(cpu.policy.msaa,false)
+})
+test('Auto recovers one rung at a time when load lifts and targets fast display refresh',()=>{
+  const {policy,steps,render}=autoClock()
+  render(30000,fill)
+  assert.equal(policy.scale,.64)
+  const from=steps.length
+  render(90000,10)
+  assert.deepEqual(steps.slice(from),[[false,.72],[false,.85],[false,1],[true,1]])
+  assert.equal(policy.scale,1)
+  assert.equal(policy.msaa,true)
+  const fast=autoClock()
+  fast.render(3000,8.33)
+  assert.ok(Math.abs(fast.policy.target-16.67)<.2)
+  const hz144=autoClock()
+  hz144.render(3000,6.94)
+  assert.ok(Math.abs(hz144.policy.target-13.89)<.2)
 })

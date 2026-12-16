@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {ios} from '../ios.ts'
+import {mobile} from '../ios.ts'
 import {Batch,random} from './geometry.ts'
 import {canvasMap,type Surfaces} from './materials.ts'
 
@@ -58,7 +58,7 @@ export function facade(kit:Surfaces,night:T.Uniform<number>){
       lightCell(p,n)
       p.restore()
     }
-  },ios?.5:1))
+  },mobile?.5:1))
   const mat=new T.MeshStandardMaterial({map:kit.facades,emissive:0xfff8ec,emissiveMap:light})
   mat.customProgramCacheKey=()=> 'city-glazing'
   mat.onBeforeCompile=shader=>{
