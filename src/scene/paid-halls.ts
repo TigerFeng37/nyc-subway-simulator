@@ -6,7 +6,7 @@ import {box,room,run,side,strip} from './hub-room.ts'
 import {gate} from './hub-paid.ts'
 import {postPair} from './nyc-sign-placement.ts'
 
-export type Mouth={k:number;d:number;w:number;exit?:string;lanes?:number;lift?:string}
+export type Mouth={k:number;d:number;w:number;exit?:string;lanes?:number;lift?:string;highExit?:boolean|'paired';levelExit?:boolean}
 type Hall={
   holes?:Room[];above?:Room[];open?:Mouth[]
   lights?:number[];band?:number;warm?:boolean;tone?:number;breaks?:number[]
@@ -26,7 +26,7 @@ export function lobby(state:Layout,b:Batch,line:Line,q:Room,y:number,
         // Its positive lateral direction is back toward the old -d.
         const frame=end?{...axis,s:axis.c,c:-axis.s,x:-axis.d,d:axis.x}:axis
         gate(state,b,line,frame,m.d,end?-x:x,Math.sign(k)*(end?1:-1),
-          m.w,m.exit,m.lanes??5,y,m.lift)
+          m.w,m.exit,m.lanes??5,y,m.lift,m)
       }else{
         state.rooms.push(end?box(axis,x-.71,x+.71,lo,hi):box(axis,lo,hi,x-.71,x+.71))
       }
@@ -52,16 +52,24 @@ export function lobby(state:Layout,b:Batch,line:Line,q:Room,y:number,
 // Riveted I-beams with a shoe and cap. Once a hole or another object
 // occupies a structural bay, the transverse header is carried over it.
 export function girders(state:Layout,b:Batch,line:Line,q:Room,y:number,paint:number,
-  rows:number[],start=q.a+2.159,step=6.096,signEvery=3){
+  rows:number[],start=q.a+2.159,step=6.096,signEvery=3,skip?:(d:number,x:number)=>boolean,above:Room[]=[]){
   const {axis,l,r,z}=q
   const free=(d:number,x:number,pad:number)=>!state.blocks.some(t=>inside(t,position(axis,d,x),pad))
   run(state,b,axis,()=>{
     for(let i=0,d=start;d<z-.61;d+=step,i++){
-      const w=r-l
-      b.box('column',d,(l+r)/2,y-.094,w,.163,.056,0x59514a)
-      b.box('steel',d,(l+r)/2,y-.186,w,.031,.244,0x4a4540)
+      // Cut the channel out of the street stair openings above this hall.
+      const beam=(a:number,z:number)=>{
+        if(z-a<.024)return
+        b.box('column',d,(a+z)/2,y-.094,z-a,.163,.056,0x59514a)
+        b.box('steel',d,(a+z)/2,y-.186,z-a,.031,.244,0x4a4540)
+      }
+      let lo=l
+      if(above.length)for(let x=l;x<r;x+=.075){
+        if(above.some(q=>inside(q,position(axis,d,x),.175))){beam(lo,x);lo=x+.075}
+      }
+      beam(lo,r)
       for(const x of rows){
-        if(!free(d,x,1.569))continue
+        if(skip?.(d,x)||!free(d,x,1.569))continue
         const size=.341
         state.blocks.push(box(axis,d-size/2,d+size/2,x-size/2,x+size/2))
         b.box('column',d,x,y/2,.053,y,.311,paint)

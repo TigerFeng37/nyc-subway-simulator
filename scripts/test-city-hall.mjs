@@ -57,7 +57,10 @@ async function journey(through){
     const canvas=await page.locator('#view').elementHandle()
     if(through){
       await view('window')
-      for(let i=0;i<3;i++)await page.locator('[data-act=next-car]').click()
+      // The platform entrance picks a physical door, so the initial
+      // window seat need not be in the first car.
+      const car=Number((await page.locator('#car-id').innerText()).split(' ')[1])
+      for(let i=0;i<Math.abs(4-car);i++)await page.locator(car<4?'[data-act=next-car]':'[data-act=prev-car]').click()
       await faster()
       const loop=page.locator('[data-act=city-hall]')
       await loop.waitFor({state:'visible',timeout:90000})
@@ -124,8 +127,9 @@ async function journey(through){
     await page.locator(through?'[data-act=turn]':'[data-act=restart]').click()
     await ready()
     if(through){
-      assert.doesNotMatch(await page.locator('.trip-title').innerText(),/Old City Hall/)
       await page.waitForSelector('[data-view=platform][aria-pressed=true]')
+      assert.doesNotMatch(await page.locator('.trip-title').innerText(),/Old City Hall/)
+      assert.ok(await canvas.evaluate(el=>el===document.querySelector('#view')))
     }else await page.waitForSelector('[data-view=window][aria-pressed=true]')
     await shot('onward')
     assert.deepEqual(errors,[])

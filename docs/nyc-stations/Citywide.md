@@ -2,6 +2,22 @@
 
 The simulator builds a full course for the selected service, with station models along its path. In the trip selector choose a station, a service and a destination. At a stop, press **6** in the main game or **1** in the offline viewer. Walk with **WASD**, hold **Shift** to walk faster and drag to look around. **E** takes a marked connection and **X** lists trains at an eligible edge.
 
+### Exploring the detailed stations
+
+Follow the [track map and approach notes](Track-Map.md) from the front window, or walk the [two Penn Station complexes](Penn-Station.md) from either express island. The plates, mosaics, stair positions and station-specific structures are built into the scene. The linked station notes identify estimates and the references behind them.
+
+Try the three operating elevators at [Grand Central](Grand-Central.md), follow the [Queens Boulevard locals](Rego-Park.md) past Woodhaven Boulevard, or travel on both levels of [Archer Avenue](Archer-Avenue.md). Browse the [station gallery](../../artifacts/Station-Walks/index.html) for platform, transfer and cab views.
+
+On [Queens Boulevard and Hillside Avenue](Queens-Boulevard.md), compare the local F with the E through Briarwood. On foot press **O** or use **Views** to see each station from a platform, a public passage or a mezzanine. The two Penn Station complexes have the same controls.
+
+To use an operating elevator, approach its doors and walk into the car. Two-stop cars travel automatically. Where a car serves three or four landings, choose a destination on the panel. On a keyboard, E focuses the first button. Use the arrow keys and Enter to select a level. Wait for the doors to open before walking out. The [Franklin Avenue transfer](Franklin-Avenue.md), [149 Street](Hostos.md), [Lexington Avenue](Lexington-IRT.md) and [Hudson Yards](34-St-Hudson-Yards.md) include examples.
+
+To check these rides on the local development server, run `node scripts/test-station-lifts.mjs`. It starts the game through the public station picker, sets the initial viewpoint facing each landing, then walks and interacts through the regular controls. Set `PORT` to the server port and optionally `SHOTS` to a directory to save views.
+
+## Interior progress
+
+See the [ranked list of remaining interiors](Remaining-Stations.md) for the next stations and [the inventory](Station-Inventory.csv) for each location’s lines, circulation model and trip query. The count measures platform access. Individual finishes and measured trackwork can be present at a station with shared access.
+
 ## Counting stations
 
 | Unit | Subway | Staten Island Railway | Total |
@@ -26,6 +42,7 @@ Append the query to the game address. **Ride** and **Drive** start a session. Th
 | `?line=A&station=A32&dir=1` | West 4 Street. Walk between the two [service levels](Service-Levels.md). |
 | `?line=Q&station=D42&dir=-1` | West 8 Street. The Brighton tracks are above the Culver tracks. |
 | `?line=L&station=L20&dir=-1` | Wilson Avenue. Compare the open and enclosed aspects of the two levels. |
+| `?line=E&station=G07&dir=-1` | [Archer Avenue](Archer-Avenue.md). Walk the hanging mezzanine, ride to Sutphin for the railroad overpass, then visit the Jamaica Center bus terminal. |
 | `?line=A&station=H03&dir=1` | Howard Beach. Ride toward the Rockaways for the Jamaica Bay crossing. |
 
 ## Data and geometry

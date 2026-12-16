@@ -25,7 +25,7 @@ export function entryBoard(b:Batch,name:string,routes:string,access=false){
 
 // A row of tripod gates bounded by two heavier posts. Bars remain clear
 // of the route from either platform to the paid side of the mezzanine.
-export function gateLine(a:Axis,d:number,x:number,width:number,n:number,title:string,header:string){
+export function gateLine(a:Axis,d:number,x:number,width:number,n:number,title:string,header:string,headerY=2.378){
   const {box,at,sign,b}=a
   const pitch=Math.min(.951,width/(n+.62)),edge=width*.5
   for(let i=0;i<=n;i++){
@@ -53,7 +53,7 @@ export function gateLine(a:Axis,d:number,x:number,width:number,n:number,title:st
     for(let i=.133;i<gap;i+=.123)box('paint',d,v-k*i,1.164,.032,2.135,.036,green)
     if(gap>.819)box('steel',d-.09,q,1.057,gap-.172,.114,.141,chrome)
   }
-  const h=2.378
+  const h=headerY
   box('rubber',d,x,h,width,.365,.071,dark)
   sign(title,d+.04,x,h,2.134,.346,1)
   sign(header,d-.04,x,h,2.134,.346,-1)
@@ -61,9 +61,10 @@ export function gateLine(a:Axis,d:number,x:number,width:number,n:number,title:st
 
 // Contemporary stainless hoistway, with one entrance on each landing.
 // In wall-side installations 'front' places the street face to one side.
-export function streetLift(a:Axis,d:number,x:number,ground:number,top:number,code:string,title:string,exit:string,front=1){
+export function streetLift(a:Axis,d:number,x:number,ground:number,top:number,code:string,title:string,exit:string,front=1,
+                            operating=false){
   const {b,box,at,sign}=a,h=top+2.993,shade=0x4f5d5f
-  box('cement',d,x,ground+.066,2.641,.142,2.706,chrome)
+  if(!operating)box('cement',d,x,ground+.066,2.641,.142,2.706,chrome)
   box('steel',d,x,h,2.839,.177,2.914,chrome)
   for(const k of directions){
     box('glass',d,x+k*1.217,center(h,ground),.104,h-ground,2.447,milky)
@@ -76,16 +77,23 @@ export function streetLift(a:Axis,d:number,x:number,ground:number,top:number,cod
     const v=d+s*1.245
     if(side)box('glass',v,x,center(h,ground+2.769),2.323,h-ground-2.769,.099,glass)
     else box('glass',v,x,center(top,ground),2.321,top-ground,.094,glass)
-    box('steel',d,x,low+.025,2.442,.055,2.664,shade)
-    box('lamp',d,x,low+2.22,1.753,.085,1.934,0xfff6e2)
-    box('steel',v,x,low+2.547,2.371,.636,.161,chrome)
-    box('rubber',v+s*.109,x,low+2.558,2.324,.499,.072,dark)
+    if(operating){
+      box('steel',v+s*.082,x,low+.005,1.24,.01,.175,shade)
+      box('lamp',v+s*.116,x,low+2.228,1.26,.039,.075,0xfff6e2)
+    }else{
+      box('steel',d,x,low+.025,2.442,.055,2.664,shade)
+      box('lamp',d,x,low+2.22,1.753,.085,1.934,0xfff6e2)
+    }
+    const under=operating&&side,header=low+(under?2.412:2.558)
+    box('steel',v,x,header-.011,2.371,under?.367:.636,.161,chrome)
+    box('rubber',v+s*.109,x,header,2.324,under?.343:.499,.072,dark)
     const words=side?title:wayfinding(b,exit,'',code)
-    sign(words,v+s*.154,x,low+2.558,2.264,.467,s)
+    sign(words,v+s*.154,x,header,2.264,under?.321:.467,s)
     for(const k of directions){
       box('steel',v,x+k*.901,low+1.127,.511,2.266,.123,chrome)
-      box('glass',v,x+k*.309,low+1.136,.592,2.216,.088,glass)
       box('steel',v,x+k*.605,low+1.136,.042,2.258,.137,chrome)
+      if(operating)continue
+      box('glass',v,x+k*.309,low+1.136,.592,2.216,.088,glass)
       box('steel',v,x+k*.023,low+1.136,.032,2.258,.139,chrome)
       box('steel',v,x+k*.313,low+.136,.59,.262,.092,chrome)
       b.rod('steel',at(d,x+k*.947,low+.986),at(d+s*1.1,x+k*.947,low+.986),.029,chromeHi)

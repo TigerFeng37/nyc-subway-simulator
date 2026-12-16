@@ -56,10 +56,11 @@ export function paidHall(state:Layout,b:Batch,hall:Room,y:number,holes:Room[],ab
 }
 
 export function gate(state:Layout,b:Batch,line:Line,axis:Axis,d:number,x:number,
-  sign:number,width:number,title:string,lanes:number,y:number,lift?:string){
+  sign:number,width:number,title:string,lanes:number,y:number,lift?:string,
+  {highExit=true,levelExit=false}:{highExit?:boolean|'paired';levelExit?:boolean}={}){
   run(state,b,axis,()=>{
     fareControl({...line.ctx[0],b,f:0,y},{a:d-width/2,z:d+width/2,x,s:sign,street:title,
-      upper:true,lanes,lift,highExit:true})
+      upper:true,lanes,lift,highExit,levelExit})
   })
   state.blocks.push(box(axis,d-width/2,d+width/2,x-sign*.87,x-sign*1.86))
 }

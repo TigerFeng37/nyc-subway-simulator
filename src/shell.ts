@@ -10,7 +10,7 @@ export const shell=`
     </aside>
     <div id="geography">
       <canvas id="markers"></canvas>
-      <div id="selected-marker"><button></button></div>
+      <div id="selected-marker" hidden><button></button></div>
       <div id="map-tools"></div>
       <div id="map-flags">
         <button class="map-button" data-do="layers" aria-controls="layers" aria-expanded="false">${icon('Layers',21,2)}</button>

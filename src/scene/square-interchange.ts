@@ -5,6 +5,7 @@ import type {Station} from './station.ts'
 import {Batch} from './geometry.ts'
 import {attach,draw,prepare,release,satellite,serviceClocks,type Build} from './hub-model.ts'
 import {hubWalk,hubChoice,hubTransfer} from './hub-walk.ts'
+import {stationLifts} from './paid-wells.ts'
 import {position,local,type Point} from './hub-plan.ts'
 import {flatGrid} from './hub-corridor.ts'
 import {registerHubAisles} from './hub-pedestrians.ts'
@@ -13,6 +14,8 @@ import {squareLines,squareStop,squareAxis,pivot,services,broadway,high,northHall
 import {canarsieHalls} from './square-canarsie.ts'
 import {broadwayHalls} from './square-broadway.ts'
 import {eye,inLexington,lexingtonHalls} from './square-lexington.ts'
+import {updateEscalator} from './union-stairs.ts'
+import {towerFrame} from './square-zeckendorf.ts'
 
 function register(id:Stop,st:Platform,batch:Batch,drawn=false){
   const line=attach(id,st,batch,squareAxis(st,batch.course,id),drawn)
@@ -25,7 +28,7 @@ export function squareInterchange(station:Station,jobs:(()=>void)[],build:Build)
   if(!squareStop(id)||!batch.course.line.nyc||!steps)return
   const main=register(id,st,batch,true)
   const {view,frame}=flatGrid(main)
-  const state:Plan={main,lines:new Map([[id,main]]),frame,rooms:[],blocks:[]}
+  const state:Plan={main,lines:new Map([[id,main]]),frame:(q,d)=>towerFrame(q,d)??frame(q,d),rooms:[],blocks:[]}
   const point=eye(state,view),aux:Batch[]=[]
   for(const key of Object.keys(services) as Stop[])if(key!==id){
     jobs.push(()=>satellite(state,station,key,build,services[key],(st,b)=>register(key,st,b),key==='635'?pivot:undefined))
@@ -43,6 +46,9 @@ export function squareInterchange(station:Station,jobs:(()=>void)[],build:Build)
   const lower=make('14 Street and Canarsie',b=>canarsieHalls(state,b))
   let link:ReturnType<typeof lexingtonHalls>
   const east=make('15 Street passage',b=>{link=lexingtonHalls(state,b)})
+  // Cars must remain visible as they pass between the independently
+  // culled platform and mezzanine batches, including the high L shaft.
+  make('Elevators',b=>stationLifts(state,b))
   function reset(){
     for(const line of state.lines.values())line.batch.group.visible=line===main
     upper.group.visible=id==='R20'
@@ -87,7 +93,7 @@ export function squareInterchange(station:Station,jobs:(()=>void)[],build:Build)
     },
     transfer:(d:number,x:number,h:number)=>hubTransfer(state,d,x,h),
     choice:(d:number,x:number,h:number)=>hubChoice(state,d,x,h),
-    update:(elapsed:number)=>serviceClocks(state,elapsed),
+    update:(elapsed:number)=>{serviceClocks(state,elapsed);if(east.group.visible)updateEscalator(east,elapsed)},
     dispose(){release(state,aux)}
   }
 }

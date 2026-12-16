@@ -313,7 +313,7 @@ export class RollingStock {
 let prepareSeries:((series:string)=>Promise<void>)|undefined
 export function setStockPreparation(prepare:(series:string)=>Promise<void>){prepareSeries=prepare}
 
-export async function loadStock(f:TrainSpec){
+export async function loadStock(f:TrainSpec,prints?:CarPrints){
   if(prepareSeries)await prepareSeries(f.series)
   const loader=new GLTFLoader(),images=new TextureLoader(),pending=new Resources()
   const car=async(kind:'cab'|'coach')=>{
@@ -331,12 +331,13 @@ export async function loadStock(f:TrainSpec){
     return scene
   }
   const art=async(name:string)=>{
+    if(prints)return pending.keep((await prints.image(name)).clone())
     const tex=await images.loadAsync('/art/'+name+'.png')
     fitImage(tex)
     return pending.keep(tex)
   }
   const [cab,coach,ads,posters,lighting]=await Promise.allSettled([
-    car('cab'),car('coach'),art('car-ads'),art('posters'),loadIrradiance(f.series),loadGrime()
+    car('cab'),car('coach'),art('car-ads'),art('posters'),loadIrradiance(f.series),prints?.grime()??loadGrime()
   ])
   const grid=lighting.status==='fulfilled'?lighting.value:undefined
   if(cab.status==='fulfilled'&&coach.status==='fulfilled'&&ads.status==='fulfilled'&&posters.status==='fulfilled')
@@ -344,4 +345,55 @@ export async function loadStock(f:TrainSpec){
   grid?.cab.dispose();grid?.coach.dispose()
   pending.dispose()
   throw [cab,coach,ads,posters].find(r=>r.status==='rejected')!.reason
+}
+
+// Shared image sources keep the same GPU upload across car classes.
+// Each stock owns its texture handles, including their sampling settings.
+export class CarPrints{
+  private images=new Map<string,Promise<Texture>>()
+  private masks?:Promise<void>
+  grime(){return this.masks??=loadGrime()}
+  image(name:string){
+    let image=this.images.get(name)
+    if(!image){
+      image=new TextureLoader().loadAsync('/art/'+name+'.png').then(tex=>{
+        fitImage(tex)
+        return tex
+      }).catch(error=>{this.images.delete(name);throw error})
+      this.images.set(name,image)
+    }
+    return image
+  }
+}
+
+// One owner for the lifetime of the ride. The primary, counter and all
+// interchange services borrow models, even across concurrent decodes.
+// A line still supplies its own car count, band, number and door layout.
+export class Fleet{
+  private pending=new Map<string,Promise<RollingStock>>()
+  private owned=new Set<RollingStock>()
+  private closed=false
+  private loader:typeof loadStock
+  readonly prints=new CarPrints()
+  constructor(loader=loadStock){this.loader=loader}
+  load=async(spec:TrainSpec)=>{
+    if(this.closed)throw new Error('Fleet closed')
+    const key=spec.series
+    let pending=this.pending.get(key)
+    if(!pending){
+      pending=this.loader(spec,this.prints).then(stock=>{
+        if(this.closed)stock.dispose()
+        else this.owned.add(stock)
+        return stock
+      }).catch(error=>{this.pending.delete(key);throw error})
+      this.pending.set(key,pending)
+    }
+    const model=await pending
+    return Object.create(model,{spec:{value:spec},dispose:{value:()=>{}}}) as RollingStock
+  }
+  dispose(){
+    this.closed=true
+    for(const stock of this.owned)stock.dispose()
+    this.owned.clear();this.pending.clear()
+  }
 }

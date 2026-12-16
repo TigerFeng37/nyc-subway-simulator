@@ -49,9 +49,10 @@ test('each physical edge fits a direction and one short service description per 
 test('station name panels pair a main street with a caption and use short legends on posts',()=>{
   for(const id of ['635','L03','R20'])assert.deepEqual(nameFields[id],['14 Street','Union|Square'])
   for(const id of ['R17','D17'])assert.deepEqual(nameFields[id],['34 Street','Herald|Square'])
+  assert.equal(signData.F09.column,'Court Sq|23 St')
   for(const id of ['M08','L17']){
-    assert.equal(signData[id].column,'Myrtle|Avenue')
-    assert.equal(signData[id].alternate,'Wyckoff|Avenue')
+    assert.equal(signData[id].column,'Myrtle–|Wyckoff|Avs')
+    assert.equal(signData[id].alternate,undefined)
   }
   for(const id of Object.keys(nameFields))assert.ok(atlasStops[id],id)
 })

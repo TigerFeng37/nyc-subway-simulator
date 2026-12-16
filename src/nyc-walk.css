@@ -14,6 +14,9 @@
 .walk-actions strong{display:block;font-size:15px;line-height:1.4;font-weight:600;color:#fff}
 .walk-actions button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:38px;border-radius:8px;background:#ffffff10;font-size:26px;line-height:1;font-weight:620;border:0;color:#fff;cursor:pointer;padding:4px 8px}
 .walk-actions .board-train{font-size:14px;padding:5px 11px}
+.walk-actions .lift-destinations{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.walk-actions .lift-destinations button{min-height:44px;padding:7px 12px;font-size:14px;white-space:normal;line-height:1.25}
+.walk-actions .lift-destinations button:focus-visible{outline:2px solid var(--amber,#ffc344);outline-offset:-2px}
 .walk-actions button:hover,.walk-actions button:focus-visible{background:#ffffff30}
 .walk-actions kbd{padding:5px 7px;border-radius:6px;background:#ffffff26;color:#fff;font:600 12px/1 system-ui}
 .transfer-options{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}

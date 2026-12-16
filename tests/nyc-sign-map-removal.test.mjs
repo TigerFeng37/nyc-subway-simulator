@@ -41,7 +41,7 @@ for(const [route,id,dir,bays] of [
   for(const i of bays)cross(scene,start+(i+.5)*pitch,middle-.8,middle+.8)
   if(id==='D40'){
     // The Brighton Beach waiting room used to have two more cases.
-    const north=physicalNorth(scene.course,id),drop=4.659
+    const north=physicalNorth(scene.course,id),drop=4.8878
     const {at,x}=concourse({b:scene.batch,plan:scene.plan,f:scene.f,north},drop)
     for(const side of [-1,1])cross(scene,at(65.179),x(side*9.3),x(side*10.34),-drop)
   }

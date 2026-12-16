@@ -34,6 +34,7 @@ const expand=(name:string)=>name.replace(/-/g,'–').replace(/\bSt(?=$|[–/])/g
 const titles:Record<string,string>={
   '138':'WTC Cortlandt','726':'34 Street–Hudson Yards','S31':'St George',
   'A32':'West 4 Street–Washington Square','D20':'West 4 Street–Washington Square',
+  'A40':'High St–Brooklyn Bridge',
   'A63':'104 Street–Oxford Avenue','H03':'Howard Beach–JFK',
   'B08':'Lexington Av–63 St','F11':'Lexington Av–53 St','F12':'5 Av–53 St',
   'G06':'Sutphin Blvd–Archer Av–JFK','G14':'Roosevelt Av–Jackson Heights',
@@ -77,7 +78,7 @@ export const nameFields:Record<string,[string,string]>={
   A17:['110 Street','Cathedral|Parkway'],A21:['81 Street','Museum of|Natural History'],
   A24:['59 Street','Columbus|Circle'],A27:['42 Street','Port Authority|Bus Terminal'],
   A28:['34 Street','Penn|Station'],A32:['West 4 St','Washington|Square'],
-  A41:['Jay Street','MetroTech'],A63:['104 Street','Oxford|Avenue'],
+  A40:['High St','Brooklyn|Bridge'],A41:['Jay Street','MetroTech'],A63:['104 Street','Oxford|Avenue'],
   A65:['Lefferts Blvd','Ozone|Park'],B04:['21 Street','Queensbridge'],
   D01:['205 Street','Norwood'],
   D11:['161 Street','Yankee|Stadium'],D15:['47–50 Sts','Rockefeller|Center'],
@@ -85,7 +86,7 @@ export const nameFields:Record<string,[string,string]>={
   D20:['West 4 St','Washington|Square'],D24:['Atlantic Av','Barclays|Center'],
   D42:['West 8 Street','NY|Aquarium'],D43:['Stillwell Av','Coney|Island'],
   F01:['179 Street','Jamaica'],F06:['Union Tpke','Kew|Gardens'],
-  F25:['15 Street','Prospect|Park'],G05:['Jamaica Center','Parsons/|Archer'],
+  F25:['15 Street','Prospect|Park'],G05:['Jamaica Center','York College'],
   G06:['Sutphin Blvd','Archer Av|JFK Airport'],G08:['71 Avenue','Forest|Hills'],
   G10:['63 Drive','Rego|Park'],G12:['Grand Av','Newtown'],G14:['Roosevelt Av','Jackson|Heights'],
   H02:['Aqueduct','N Conduit|Avenue'],H03:['Howard Beach','JFK|Airport'],
@@ -103,32 +104,33 @@ export const nameFields:Record<string,[string,string]>={
 const short:Record<string,string>={
   '101':'242|Street','106':'225|Street','118':'110|Street','201':'241|Street',
   '208':'Gun Hill|Road','221':'149|Street','250':'Utica|Avenue','301':'148|Street','501':'Dyre|Avenue',
-  '503':'Gun Hill|Road','720':'Hunters|Point Av',
+  '503':'Gun Hill|Road','720':'Hunters|Point Av','721':'Vernon|Blvd–|Jackson|Avenue',
   '619':'138|Street','701':'Main|Street','702':'Mets|Willets Point','R01':'Ditmars|Blvd',
   'A02':'207|Street','A17':'110|Street','A65':'Lefferts|Blvd','D01':'205|Street',
   'F01':'179|Street','G14':'Roosevelt|Avenue','H11':'Mott|Avenue','H15':'Beach 116|Street',
-  'L17':'Myrtle|Avenue','L29':'Rockaway|Pkwy','M01':'Metropolitan|Avenue',
-  'M08':'Myrtle|Avenue','M18':'Essex|Street','R45':'95|Street','R09':'Queensboro|Plaza',
+  'L17':'Myrtle–|Wyckoff|Avs','L29':'Rockaway|Pkwy','M01':'Metropolitan|Avenue',
+  'M08':'Myrtle–|Wyckoff|Avs','M18':'Essex|Street','R45':'95|Street','R09':'Queensboro|Plaza',
   'D43':'Stillwell|Avenue','F22':'Smith|Street','D21':'Broadway|Lafayette St',
-  'A42':'Hoyt–|Schermerhorn|Street','F11':'Lexington|Av–53 St','F12':'5 Avenue|53 Street',
-  'G07':'Jamaica|Van Wyck','G08':'71|Avenue','G32':'Myrtle|Avenue','F06':"Union|T'pke",
+  'A40':'High St|Brooklyn|Bridge','A42':'Hoyt–|Schermerhorn|Street',
+  'F09':'Court Sq|23 St','F11':'Lexington|Av–53 St','F12':'5 Avenue|53 Street',
+  'G07':'Jamaica|Van Wyck','G08':'71|Forest|Hills','G32':'Myrtle|Avenue','F06':"Union|T'pke",
   'G33':'Bedford|Avenue','G35':'Clinton|Avenue','A44':'Clinton|Avenue','A47':'Kingston|Avenue',
   'B13':'Ft Hamilton|Pkwy','F26':'Ft Hamilton|Pkwy','N03':'Ft Hamilton|Pkwy',
   'M04':'Fresh Pond|Road','H02':'N Conduit|Avenue',
   '127':'42|Street','725':'42|Street','902':'42|Street','723':'Grand|Central','901':'Grand|Central',
-  '138':'WTC|Cortlandt','D15':'47–50|Streets','A32':'West 4|Street','D20':'West 4|Street',
+  '128':'34 St|Penn|Station','138':'WTC|Cortlandt','D15':'47–50|Streets','D17':'34|St','A32':'West 4|Street','D20':'West 4|Street',
   'D06':'182|Street','D08':'174|Street','A55':'Euclid|Avenue',
   'A57':'Grant|Avenue','718':'Queensboro|Plaza','B08':'Lexington|Av–63 St',
   'S31':'St|George','S15':'Prince’s|Bay','J27':'Broadway|Junction','L22':'Broadway|Junction','A51':'Broadway|Junction'
 }
 const alt:Record<string,string>={
-  '118':'Cathedral|Pkwy','125':'Columbus|Circle','128':'Penn|Station',
-  '221':'3|Avenue','619':'3|Avenue','721':'Jackson|Avenue',
+  '118':'Cathedral|Pkwy','125':'Columbus|Circle',
+  '221':'3|Avenue','619':'3|Avenue',
   'A17':'Cathedral|Pkwy','A24':'Columbus|Circle','A28':'Penn|Station',
-  'D16':'Bryant|Park','D17':'Herald|Square',
-  'D43':'Coney|Island','F22':'9|Street','M08':'Wyckoff|Avenue','L17':'Wyckoff|Avenue',
+  'D16':'Bryant|Park',
+  'D43':'Coney|Island','F22':'9|Street',
   '127':'Times|Square','725':'Times|Square','902':'Times|Square','723':'42|Street','901':'42|Street',
-  'D06':'183|Street','D08':'175|Street','G08':'Forest|Hills','L21':'Aberdeen|Street',
+  'D06':'183|Street','D08':'175|Street','L21':'Aberdeen|Street',
   'R03':'Columbus|Square','A63':'Oxford|Avenue','A47':'Throop|Avenue','G32':'Willoughby|Avenue',
   'G33':'Nostrand|Avenue','G35':'Washington|Avenue','A44':'Washington|Avenue',
   'H02':'Aqueduct|','F23':'9|Street','R33':'9|Street','R27':'South|Ferry'
@@ -159,7 +161,8 @@ function record(stop:AtlasStop):SignRecord{
     alternate:alt[id],
     street:(exitStreets[id]??name).replace(' & ',' &|'),
     transfer:connections(id)||undefined,
-    clocks:regular?[-39,38]:[-24,22]
+    clocks:id==='230'?[-54,-25,1,34,55]:id==='137'?[-48,-2,43]:
+      id==='138'?[-68,-46,-22,3,28,54]:regular?[-39,38]:[-24,22]
   }
 }
 
@@ -511,7 +514,11 @@ export function platformPlan(id:string,north:boolean,active='',dir=1,boards?:Boa
   // The diamond belongs on the center track even from a 7X cab.
   const selected=separate||id==='702'?'':active
   const a=makeEdge(id,first,shared?false:north,selected,turns||first==='S')
-  const z=island?makeEdge(id,second,shared?true:north,selected,turns||second==='S'):undefined
+  // The inner edge at Hoyt carries a G in the opposite timetable
+  // direction. Its printed destinations, departures and choices all
+  // consume this same edge.
+  const across=shared?true:id==='A42'&&second==='G'?!north:north
+  const z=island?makeEdge(id,second,across,selected,turns||second==='S'):undefined
   // The current 7X pattern calls on the local side through Woodside.
   // The center express track retains its permanent diamond signage.
   if(id==='712'&&a.routes[0]==='7'&&z?.routes[0]==='7X'){

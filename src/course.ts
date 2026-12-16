@@ -1,6 +1,8 @@
+import {gardenSwitch} from './nyc-brighton.ts'
 import type {BuiltDecks} from './nyc-decks.ts'
 import {clamp, hasCityHallLoop, mix, segment, type Dir, type Line, type Point, type Stop} from './lines.ts'
 import {drawgearProfile,type TrainSpec} from './train/fleet.ts'
+import {ArcherEnd} from './nyc-archer.ts'
 import {CityHallLoop} from './nyc-city-hall.ts'
 
 export interface TrackStop {
@@ -10,7 +12,7 @@ export interface TrackStop {
   ground?:number;railZ?:number;platformDepth?:number;elevationSource?:'shared'|'published'|'model'
 }
 export type Platform = TrackStop & {stop:Stop; index:number; half:number; outside:boolean; edge:number}
-export type Track = {path:Point[];railLevel?:(d:number)=>number;stops:TrackStop[];passing?:(TrackStop&{stop:Stop})[];zones:[distance:number,tunnel:0|1,kmh:number][];profile:[d:number,altitude:number,half:number][]}
+export type Track = {path:Point[];turnouts?:[from:number,to:number][];railLevel?:(d:number)=>number;stops:TrackStop[];passing?:(TrackStop&{stop:Stop})[];zones:[distance:number,tunnel:0|1,kmh:number][];profile:[d:number,altitude:number,half:number][]}
 export type Tracks = Record<string,[Track,Track]>
 export type Frame = {x:number;y:number;z:number;dx:number;dz:number;yaw:number;pitch:number}
 export type Profile = {tunnel:boolean;limit:number;curve:number;grade:number}
@@ -84,6 +86,7 @@ export class Course {
   halfTrain:number
   lengthOfCar:number
   readonly cityHall?:CityHallLoop
+  readonly archer?:ArcherEnd
   private x:Float64Array
   private z:Float64Array
   private y:Float32Array
@@ -121,8 +124,16 @@ export class Course {
     // stronger inside a platform, preventing a sharp kink across a 20 m car.
     for(let i=0;i<n;i++){
       let x=0,z=0,w=0
+      // Keep authored switch easements. A full 68 m filter would round
+      // off the two ends of a short diagonal and bend the stock rails.
+      const d=i*STEP-margin
+      let taper=1
+      if(data.turnouts)for(const [from,to] of data.turnouts){
+        taper=Math.min(taper,clamp(Math.max(from-d,d-to)/36,0,1))
+      }
+      const width=1+60*taper*taper
       for(let h=-17;h<=17;h++){
-        const p=clamp(i+h,0,n-1),a=Math.exp(-h*h/61)
+        const p=clamp(i+h,0,n-1),a=Math.exp(-h*h/width)
         x+=xs[p]*a;z+=zs[p]*a;w+=a
       }
       X[i]=x/w; Z[i]=z/w
@@ -145,7 +156,9 @@ export class Course {
       const half=s.nyc&&s.span!==undefined?s.span/2:clamp((s.span||0)/2,this.halfTrain+5,this.halfTrain+16)
       // Wilson Av uses a single double-deck station kit even when its
       // upper track is in daylight.
-      const outside=s.nyc?.id!=='L20'&&!this.tunnel(s.d)
+      // The old NYW&B roof and twin islands at Pelham Parkway are
+      // part of the Dyre station kit, inside the Esplanade bore.
+      const outside=s.nyc?.id==='504'||s.nyc?.id!=='L20'&&!this.tunnel(s.d)
       return {...s,stop:line.stops[s.i],half,index,outside,edge:s.nyc?.edge??this.platformEdge(s,half)}
     })
     // A local platform passed by an express needs geometry, lighting and
@@ -153,6 +166,8 @@ export class Course {
     this.scenery=data.passing?.length?[...this.stations,...data.passing.map((s,i)=>({
       ...s,index:-1-i,half:s.span!/2,outside:!this.tunnel(s.d),edge:s.nyc!.edge
     }))].sort((a,b)=>a.d-b.d):this.stations
+    const archer=dir>0?this.stations[0]:this.stations.at(-1)
+    if(archer?.nyc?.id==='G05'&&archer.nyc.decks)this.archer=new ArcherEnd(this,archer)
     const bridge=dir>0?this.stations.at(-1):this.stations[0]
     if(hasCityHallLoop(line)&&bridge?.nyc?.id==='640')
       this.cityHall=new CityHallLoop(this,bridge)
@@ -164,6 +179,13 @@ export class Course {
     // midpoint between stations. Keep it out of the open viaduct.
     if(a.nyc?.id==='L20'&&b.nyc?.id==='L21')return a.d+472
     if(b.nyc?.id==='L20'&&a.nyc?.id==='L21')return b.d-472
+    // The BMT layup pair stays between the locals on the descent
+    // from Canal, disappearing below the upper City Hall approach.
+    if(a.nyc?.id==='R23'&&b.nyc?.id==='R24')return b.d-202
+    if(b.nyc?.id==='R23'&&a.nyc?.id==='R24')return a.d+202
+    // The Park Place single track divides just north of Botanic Garden.
+    if(a.nyc?.id==='S03'&&b.nyc?.id==='S04')return b.d-gardenSwitch
+    if(a.nyc?.id==='S04'&&b.nyc?.id==='S03')return a.d+gardenSwitch
     const first=a.nyc?.decks?.stagger??0,second=b.nyc?.decks?.stagger??0
     if(!first&&!second)return (a.d+b.d)/2
     return (a.d+a.half+Math.max(0,first)+b.d-b.half+Math.min(0,second))/2
@@ -233,6 +255,7 @@ export class Course {
     const i=this.ix(d);return (this.y[i+1]-this.y[i-1])/(2*STEP)
   }
   frame(d:number):Frame{
+    if(this.archer&&(d-this.archer.edge)*this.archer.k>0)return this.archer.frame(d)
     if(this.cityHall&&this.dir>0&&d>this.cityHall.edge)return this.cityHall.frame(d)
     const t=clamp((d+margin)/STEP,1,this.x.length-2), i=t|0, f=t-i
     const yaw=mix(this.heading[i],this.heading[i+1],f)

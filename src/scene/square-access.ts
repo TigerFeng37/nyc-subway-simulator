@@ -4,6 +4,7 @@
 // continuous rise from platform to the high IRT fare mezzanine.
 import type {BayContext,Opening} from './nyc-bay.ts'
 import {accessBay,unionStairs,wayfinding} from './union-stairs.ts'
+import {wells} from './paid-wells.ts'
 import {guard,header} from './atlas-stack-stairs.ts'
 import {reveal} from './atlas-service-stairs.ts'
 import {connector} from './union-gallery-signs.ts'
@@ -16,9 +17,9 @@ export function squareAccess(ctx:BayContext){
   line.ctx.push(ctx)
   const {d,left,right,uptown}=deck,x=(left+right)/2
   const from=line.axis.h
-  function record(o:Opening,to:number,link?:Stop,lift?:string){
+  function record(o:Opening,to:number,link?:Stop){
     ctx.openings.push(o)
-    line!.flights.push({ctx,o,from,to,link,lift,divided:o.r-o.l>=2.85})
+    line!.flights.push({ctx,o,from,to,link,divided:o.r-o.l>=2.85})
   }
   if(id==='635'){
     for(const o of unionStairs(b,'635',d,x,f,y,north,labels,uptown))record(o,high)
@@ -28,15 +29,8 @@ export function squareAccess(ctx:BayContext){
   const bank=accessBay(b,d,x,f,y,north,labels,paint,false,uptown,false,true)
   const routes=id==='R20'?'NQRW':'L'
   const back=id==='L03'?'8 Av & Brooklyn':uptown?'Uptown & Queens':'Downtown & Brooklyn'
-  function lift(offset:number,code:string){
-    bank.elevator(offset,id==='L03'?1:-1,code,0,2.39,2.48)
-    const o=bank.openings.at(-1)!
-    record(o,high,undefined,code)
-    const h=f+high-from
-    const other=accessBay(b,d,x,h,h+roof(high),north,labels,paint,false,uptown,false,true)
-    other.elevator(offset,id==='L03'?-1:1,code,0,2.39,2.48,back+' '+routes)
-    reveal(ctx,o,y,h)
-  }
+  const lift=wells(ctx,line,high,roof(high),back,routes)
+  const origin=north*(d-line.axis.d)
   function up(offset:number,direction:number,width:number,to:number,title:string,link?:Stop,
     side=0,escalator=false){
     const down=to<from,rise=Math.abs(from-to),h=f+to-from
@@ -58,7 +52,7 @@ export function squareAccess(ctx:BayContext){
     up(uptown?58:61,1,2.38,northHall,'Exit 16 St & Union Sq West')
     up(46,1,2.38,northHall,'Exit 16 St & Union Sq West')
     up(-32,-1,2.42,high,'Exit 15 St & Union Sq West','635')
-    lift(-54,uptown?'EL219':'EL220')
+    lift.ride(origin-54,-1,uptown?'EL219':'EL220',0,2.39,2.48)
     up(-62,-1,2.42,high,'Exit 14 Street','635')
     up(-76,1,2.42,high,'Exit 14 Street','635')
     up(-87,1,2.54,landing,'','L03')
@@ -70,7 +64,7 @@ export function squareAccess(ctx:BayContext){
     up(-34,-1,2.57,landing,'Exit 14 St & 4 Av','635',-.947)
     up(-46.28,1,2.51,landing,'Exit 14 St & 4 Av','635',-.947)
     up(-37.7,-1,1.68,high,'Exit 14 St & 4 Av','635',1.565,true)
-    lift(-53.04,'EL218')
+    lift.ride(origin-53.04,1,'EL218',0,2.39,2.48)
   }
   return true
 }

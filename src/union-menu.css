@@ -29,7 +29,7 @@
   border-top:1px solid var(--stroke)
 }
 #card{display:flex;flex-direction:column;min-height:100%;--gap:clamp(18px,2.4dvh,32px)}
-#card>:not(.equipment){flex:none}
+#card>:not(.equipment,.featured){flex:none}
 .pick-line,.equipment{border-bottom:1px solid var(--stroke);padding:var(--gap) 0}
 .section-title{justify-content:space-between;font-size:16px;font-weight:700;line-height:1.2;letter-spacing:-.023em}
 .section-title button,.run b{font-size:14px;font-weight:700;gap:8px;color:var(--paper)}
@@ -44,6 +44,51 @@
 :is(#railbar,.line-directory) button:hover .route-bullet{outline:2px solid #8f9295;outline-offset:2px}
 :is(#railbar,.line-directory) button[aria-pressed=true] .route-bullet{outline:2px solid currentColor;outline-offset:2px}
 :is(#railbar,.line-directory) button:focus-visible{outline-offset:-2px}
+.featured{flex:1;display:flex;flex-direction:column;gap:clamp(11px,1.7dvh,20px);padding-top:var(--gap)}
+.featured h2{font-size:clamp(20px,1.65vw,26px);letter-spacing:-.04em;margin:0}
+.station-picks{display:grid;gap:clamp(9px,1.45dvh,16px)}
+.featured .station-picks{flex:1;grid-template-rows:repeat(3,minmax(98px,1fr))}
+.featured .station-card:nth-child(n+4){display:none}
+.station-card{
+  position:relative;isolation:isolate;overflow:hidden;min-width:0;container-type:inline-size;
+  display:flex;align-items:flex-end;align-self:stretch;
+  color:var(--paper);background:#212427;letter-spacing:-.015em
+}
+.station-card img,.station-card:before{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.station-card img{object-fit:cover;object-position:center 39%;z-index:-2}
+.station-card img[src$="/D43.webp"]{object-position:center 17%}
+.station-card:before{content:"";background:linear-gradient(0deg,#030507f5 0%,#030507b8 22%,transparent 65%)}
+.station-info{display:flex;align-items:center;gap:10px;padding:14px;width:100%}
+.station-card .route-bullet{font-size:36px}
+.station-card .sign-arrow{margin-left:auto}
+.station-card strong,.station-card small{display:block;line-height:1.12;text-wrap:balance}
+.station-card strong{font-size:21px;letter-spacing:-.032em}
+.station-card small{font-size:14px;letter-spacing:-.005em;font-weight:500;margin-top:4px}
+.station-card:hover .sign-arrow{color:var(--amber)}
+.station-card:focus-visible,#modal .station-card:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .station-card img{transition:transform .27s ease-out}
+  .station-card:hover img{transform:scale(1.04)}
+}
+@container(max-width:350px){
+  .station-info{padding:12px;gap:8px}
+  .station-card strong{font-size:18px}
+  .station-card small{font-size:13px}
+  .station-card .route-bullet{font-size:32px}
+}
+@container(max-width:310px){
+  .station-card .sign-arrow{display:none}
+}
+#modal[data-kind=featured]{width:min(1140px,calc(100% - 32px));background:var(--ink);color:var(--paper)}
+#modal[data-kind=featured] #dialog-content{padding-block:10px var(--pad)}
+#modal .station-picks{grid-template-columns:repeat(3,minmax(0,1fr))}
+#modal .station-card{min-height:158px;aspect-ratio:16/9;width:100%;max-height:clamp(158px,29dvh - 40px,240px)}
+@media(max-width:979px){
+  #modal .station-picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:690px){
+  #modal .station-picks{grid-template-columns:minmax(0,1fr)}
+}
 .equipment{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1fr) 36%;align-items:center;column-gap:12px}
 .service-title{display:block;text-align:left;min-width:0;position:relative}
 .service-head,.change{display:flex;align-items:center;gap:12px}
@@ -201,7 +246,10 @@ button.map-button:hover,#map-zoom .ib:hover,[data-do=layers][aria-expanded=true]
   #scale{bottom:28px}
 }
 @media(max-width:760px),(max-height:655px){
-  #hub{--bar:calc(56px + env(safe-area-inset-top));--margin:13px;--edge:16px;--sidebar:clamp(310px,40vw,376px)}
+  #hub{
+    --bar:calc(56px + env(safe-area-inset-top));--margin:13px;--edge:16px;
+    --sidebar:calc(clamp(310px,40vw,376px) + max(0px,env(safe-area-inset-left) - var(--edge)))
+  }
   #topbar h1{font-size:21px;gap:9px}
   #topbar h1 img{width:30px;height:30px}
   .nyc-time{display:none}
@@ -213,7 +261,11 @@ button.map-button:hover,#map-zoom .ib:hover,[data-do=layers][aria-expanded=true]
   #continue{font-size:14px;padding:0 10px;height:34px}
   #planner{padding-bottom:max(14px,env(safe-area-inset-bottom))}
   #card{justify-content:center;--gap:14px}
-  #card .pick-line{display:none}
+  #card .pick-line{padding:10px 0}
+  #railbar{display:none}
+  .change{display:none}
+  .featured{gap:10px}
+  .featured h2{font-size:19px}
   #card .equipment{flex:none;grid-template-columns:minmax(0,1fr) 76px;gap:10px;padding-block:10px}
   .art .train-photo{max-height:90px}
   .service-title{min-height:0;display:grid;grid-template-columns:min-content 1fr;align-items:center;gap:0 10px}
@@ -222,7 +274,6 @@ button.map-button:hover,#map-zoom .ib:hover,[data-do=layers][aria-expanded=true]
   .service-title strong{font-size:20px;letter-spacing:-.035em;margin:0;grid-area:1/2}
   .model{font-size:13px;grid-area:3/2;margin-top:0;min-height:25px;font-weight:700;color:#eee}
   .destination{grid-area:2/2;font-size:14px;margin-top:2px;color:var(--paper)}
-  .change{grid-area:4/2;gap:5px;font-size:14px;font-weight:700;margin-top:3px}
   .art .ico{width:12px;height:12px}
   .origin{margin-top:6px}
   .origin select{height:43px;font-size:16px}
@@ -238,25 +289,57 @@ button.map-button:hover,#map-zoom .ib:hover,[data-do=layers][aria-expanded=true]
   .actions{gap:8px;margin-top:4px}
   .actions .btn{min-height:46px;height:48px;font-size:21px;padding-inline:13px}
   .actions .sign-arrow{width:20px;height:20px}
-  #map-zoom{gap:6px;bottom:28px}
+  #map-zoom{gap:6px;bottom:calc(28px + env(safe-area-inset-bottom))}
   #scale{display:none}
   .map-button,#map-zoom .ib{width:40px;height:40px}
   #map-tools #search{width:219px;padding-inline:10px;gap:7px;font-size:14px}
   #map-tools #search .ico{width:18px;height:18px}
   #map-tools [data-do=expand]{width:40px;padding:0}
   #map-tools [data-do=expand] span{display:none}
-  #map-footer{font-size:10px}
+  #map-footer{font-size:10px;padding-right:max(8px,env(safe-area-inset-right))}
   #selected-marker button{font-size:20px;gap:6px;min-height:43px;padding:10px 10px 6px 7px}
   #selected-marker .route-bullet{font-size:27px}
   #layers{top:47px}
 }
 @media(max-width:760px) and (min-height:570px),(max-width:595px) and (min-height:451px),(max-width:519px){
   #hub{grid-template:"top" var(--bar) "map" minmax(0,1fr) "controls" auto/100%}
-  #planner{max-height:56dvh;border:0}
+  #planner{max-height:calc(56dvh + min(12px,env(safe-area-inset-bottom)));border:0}
   #card{max-width:530px;margin:auto}
   [data-do=collapse] .ico,[data-do=expand] .sign-arrow{transform:rotate(-90deg)}
   #map-zoom{bottom:27px}
   #map-footer{padding-bottom:4px}
+}
+@media(max-width:760px) and (max-height:739px),(max-height:539px){
+  .browsing .pick-line{position:relative}
+  .browsing .pick-line .section-title button:after{content:"";position:absolute;inset:0}
+}
+@media(orientation:portrait),(max-width:760px) and (min-height:570px),(max-width:595px) and (min-height:451px),(max-width:519px){
+  #hub.browsing{grid-template:"top" var(--bar) "map" minmax(0,1fr) "controls" auto/100%}
+  .browsing #planner{border:0}
+  .browsing #card{max-width:none}
+  .browsing [data-do=collapse] .ico,.browsing [data-do=expand] .sign-arrow{transform:rotate(-90deg)}
+  .featured .station-picks{
+    display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
+    scrollbar-width:none;gap:10px;margin-right:calc(-1 * var(--edge));padding-right:var(--edge)
+  }
+  .featured .station-card{flex:0 0 min(83%,335px);height:clamp(124px,18dvh,185px);scroll-snap-align:start}
+  .featured .station-card:nth-child(n+4){display:flex}
+}
+@media(orientation:portrait) and (min-height:740px){
+  .browsing #card{--gap:14px}
+  .browsing #railbar{
+    display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;
+    margin:8px calc(-1 * var(--edge)) -4px -5px;padding-right:var(--edge)
+  }
+  .browsing #railbar button{width:44px;height:44px;font-size:34px}
+}
+@media(orientation:portrait) and (min-width:761px){
+  .browsing #railbar{display:grid;grid-template-columns:repeat(12,1fr);margin-right:-5px;padding:0}
+  .browsing #railbar button{width:100%}
+}
+@media(min-width:520px) and (max-height:450px){
+  .featured .station-picks{grid-template-rows:repeat(2,minmax(80px,1fr))}
+  .featured .station-card:nth-child(n+3){display:none}
 }
 @media(max-width:540px){
   #hub{--margin:11px;--edge:15px}
@@ -274,7 +357,6 @@ button.map-button:hover,#map-zoom .ib:hover,[data-do=layers][aria-expanded=true]
   .service-title strong{font-size:18px}
   .service-head .route-bullet{font-size:36px}
   .art .train-photo{max-height:74px}
-  .change{font-size:13px;margin-top:4px}
   .model{font-size:12px;min-height:22px;margin-top:0}
   .destination{font-size:12px}
   .section-title{font-size:14px}
@@ -290,12 +372,21 @@ button.map-button:hover,#map-zoom .ib:hover,[data-do=layers][aria-expanded=true]
   .origin,.directions{margin-top:0}
   .destination{display:none}
   .model{grid-area:2/2}
-  .change{grid-area:3/2}
   #hub{--bar:calc(50px + env(safe-area-inset-top))}
   #card .equipment{border:0;padding-bottom:0}
+  .art .train-photo{max-height:56px}
+  #selected-marker button{font-size:17px;min-height:38px}
+  #selected-marker strong{max-width:56vw}
 }
 @media(max-height:435px),(max-height:744px) and (max-width:760px){
-  #map-zoom div{display:none}
+  #hub:not(.browsing) #map-zoom div{display:none}
+}
+@media(min-width:520px) and (max-height:385px){
+  #card{--gap:7px}
+  #planner{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  #card .equipment{padding-top:5px}
+  .art .train-photo{max-height:45px}
+  .directions b{font-size:14px;gap:3px}
 }
 @media(max-width:385px){
   #topbar h1{font-size:17px}
@@ -325,6 +416,7 @@ button.map-button:hover,#map-zoom .ib:hover,[data-do=layers][aria-expanded=true]
 @media(min-width:761px) and (min-height:540px) and (max-height:655px){
   #card{justify-content:space-between}
   #card .pick-line{display:block;padding-block:12px}
+  #railbar{display:grid}
   #railbar button{font-size:29px;height:37px}
   #card .equipment{padding-block:8px}
   .art .train-photo{max-height:88px}
@@ -333,16 +425,18 @@ button.map-button:hover,#map-zoom .ib:hover,[data-do=layers][aria-expanded=true]
   #hub{--sidebar:270px;--bar:calc(42px + env(safe-area-inset-top));--edge:10px;--margin:8px}
   #topbar h1{font-size:18px}
   .toolset button{height:32px}
-  #card{--gap:6px}
-  #card .equipment{grid-template-columns:minmax(0,1fr) 54px;gap:5px;padding-top:6px}
+  #card{--gap:5px}
+  #card .pick-line{padding-block:8px}
+  #card .equipment{grid-template-columns:minmax(0,1fr) 46px;gap:5px;padding-top:4px}
+  .art .train-photo{max-height:40px}
   .service-title{column-gap:6px}
   .service-title strong{font-size:16px}
   .service-head .route-bullet{font-size:29px}
-  .change{margin-top:0}
-  .directions button{padding:5px;min-height:48px}
-  .directions b{font-size:14px}
+  .directions button{padding:4px;min-height:48px}
+  .directions b{font-size:13px;gap:3px}
+  .directions span{font-size:11.5px}
   .origin select{height:36px}
-  .run{min-height:34px}
+  .run{min-height:32px}
   .actions .btn{height:39px;min-height:39px;font-size:19px}
   #map-footer{font-size:8px}
 }

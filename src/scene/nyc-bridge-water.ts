@@ -20,6 +20,31 @@ type Region=keyof typeof shoreline
 type Shapes=number[][][]
 const region=(p:Span):Region=>p.kind.endsWith('Channel')?'jamaica':p.kind as Region
 const suspensionBridge=(p:Span)=>p.kind==='manhattan'||p.kind==='williamsburg'
+const reach=1220
+
+// The flat shore extends inland at tide level. On the grade to Canal
+// Street that would put a solid sheet through the rails and both blind
+// approaches. Cut a narrow corridor only on the landward side, where a
+// covered alignment actually passes through this plane.
+function clearApproach(c:Course,ground:T.Shape,origin:number,start:number,step:number,h:number){
+  const frame=c.frame(origin),pitch=18
+  let first=Infinity,last=-Infinity
+  for(let u=0;u<=reach+320;u+=pitch){
+    const d=start+u*step
+    if(!c.tunnel(d))continue
+    const y=c.frame(d).y
+    if(y<h-9||y>h+1.08)continue
+    first=Math.min(first,u-pitch);last=u+pitch
+  }
+  if(first>last)return
+  const left:T.Vector2[]=[],right:T.Vector2[]=[]
+  for(let u=first;u<=last;u+=pitch){
+    const {x,z,dx,dz}=c.frame(start+u*step)
+    const at=(w:number)=>new T.Vector2(x-frame.x-dz*w,frame.z-z-dx*w)
+    left.push(at(-34));right.push(at(34))
+  }
+  ground.holes.push(new T.Path(left.concat(right.reverse())))
+}
 
 // Project decimetre shoreline vectors into the smoothed railway frame
 // once per crossing. Keep the water horizontal across the entire channel,
@@ -57,6 +82,10 @@ function harbor(c:Course,p:Span,material:T.ShaderMaterial,kit:Surfaces){
   const mesh=new T.Mesh(geometry,marsh?.water??material)
   mesh.name='Tidal water / '+key
   mesh.position.set(frame.x,h,frame.z)
+  if(suspensionBridge(p)){
+    clearApproach(c,ground,d,p.from,-1,h)
+    clearApproach(c,ground,d,p.to,1,h)
+  }
   const bank=new T.ShapeGeometry(land)
   bank.rotateX(-PI/2)
   const coat=key==='jamaica'?'grass':'cityGround'
@@ -116,7 +145,7 @@ class CrossingView{
     }
   }
   update(d:number,time:number,night=0){
-    this.root.visible=d>this.a-1220&&d<this.z+1220
+    this.root.visible=d>this.a-reach&&d<this.z+reach
     if(!this.root.visible)return
     this.cars?.update(time,d)
     this.highway?.update(time)

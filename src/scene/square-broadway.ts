@@ -8,6 +8,8 @@ import {gate,incline,landingCut,paidHall,type Door} from './hub-paid.ts'
 import {connector} from './union-gallery-signs.ts'
 import {wayfinding} from './union-stairs.ts'
 import {broadway,high,northHall,roof,type Plan} from './square-plan.ts'
+import {district} from './square-concourse.ts'
+import {ticketMachine} from './verdi-gates.ts'
 
 export const broadWall=12.982,westPortal:[number,number]=[-52.47,-43.53]
 const south=-82.892,north=70.16,base=-19.873,crest=-5.312,throat=13.272
@@ -49,6 +51,7 @@ function finish(state:Plan,b:Batch,h:number,a:number,z:number,doors:Door[]){
         b.face(art.strip,(u+v)*.5,x-k*.087,y-.551,v-u,.344,-k*HALF)
       }
       for(let d=a+2.293,i=0;d<z-.874;d+=4.572,i++){
+        if(k<0&&h===high&&Math.abs(d+44.116)<4.214)continue
         if(doors.some(([s,l,r])=>s===k&&d>=l-1.7&&d<=r+1.7))continue
         b.box('tile',d,x-k*.103,y-.599,.072,.516,.588,green)
         b.face(art.number,d,x-k*.146,y-.599,.585,.517,-k*HALF)
@@ -88,9 +91,20 @@ export function broadwayHalls(state:Plan,b:Batch){
   paidHall(state,b,box(top,crest,north,-broadWall,broadWall),roof(northHall),holes(northHall),[],end,lights,0)
   finish(state,b,high,south,base,main)
   finish(state,b,northHall,crest,north,end)
+  run(state,b,low,()=>{
+    district(b,-broadWall)
+    for(const d of [-61.472,-30.466])for(const y of [3.284,4.194])
+      ticketMachine(b,d,(d< -43?-1:1)*(broadWall+y),1)
+  })
+  run(state,b,top,()=>{
+    ticketMachine(b,60.387,-broadWall-3.813,1)
+    ticketMachine(b,58.39,broadWall+3.813,1)
+  })
+  state.blocks.push(box(low,-47.271,-40.962,-broadWall,-broadWall+.331))
   incline(state,b,line,low,base,crest,0,throat,northHall,roof(high),true)
-  gate(state,b,line,low,-68.832,-broadWall,1,15.6,'14 St & University Place',6,roof(high))
-  gate(state,b,line,low,-35.875,broadWall,-1,11.7,'15 St & Union Sq West',5,roof(high))
-  gate(state,b,line,top,54.977,-broadWall,1,11.7,'16 St & Union Sq West',4,roof(northHall))
-  gate(state,b,line,top,52.98,broadWall,-1,11.7,'16 St & Union Sq West',4,roof(northHall))
+  const tripod={highExit:false}
+  gate(state,b,line,low,-68.832,-broadWall,1,15.6,'14 St & Union Sq West',6,roof(high),undefined,tripod)
+  gate(state,b,line,low,-35.875,broadWall,-1,11.7,'15 St & Union Sq East',5,roof(high),undefined,tripod)
+  gate(state,b,line,top,54.977,-broadWall,1,11.7,'16 St & Union Sq West',4,roof(northHall),undefined,tripod)
+  gate(state,b,line,top,52.98,broadWall,-1,11.7,'16 St & Union Sq West',4,roof(northHall),undefined,tripod)
 }

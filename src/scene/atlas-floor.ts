@@ -1,4 +1,7 @@
 import {plazaFloor} from './outdoor-plaza-finish.ts'
+import {mainStreetFloor} from './main-street-platform.ts'
+import {bmtFloor} from './bmt-floor.ts'
+import {pennFloor} from './penn-tiles.ts'
 import {terrazzo} from './atlas-sas-surfaces.ts'
 import {secondAvenue} from './atlas-sas-layout.ts'
 import {atlasStops} from '../nyc-atlas.ts'
@@ -8,16 +11,74 @@ import {fossil} from './atlas-inlays.ts'
 import {HALF} from './geometry.ts'
 import type {BayContext} from './nyc-bay.ts'
 
-const brick=new Set(['J20','G05','F01','B04','M19'])
+const brick=new Set(['A15','J20','G05','F01','B04','M19'])
 const dark=new Set(['R34','R40','R42','G14','A21','D19','127','725','902'])
-const granite=new Set(['726','138','G06','D17','D18'])
+const granite=new Set(['726','138','G06','D18'])
 const rose=new Set(['142','136','D15','E01'])
-const tiled=new Set(['A48','A31','G07','A34','A27','A38','G08','D16','D21','M18','R36','R41','R45','L12','L14','L15'])
+const tiled=new Set(['A48','A31','G07','A34','A27','A38','G08','D16','D21','M18','R36','R41','R45','L12','L14','L15','L17'])
 
 // All deck surfaces feed the same clipping pass as stair openings. Bond,
 // joints and tints belong to the physical stop, including shared platforms.
 export function atlasFloor(ctx:BayContext,a:number,z:number,l:number,r:number,light:(d:number)=>number){
   const {id,b,f,deck,station}=ctx
+  if(id==='F09'||id==='G22'){
+    const crosstown=id==='G22',tile=ceramic(b,crosstown?'granite':'paver')
+    b.sweep(tile,a,z,[[l,f],[(l+r)/2,f,1.06],[r,f]],crosstown?0xbdbab3:0xd0c5af,1.2192,1.2192,undefined,light)
+    if(!crosstown){
+      const x=(deck.inward>0?deck.left:deck.right)+deck.inward*.874
+      if(x>l+.133&&x<r-.133)b.sweep(tile,a,z,[[x-.129,f+.002],[x+.129,f+.002]],0x595754,1.2192)
+      for(let d=deck.d+Math.ceil((a-deck.d)/4.572)*4.572;d<z-.019;d+=4.572){
+        const w=Math.min(z-d,.248)
+        b.box('base',d+w/2,(l+r)/2,f+.002,r-l,.003,w,0x777269)
+      }
+    }
+    return
+  }
+  if(id==='137'){
+    b.sweep('cement',a,z,[[l,f],[(l+r)/2,f,1.1],[r,f]],0xada89f,2.286,1.524,undefined,light)
+    for(let d=deck.d+Math.ceil((a-deck.d)/1.524)*1.524;d<z;d+=1.524)
+      b.box('base',d,(l+r)/2,f+.002,r-l,.003,.009,0x756c62)
+    return
+  }
+  if(id==='228'||id==='229'){
+    // Four-by-four sheets of foot-square pavers with darker inserts
+    // in the center aisle. The inserts stop before every well.
+    const park=id==='228',mid=(deck.left+deck.right)/2
+    b.sweep(ceramic(b,'paver'),a,z,[[l,f],[(l+r)/2,f,1.09],[r,f]],park?0xc6bdb3:0xb3b5ac,1.2192,1.09,undefined,light)
+    const p=.3048
+    if(park&&mid-1.5*p>l&&mid+1.5*p<r){
+      for(let d=deck.d+Math.ceil((a-deck.d)/4.572)*4.572;d<z-p*2;d+=4.572)
+        for(const k of [-1,0,1])for(let j=0;j<2;j++)b.box('base',d+p*(j+.5),mid+p*k,f+.002,p-.004,.003,p-.004,0x89888a)
+    }
+    return
+  }
+  if(id==='233'||id==='234'){
+    const hoyt=id==='233'
+    b.sweep(ceramic(b,'paver'),a,z,[[l,f],[(l+r)/2,f,1.094],[r,f]],hoyt?0xbeb6a5:0xb5aa9d,hoyt?.9144:1.2192,.762,undefined,light)
+    return
+  }
+  if(id==='124'||id==='126'){
+    b.sweep(ceramic(b,'paver'),a,z,[[l,f],[(l+r)/2,f,1.034],[r,f]],0xb0a99f,1.2192,1.524,undefined,light)
+    return
+  }
+  if(id==='701')return mainStreetFloor(ctx,a,z,l,r,light)
+  if(id==='D17')return bmtFloor(ctx,a,z,l,r,light)
+  if(id==='720'||id==='721'){
+    b.sweep('cement',a,z,[[l,f,.82],[(l+r)*.5,f,1.08],[r,f,.92]],id==='720'?0x857869:0x938a7c,2.743,1.218,undefined,light)
+    if(id==='721')for(const x of [l+1.524,r-.613])b.box('base',(a+z)/2,x,f+.001,.013,.003,z-a,0x50493f)
+    for(let d=deck.d+Math.ceil((a-deck.d)/1.524)*1.524;d<z-.006;d+=1.524)
+      b.box('base',d,(l+r)*.5,f+.001,r-l,.003,.012,0x544737)
+    return
+  }
+  if(id==='119'||id==='118'||id==='117'||id==='115'){
+    b.sweep(porcelain(b),a,z,[[l,f],[r,f]],0xbeb9ae,3.6576,1.2192,undefined,light)
+    return
+  }
+  if(id==='128'||id==='A28')return pennFloor(ctx,a,z,l,r,light)
+  if(id==='236'||id==='237'||id==='238'||id==='241'){
+    b.sweep(ceramic(b,'granite'),a,z,[[l,f],[(l+r)/2,f,1.062],[r,f]],0xcac6bb,1.8288,1.524,undefined,light)
+    return
+  }
   if(id==='235'||id==='D24'||id==='R31'){
     const grade=id==='235'?0xafa79a:id==='D24'?0xb9b6ae:0xd6cdbd
     b.sweep(ceramic(b,id==='R31'?'paver':'granite'),a,z,[[l,f],[(l+r)/2,f],[r,f]],grade,
@@ -70,14 +131,14 @@ export function atlasFloor(ctx:BayContext,a:number,z:number,l:number,r:number,li
     }
     return
   }
-  if(id==='F12'||id==='D14'||id==='626'){
+  if(id==='F12'||id==='D14'||id==='626'||id==='A41'){
     b.sweep(porcelain(b),a,z,[[l,f],[(l+r)/2,f],[r,f]],id==='F12'?0xc6bfb1:id==='626'?0xc6bba5:0xaaa496,
       3.658,1.524,undefined,light)
     return
   }
   if(id==='231'||id==='111'||id==='112'||id==='110'){
     const warm=id==='231',lightGrey=id==='112'
-    b.sweep(ceramic(b,'paver'),a,z,[[l,f],[(l+r)/2,f],[r,f]],warm?0xb4987c:lightGrey?0xbbb3a7:0x999280,
+    b.sweep(ceramic(b,'paver'),a,z,[[l,f],[(l+r)/2,f],[r,f]],warm?0xcac1b1:lightGrey?0xbbb3a7:0x999280,
       warm?.619:lightGrey?1.217:1.829,1.218,undefined,d=>.41+.53*light(d))
     return
   }

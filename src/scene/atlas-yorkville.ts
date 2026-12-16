@@ -6,6 +6,8 @@ import {serviceSeparation} from '../nyc-stacks.ts'
 import {rect} from './atlas-deep-layout.ts'
 import {registerLevel} from './atlas-levels.ts'
 import {link} from './atlas-stack-stairs.ts'
+import {yorkvilleFares} from './lexington-86.ts'
+import {yorkvilleInlay} from './lexington-yorkville-art.ts'
 import type {BayContext} from './nyc-bay.ts'
 import type {Wall} from './atlas-wall.ts'
 import type {Batch} from './geometry.ts'
@@ -44,7 +46,7 @@ export function yorkvilleAccess(ctx:BayContext){
       if(!outer){
         const size=top-ctx.y-.12
         const color=(deck.uptown?2:0)+Number(at>0)
-        b.face(inlay(b,color),d,u-s*.014,top-.5*size-.046,size*2.199,size,-s*HALF)
+        b.face(yorkvilleInlay(b,color),d,u-s*.014,top-.5*size-.046,size*2.199,size,-s*HALF)
       }
       continue
     }
@@ -57,7 +59,7 @@ export function yorkvilleAccess(ctx:BayContext){
       b.pole('steel',o.a+i*(o.z-o.a)/n,flank+s*.063,f+.591,.013,.946,0xb7b5aa)
     }
   }
-  if(upper)sideFare(ctx,1.325,'E 86 St & Lexington Av',17.389,deck.uptown?'EL273':undefined)
+  yorkvilleFares(ctx)
 }
 
 const ivory='#fff6d8',umber='#764131',olive='#526050',buff='#cda360'
@@ -72,35 +74,6 @@ function direction(b:Batch,up:boolean,arrow:number){
   },6,'atlas-')
 }
 
-// A set of four original glazed route diagrams at the intermediate
-// landings. Each has its own palette and a different arrangement of
-// tesserae around the circular transfer point.
-function inlay(b:Batch,index:number){
-  return mosaic(b,'626-inset-'+index,1056,480,(p,w,h)=>{
-    const tones=['#293c80','#b58358','#426877','#802c3d','#bda674','#5d8594']
-    p.fillStyle='#f9f5ec';p.fillRect(0,0,w,h)
-    for(let i=0;i<5;i++){
-      p.strokeStyle=tones[(i+index)%6];p.lineWidth=12
-      p.beginPath();p.moveTo(0,147+27*i)
-      for(const [x,y] of [[221,147],[347,21],[711,21],[854,164],[1056,164]]){
-        p.lineTo(x,74+y+i*27)
-      }
-      p.stroke()
-    }
-    p.translate(w/2,h/2)
-    for(let j=0;j<9;j++){
-      for(let k=0;k<32;k++){
-        p.beginPath()
-        p.arc(0,0,40+j*21,(k+index*.5)*Math.PI/16,(k+.934+index*.5)*Math.PI/16)
-        p.lineWidth=18
-        p.strokeStyle=tones[(Math.floor(k/(index+2))+j+index)%6]
-        p.stroke()
-      }
-    }
-    p.fillStyle='#273451';p.beginPath();p.arc(0,0,55,0,Math.PI*2);p.fill()
-    serif(p,'86',0,6,73,83,ivory)
-  },7,'atlas-')
-}
 function tablet(b:Batch){
   return mosaic(b,'626-name',1360,319,(p,w,h)=>{
     frame(p,w,h,[[0,olive],[38,'#845139'],[47,buff],[59,umber],[64,'#d9b575'],[68,umber]])

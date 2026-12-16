@@ -2,19 +2,55 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {routes} from '../src/nyc-services.ts'
+import {Course} from '../src/course.ts'
+import {Simulation} from '../src/simulation.ts'
 import {unionTracks} from '../src/union.ts'
 import {carLayout,doorCentres} from '../src/train/fleet.ts'
 import {walkAlong} from '../src/scene/aisle.ts'
 import {frontFile} from '../src/train-front.ts'
 import {canChangeStock,selectStock,stockOptions} from '../src/rolling-stock.ts'
-import {callsAt,changeLine,complex,departure,directionName,findTrips,initialTrip,itinerary,lineGrid,nycNetwork,stationSign,variants} from '../src/trip-planner.ts'
+import {callsAt,canBoard,changeLine,complex,departure,directionName,featuredStations,findTrips,initialTrip,itinerary,lineGrid,nycNetwork,stationSign,variants} from '../src/trip-planner.ts'
+
+test('an unlinked visit leaves both the line and origin open for selection',()=>{
+  const net=nycNetwork()
+  for(const query of ['', '?lang=en', '?dir=-1&stock=R142', '?line=Unknown&station=bad'])
+    assert.equal(initialTrip(net,query),undefined)
+  for(const line of Object.values(net))
+    assert.deepEqual(changeLine(undefined,line),initialTrip(net,'?line='+line.code.slice(3)))
+  const {line,index}=findTrips(net,undefined,'Hudson Yards').stations[0]
+  assert.equal(line.stops[index].code,'726')
+  assert.equal(initialTrip(net,'?station=L03').line,net.NYCL)
+})
+
+test('featured stations have distinct previews and playable departures, including the through loop',()=>{
+  const net=nycNetwork(),picks=featuredStations(net),origins=new Set()
+  for(const {trip,caption} of picks){
+    const {line,start,dir}=trip,id=line.stops[start].code
+    assert.equal(net[line.code],line)
+    assert.ok(caption)
+    origins.add(id)
+    const preview=readFileSync('public/art/stations/'+id+'.webp')
+    assert.equal(preview.toString('ascii',8,12),'WEBP')
+    const sim=new Simulation(new Course(line,dir,unionTracks(line)),trip,'ride')
+    assert.equal(sim.current.stop.code,id)
+    if(id==='640'){
+      assert.equal(line,net.NYC6)
+      assert.ok(sim.cityHall)
+    }else{
+      assert.ok(canBoard(line,start,dir))
+      assert.notEqual(sim.target.stop.code,id)
+    }
+  }
+  assert.ok(origins.has('640'))
+  assert.equal(origins.size,picks.length)
+})
 
 test('the directory covers every pattern, and switching lines follows the physical complex',()=>{
   const net=nycNetwork()
   assert.deepEqual(Object.keys(net),routes.map(r=>'NYC'+r))
   const services=lineGrid.flatMap(key=>variants(net['NYC'+key])??[key])
   assert.deepEqual(services.sort(),[...routes].sort())
-  const plan=initialTrip(net,'')
+  const plan=initialTrip(net,'?line=6&station=635')
   assert.equal(plan.line,net.NYC6)
   assert.equal(plan.line.stops[plan.start].code,'635')
   assert.deepEqual(stationSign(plan.line.stops[plan.start]),['14 Street','Union|Square'])
@@ -22,7 +58,6 @@ test('the directory covers every pattern, and switching lines follows the physic
   assert.equal(l.line.stops[l.start].code,'L03')
   assert.equal(changeLine(l,net.NYC6).start,plan.start)
   assert.equal(initialTrip(net,'?line=R&station=635').line.stops[initialTrip(net,'?line=R&station=635').start].code,'R20')
-  assert.equal(initialTrip(net,'?line=Unknown&station=bad').line,net.NYC6)
   assert.equal(initialTrip(net,'?line=L&dir=-1').dir,-1)
   for(const line of Object.values(net)){
     assert.equal(departure(line,0,-1).dir,1)
@@ -174,4 +209,16 @@ test('open gangways connect only cars in the same R211T five-car unit',()=>{
   assert.equal(walkAlong(train,5,-1000).z,-spec.length/2+2.9)
   assert.equal(walkAlong(train,2,11).car,3)
   assert.equal(walkAlong(train,8,-11).car,7)
+})
+
+test('the York College rename keeps the former Parsons/Archer search and all three trains',()=>{
+  const net=nycNetwork()
+  for(const term of ['York College','Parsons/Archer','Jamaica Center - York College']){
+    const {line,index}=findTrips(net,undefined,term).stations[0]
+    const stop=line.stops[index]
+    assert.equal(stop.code,'G05')
+    assert.match(stop.name,/York College/)
+    assert.deepEqual(stationSign(stop),['Jamaica Center','York College'])
+    assert.deepEqual(callsAt(net,stop).map(c=>c.line.code).sort(),['NYCE','NYCJ','NYCZ'])
+  }
 })

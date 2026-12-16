@@ -58,7 +58,7 @@ function build(t,route,id,dir){
   const scene=new T.Scene(),station=new Station(course,kit,st,{[line.code]:line},scene)
   scene.updateMatrixWorld(true)
   const {batch,nyc}=station
-  const objects=batch.group.children
+  const objects=batch.group.children.filter(q=>q.material)
   const keys=new Set(objects.map(q=>q.material.name))
   t.after(()=>{
     station.dispose()
@@ -67,7 +67,7 @@ function build(t,route,id,dir){
     kit.dispose()
     delete globalThis.document;delete globalThis.Path2D
   })
-  return {st,batch,nyc,keys,objects,other:station.steps?.group.children??[]}
+  return {st,batch,nyc,keys,objects,other:station.steps?.group.children.filter(q=>q.material)??[]}
 }
 
 for(const [route,id,dir,expected] of [
@@ -105,7 +105,15 @@ for(const [route,id,dir,expected] of [
       assert.ok(canopyAt(st.d-ctx.north*38,x).length>0,'under PV train shed above track '+x)
       assert.equal(canopyAt(st.d+ctx.north*61,x).length,0,'daylight on the northern approach')
     }
-    assert.equal(openings.filter(s=>s.opening==='up'&&s.rise===3.98).length,4)
+    // The level crossover uses EL702's 16 ft 3 in rise. Each island
+    // needs its own stair, including the two with an elevator.
+    const bridge=openings.filter(s=>s.opening==='up'&&s.rise)
+    assert.equal(bridge.length,4)
+    for(const {left,right} of decks){
+      const stair=bridge.filter(s=>s.l>=left&&s.r<=right)
+      assert.equal(stair.length,1,'one crossover stair on each island')
+      assert.ok(Math.abs(stair[0].rise-16.25*.3048)<.001,'rise to the northern bridge')
+    }
   }else if(id==='H03'){
     assert.equal(Math.abs(decks[0].d-decks[1].d),64.5)
     const common=(decks[0].d+decks[1].d)/2
@@ -229,7 +237,7 @@ for(const [route,id,dir,expected] of [
     assert.equal(nyc.transfer(mid-6.74*sign,middle+11.2*sign,drop),'to-D11')
   }else if(id==='D40'){
     assert.equal(decks.length,2)
-    assert.equal(openings.filter(q=>q.rise===4.659).length,6)
+    assert.equal(openings.filter(q=>q.rise===4.8878).length,6)
     assert.ok(keys.has('union-ES346-tread'))
     assert.ok(keys.has('outdoor-brighton-serif'))
     for(const o of openings){
@@ -238,7 +246,7 @@ for(const [route,id,dir,expected] of [
       const start=foot-.736*s,length=o.z-o.a
       const p=nyc.walk(start,x,s*(length+2.34),0,0)
       const end=head+s*1.604
-      assert.ok(Math.abs(p.d-end)<.002&&Math.abs(p.height+4.659)<.002)
+      assert.ok(Math.abs(p.d-end)<.002&&Math.abs(p.height+4.8878)<.002)
       const lateral=decks.find(v=>v.left>x||v.right<x)
       const target=(lateral.left+lateral.right)/2
       const q=nyc.walk(p.d,x,0,target-x,p.height)

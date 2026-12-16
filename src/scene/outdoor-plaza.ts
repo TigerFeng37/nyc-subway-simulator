@@ -8,7 +8,7 @@ import {flushPanel} from './nyc-sign-placement.ts'
 import {center,directions,spans} from './outdoor-members.ts'
 import {exits,hallWidth,plazaBridges} from './outdoor-plaza-bridges.ts'
 import {plazaGates} from './outdoor-plaza-gates.ts'
-import {plazaLayout,EL479} from './outdoor-plaza-access.ts'
+import {plazaLayout,EL479,liftWidth,liftDepth} from './outdoor-plaza-access.ts'
 import {ceramic} from './irt-surfaces.ts'
 import {atlasFloor} from './atlas-floor.ts'
 
@@ -81,7 +81,7 @@ export function plazaHall(ctx:BayContext){
   const {b,deck,north,openings,labels}=ctx
   const {x,mid,rect,h}=plazaLayout(ctx),top=h+2.764
   const shaft=accessBay(b,deck.d,mid,h,top,north,labels,steel,false,false,true,true)
-  shaft.elevator(EL479,1,'EL479',0,2.231,2.576,'To both platforms')
+  shaft.elevator(EL479,1,'EL479',0,liftWidth,liftDepth,'To both platforms',true)
   const hall=rect(-3.849,66.256,-hallWidth,hallWidth)
   const {a,z,l,r}=hall
   b.sweep('cement',a,z,[[l,h-.323],[l,h-.01],[r,h-.01],[r,h-.323],[l,h-.323]],stone,1.22)
@@ -120,10 +120,12 @@ export function plazaHall(ctx:BayContext){
       const edge=c+k*3.168,d=edge+(side<0&&north*k<0?k*.511:0)
       b.box('paint',edge,wall-sign*.24,center(h,top),.599,top-h,.305,steel)
       const info=gateArrow(b,name,sign*k,true,'',[side>0?'27 St':'Crescent St',undefined])
-      b.box('rubber',d,track,h+2.336,2.194,.518,.116,black)
-      flushPanel(b,info,d,track,h+2.336,2.146,.473,k*.064)
-      flushPanel(b,gateArrow(b,name,-sign*k,true,'',[side>0?'27 St':'Crescent St',undefined]),d,track,h+2.336,2.146,.473,-k*.064)
-      for(const x of [track-.872,track+.872])b.box('steel',d,x,top-.131,.042,.269,.043,stone)
+      // Keep the transverse signs inside the rows of bridge fare gates.
+      const blade=x(side>0?2.693:-2.037)
+      b.box('rubber',d,blade,h+2.291,2.194,.477,.116,black)
+      flushPanel(b,info,d,blade,h+2.291,2.146,.429,k*.064)
+      flushPanel(b,gateArrow(b,name,-sign*k,true,'',[side>0?'27 St':'Crescent St',undefined]),d,blade,h+2.291,2.146,.429,-k*.064)
+      for(const u of [blade-.872,blade+.872])b.box('steel',d,u,top-.131,.042,.269,.043,stone)
     }
     for(let d=a;d<z;d+=2.286){
       const n=Math.min(2.286,z-d)
@@ -134,6 +136,7 @@ export function plazaHall(ctx:BayContext){
   }
   for(let d=a+.298;d<z;d+=3.048){
     spans(d-.141,d+.141,l,r,openingsBelow,(a,z,l,r)=>{
+      if(Math.abs((d-deck.d)*north-EL479)<2.061&&l<mid+1.124&&r>mid-1.124)return
       if(z-a>.148){
         b.box('paint',d,center(l,r),top-.099,r-l,.214,.167,0xb8b7ac)
         b.box('paint',d,center(l,r),top-.183,r-l,.051,.254,0xd4d0c1)

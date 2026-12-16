@@ -6,8 +6,9 @@ import type {Point,Room} from './hub-plan.ts'
 import {at,blade,box,corners,room,run,side,skin,strip,wall,type XY} from './hub-room.ts'
 import {concourseDetails} from './fulton-displays.ts'
 import {fareControl} from './fare-control.ts'
-import {accessBay,wayfinding} from './union-stairs.ts'
-import {doorway,light,mainRoom,westernWidth} from './fulton-halls.ts'
+import {broadwayCuts,broadwayLifts} from './fulton-lifts.ts'
+import {wayfinding} from './union-stairs.ts'
+import {doorway,light,westernWidth} from './fulton-halls.ts'
 import {holes} from './fulton-vertical.ts'
 import {atriumRadius,cross,grade,hallHeight,hub,lex,middle,type Plan} from './fulton-plan.ts'
 
@@ -18,10 +19,6 @@ const west=-128.744,east=-73.971
 const lowerL=-156.611,lowerR=-148.124
 const brass=0x8e7a52
 const northEdge=12.072
-const liftPositions:[number,number,string][]=[
-  [-124.096,16.613,'EL716'],[-121.056,55.564,'EL717X'],[-117.963,55.564,'EL718X'],[-149.53,50.238,'EL729X']
-]
-
 export function radial(r:number,n=88):XY[]{
   return Array.from({length:n},(_,i)=>{
     const a=i*2*PI/n
@@ -55,32 +52,21 @@ function railing(state:Plan,b:Batch,q:Room,r:number,depth:number){
   })
 }
 
-function lift(state:Plan,b:Batch,q:Room){
-  const h=q.axis.h
-  run(state,b,q.axis,()=>{
-    const ref=state.lines.get('418')!.ctx[0]
-    const bank=accessBay(b,0,0,0,h===grade?4.42:hallHeight,1,ref.labels,0x646466,false,false,false,true)
-    for(const [d,x,code] of liftPositions){
-      if(d<=q.a||d>=q.z||x<=q.l||x>=q.r)continue
-      if(h===grade&&!code.endsWith('X'))continue
-      bank.elevator(d,h>0?-1:1,code,x,2.391,2.448,h===0?'Uptown 4/5':'Fulton Center')
-      state.blocks.push(box(q.axis,d-1.224,d+1.224,x-1.196,x+1.196))
-    }
-  })
-}
-
 function southLobby(state:Plan,b:Batch){
   const high=box(cross(lex),lowerL,lowerR,39.708,62.081)
-  mainRoom(state,b,high)
+  room(state,b,high,hallHeight,[...holes(state,high),...broadwayCuts(high)])
   const low=box(cross(0),lowerL,lowerR,39.708,62.081)
-  mainRoom(state,b,low)
+  room(state,b,low,hallHeight,[],[...holes(state,low,true),...broadwayCuts(low,true)])
   const passage=box(cross(0),lowerR,west,40.222,60.236)
   room(state,b,passage,hallHeight)
   state.rooms.push(box(cross(0),lowerR-.63,west+.67,40.222,60.236))
   for(const q of [high,low]){
-    for(const k of [-1,-2,2])side(state,b,q,k,hallHeight)
+    side(state,b,q,-1,hallHeight)
+    side(state,b,q,1,hallHeight)
+    side(state,b,q,-2,hallHeight)
+    if(q===low)side(state,b,q,2,hallHeight,[[40.222,60.236]])
     light(state,b,q,[40.57,61.704])
-    lift(state,b,q)
+    broadwayLifts(state,b,q)
     run(state,b,q.axis,()=>{
       const a=wayfinding(b,'Fulton Center','ACJZ23')
       const z=wayfinding(b,'Downtown & Brooklyn','45')
@@ -99,15 +85,15 @@ function southLobby(state:Plan,b:Batch){
 function centerFloor(state:Plan,b:Batch,q:Room,h:number,r:number,top:number){
   state.rooms.push(q)
   const shape=corners(q)
-  const cuts=holes(state,q)
-  const holesAbove=holes(state,q,true)
+  const cuts=[...holes(state,q),...broadwayCuts(q)]
+  const holesAbove=[...holes(state,q,true),...broadwayCuts(q,true)]
   skin(state,b,shape,h,cuts,false,1,h?[radial(r)]:[])
   if(top){
     const drop=h===0?1.007:.599
     skin(state,b,shape,top-drop,holesAbove,true,1,[radial(h===0?well:atriumRadius)])
   }
   if(h)railing(state,b,q,r,h===grade?.611:1.019)
-  lift(state,b,q)
+  broadwayLifts(state,b,q)
 }
 
 export function transitCenter(state:Plan,b:Batch){

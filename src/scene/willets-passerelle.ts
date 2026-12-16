@@ -37,7 +37,9 @@ function boardwalk(b:Batch){
     uv.push(0,0,w,0,w,h,0,h)
     index.push(i,i+1,i+2,i,i+2,i+3)
   }
-  for(let j=1;j<deck.length;j++){
+  // The first three spans, including the central ramp slot, now belong
+  // to the playable station. Keep the long LIRR approach on its survey.
+  for(let j=4;j<deck.length;j++){
     const i=j-1,w=deck[i][3],v=deck[j][3]
     const a=section(i,0),c=section(j,0),len=a.distanceTo(c)
     // Starts on top at right. Cross to left, then along the deck to
@@ -152,14 +154,6 @@ export function passerelle(b:Batch){
       b.block('base',a,(y+bottom)/2,c,.651,y-bottom,.614,0x827e74,yaw)
       b.block('base',a,bottom+.37,c,.934,.741,.886,0x777269,yaw)
     }
-  }
-  // Elevated fare control at the subway end. The outside edge of the
-  // station roof stays clear of the south platform and its running rail.
-  gate(b,12183.14,-2163.22,12.42,27.37,11.51,.376,3)
-  for(let j=-9;j<=9;j++){
-    const x=12184.5+1.26*j,z=-2160.89-.498*j
-    b.block('paint',x,13.31,z,.424,1.45,1.71,0x888c8b,.376)
-    if(j%3===0)b.block('paint',x,15.12,z,3.752,.51,.14,0x1f252c,.376)
   }
   gate(b,12326.5,-1941.61,9.59,14.4,17.54,.435,2)
   gate(b,12365,-1882.47,8.33,42.12,11.29,.435,5)

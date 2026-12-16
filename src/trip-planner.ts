@@ -3,6 +3,7 @@ import paths from './data/nyc-paths.json' with {type:'json'}
 import directory from './planner-data.ts'
 import {displayCode} from './identity.ts'
 import {selectStock} from './rolling-stock.ts'
+import type {Service} from './nyc-services.ts'
 
 export function nycNetwork():Network{
   const net:Network={}
@@ -46,6 +47,27 @@ export function cityHallTrip(line:Line):Journey{
   if(!hasCityHallLoop(line))throw new RangeError('Old City Hall requires a downtown 6')
   return {line,start:line.stops.length-1,dir:1,cityHall:true}
 }
+
+// Choose the platform and direction shown in each view. Keep the planner's
+// line objects so a change of rolling stock still applies to these trips.
+export type FeaturedStation={trip:Journey;caption:string}
+export function featuredStations(net:Network):FeaturedStation[]{
+  function at(route:Service,id:string,dir:Dir,caption:string){
+    const line=net['NYC'+route],start=line.stops.findIndex(s=>s.code===id)
+    return {trip:departure(line,start,dir),caption}
+  }
+  return [
+    at('7','718',-1,'Flushing-bound on the upper deck'),
+    {trip:cityHallTrip(net.NYC6),caption:'Ride through from Brooklyn Bridge'},
+    at('Q','D43',-1,'Past the Wonder Wheel'),
+    at('A','H04',-1,'Across Jamaica Bay'),
+    at('6','635',1,'Curved platforms under the gallery'),
+    at('4','414',1,'A view of the stadium gates'),
+    at('J','M16',1,'Over the Williamsburg Bridge'),
+    at('6','636',1,'Tile mosaics and green columns'),
+    at('1','116',1,'Above Broadway in Manhattanville')
+  ]
+}
 export function directionName(line:Line,start:number,dir:Dir){
   return directory.headings[line.code][start][dir<0?1:0]
 }
@@ -56,18 +78,21 @@ export function itinerary({line,start,dir}:Journey){
   }
   return calls
 }
-export function changeLine(plan:Journey,line:Line){
+export function changeLine(plan:Journey|undefined,line:Line){
+  if(!plan)return home(line)
   if(plan.cityHall&&hasCityHallLoop(line))return cityHallTrip(line)
   const at=complex(plan.line.stops[plan.start])
   const index=line.stops.findIndex(s=>complex(s)===at)
   return departure(line,index<0?line.home:index,plan.dir)
 }
-export function initialTrip(net:Network,query:string):Journey{
+export function initialTrip(net:Network,query:string):Journey|undefined{
   const params=new URLSearchParams(query)
   const id=params.get('station')?.toUpperCase()??''
   const entry=directory.stations[id]
   const selected=net['NYC'+params.get('line')?.toUpperCase()]
-  const line=selected??net['NYC'+(entry?.service??'6')]
+  // An unlinked visit opens the network, with no preferred line or station.
+  if(!selected&&!entry)return
+  const line=selected??net['NYC'+entry.service]
   const stock=params.get('stock')
   if(stock)selectStock(net,line,stock.toUpperCase())
   const dir=params.get('dir')==='-1'?-1:1
@@ -117,6 +142,7 @@ function indexFor(net:Network){
       seen.add(stop.code)
       const sign=stationSign(stop)
       const terms=[stop.name,stop.en]
+      if(stop.code==='G05')terms.push('Jamaica Center–Parsons/Archer','Parsons Blvd & Archer Av')
       if(sign)terms.push(sign.join(' ').replaceAll('|',' '),sign[1].replaceAll('|',' ')+' '+sign[0])
       stations.push({call,id,code:stop.code.toLowerCase(),terms:[...new Set(terms.map(normalize))],area:normalize(borough(stop))})
     })
@@ -140,7 +166,7 @@ function score(terms:string[],q:string){
   }
   return best
 }
-export function findTrips(net:Network,current:Line,query:string){
+export function findTrips(net:Network,current:Line|undefined,query:string){
   const q=normalize(query),index=indexFor(net)
   if(!q)return {stations:[],lines:[],linesFirst:false}
   const lines=index.lines.map(({line,terms})=>({line,rank:score([...terms,line.model.toLowerCase()],q)}))

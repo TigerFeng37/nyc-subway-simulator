@@ -3,7 +3,10 @@
 // sidewalk. Coordinates use the common platform midpoint, not a train.
 import type {BayContext} from './nyc-bay.ts'
 import {axis,member,type Axis} from './outdoor-frame.ts'
-import {plazaGround,plazaLayout} from './outdoor-plaza-access.ts'
+import {lowerDrop,plazaGround,plazaLayout} from './outdoor-plaza-access.ts'
+import {stackLift,registerFlight,registerLevel} from './atlas-levels.ts'
+import {roomFrame} from './hub-plan.ts'
+import {tower} from './outdoor-plaza-tower.ts'
 import {entryBoard,globePost,streetLift,streetStair} from './outdoor-vestibule.ts'
 import {directions,center} from './outdoor-members.ts'
 import {gateArrow} from './union-signs.ts'
@@ -14,7 +17,7 @@ const roof=0x5e7063,glass=0x97b6bc
 export const hallWidth=6.023
 export const exits=[
   {u:14.586,v:28.014,end:13.728,w:2.79,side:1,name:'Queens Plaza South'},
-  {u:40.373,v:-44.891,end:40.382,w:3.416,side:-1,name:'Queens Plaza North'}
+  {u:40.373,v:-42.28,end:40.382,w:3.416,side:-1,name:'Queens Plaza North'}
 ]
 
 function crossing(a:Axis,w:number,name:string,north:boolean){
@@ -69,8 +72,9 @@ function crossing(a:Axis,w:number,name:string,north:boolean){
   for(const k of directions){
     a.box('paint',.434,k*1.377,1.197,.163,2.512,.157,color)
     a.box('glass',.434,k*2.132,1.228,1.373,2.333,.072,glass)
-    a.box('steel',.434,k*.676,.981,1.292,.072,.128,muted)
-    a.box('steel',.434,k*.058,1.219,.082,2.312,.088,muted)
+    // Door leaves parked against the jambs.
+    a.box('steel',1.074,k*1.359,.981,.124,.072,1.292,muted)
+    a.box('steel',1.702,k*1.359,1.219,.082,2.312,.088,muted)
   }
   a.box('rubber',-.144,0,2.366,2.81,.498,.121,dark)
   for(const k of directions)a.box('paint',.136,k*1.364,2.456,.092,.103,.711,color)
@@ -108,58 +112,67 @@ function stairRoof(a:Axis,length:number,rise:number){
   for(const s of directions)box('steel',toe,s*.928,y0+.309,.034,.842,.034,stone)
 }
 
-function southLanding(a:Axis,h:number){
+function southLanding(ctx:BayContext,a:Axis,u:number,v:number){
+  const {h,rect,x,at}=plazaLayout(ctx),{north,f}=ctx
   const ground=plazaGround-h
   const {box}=a
-  box('cement',0,0,-.197,3.16,.392,2.71,stone)
+  const center=-2.656,depth=2.49,door=center-depth/2,sill=center+depth/2
+  box('cement',(sill+1.294)/2,0,-.197,3.16,.392,1.294-sill,stone)
   streetStair(a,1.24,11.175,0,2.704,0,ground,green)
   stairRoof(a,11.175,-ground)
   globePost(a,11.47,1.593,ground,iron)
   globePost(a,11.47,-1.598,ground,iron)
-  const title=entryBoard(a.b,'Queensboro Plaza','NW7',true)
-  streetLift(a,-2.422,0,ground,0,'EL478',title,'Queens Plaza South',-1)
+  const title=entryBoard(a.b,'Queensboro Plaza|Subway Station','NW7',true)
+  streetLift(a,center,0,ground,0,'EL478',title,'Queens Plaza South',-1,true)
+  const axis=roomFrame(x(v),at(u+door),plazaGround-f,north>0?0:Math.PI)
+  stackLift(ctx,{axis,code:'EL478',rise:-ground,door:1.204,width:2.077,depth,
+    glazed:true,through:true,startUp:true})
+  const opening={...rect(u+1.24,u+11.175,v-1.352,v+1.352),ascent:-north,opening:'down' as const}
+  const run=(11.175-1.24-1.354)/2
+  registerFlight(ctx,opening,-lowerDrop,plazaGround-f,
+    t=>.5*(Math.min(1,t/run)+Math.max(0,(t-run-1.354)/run)))
+  registerLevel(ctx,-lowerDrop,[rect(u+sill+.29,u+1.254,v-1.56,v+1.171)])
+  registerLevel(ctx,plazaGround-f,[rect(u-8.743,u+14.873,v-3.141,v+3.761)],
+    [rect(u+door,u+sill,v-1.269,v+1.269),rect(u-.446,u+.091,v-1.686,v+1.686)])
+  // West end lift tower and equipment box between the sidewalk and
+  // the bridge. Ribbed cap visible from the street and lower platform.
+  box('paint',center,0,3.121,2.977,.138,3.025,green)
+  for(let j=0;j<6;j++)box('paint',center,0,3.217+.069*j,2.819-.319*j,.073,2.921-.34*j,iron)
+  box('paint',center,1.954,.978,1.182,2.571,3.273,green)
+  box('steel',center,2.038,2.241,1.362,.107,3.472,iron)
+  for(let j=-2;j<=2;j++)box('paint',center+j*.636,2.557,.979,.042,2.512,.019,iron)
+  for(let i=0;i<8;i++)box('steel',center+1.006,2.576,1.291+.052*i,.055,.026,.423,dark)
+  box('glass',door-.719,0,ground+2.804,2.624,.063,1.459,glass)
+  for(let i=-2;i<=2;i++)box('steel',door-.718,i*.623,ground+2.849,.072,.097,1.474,iron)
+  box('steel',door-1.431,0,ground+2.856,2.691,.107,.086,iron)
+  box('cement',2.938,0,ground-.106,7.976,.194,24.718,stone)
+  box('granite',2.938,0,ground-.012,7.976,.033,24.718,0xbdb8a9)
+  for(let u=-9;u<=15;u+=1.528)box('paint',u,0,ground+.006,7.954,.008,.015,0x767265)
+  for(let v=-3;v<=3;v+=1.528)box('paint',2.94,v,ground+.007,.016,.009,24.724,0x7f756b)
+  for(const y of [.178,.641,1.113])box('steel',0,-1.512,y,.067,.053,2.78,muted)
+  for(let i=-10;i<=10;i++)box('steel',i*.136,-1.512,.549,.041,1.104,.034,muted)
   for(const k of directions){
     box('steel',-.2,k*1.443,ground/2,.298,-ground,.277,iron)
     box('cement',-.2,k*1.443,ground+.154,.648,.32,.669,stone)
   }
 }
 
-function northLanding(a:Axis,h:number){
-  const {box,b,sign}=a,ground=plazaGround-h
-  const title=entryBoard(b,'Queensboro Plaza','NW7',true)
-  // New tower entrance occupies an easement at the ground floor. Its
-  // glazing and door header sit in front of the mapped commercial facade.
-  box('cement',.361,-1.89,ground+.051,10.724,.164,4.931,stone)
-  box('paint',.679,-3.712,-.147,6.923,.286,4.617,muted)
-  box('paint',-1.016,.598,-.147,3.674,.286,1.517,muted)
-  box('steel',1.802,-1.863,2.961,10.767,.416,6.043,muted)
-  for(const x of [-6.924,-2.496,1.408,3.143]){
-    box('paint',.048,x,center(ground,2.967),.393,2.967-ground,3.88,0x605d57)
-    box('steel',-1.862,x,center(ground,2.967),.443,2.967-ground,.129,0x979692)
-  }
-  box('paint',3.801,0,center(ground,0),5.289,-ground,.122,muted)
-  box('glass',-1.918,0,center(0,ground+3.333),4.027,-ground-3.333,.109,glass)
-  box('steel',-1.996,0,ground+3.171,4.066,.108,.218,muted)
-  box('steel',-1.876,0,ground+2.742,4.35,.669,.32,dark)
-  sign(title,-2.063,0,ground+2.742,3.239,.625,-1)
-  streetLift(a,-.268,-4.685,ground,0,'EL791X',title,'Queens Plaza North',-1)
-  // Ground flight, intermediate return and enclosed upper flight.
-  streetStair(a,2.714,-1.948,-1.216,1.934,ground*.5,ground,iron,1)
-  box('cement',3.384,-.204,ground*.5-.112,4.121,.224,1.422,stone)
-  streetStair(a,-1.209,2.714,.804,1.946,0,ground*.5,iron,1)
-  box('paint',-1.931,.761,ground+1.465,1.764,2.911,.161,muted)
-  box('glass',-2.027,.761,ground+1.665,1.589,1.902,.052,glass)
-  for(const k of directions)box('paint',-2.092,.761+.415*k,ground+1.664,.069,1.947,.058,dark)
-  box('steel',-1.97,-.217,ground+1.416,.11,2.832,.211,dark)
-  for(let i=0;i<2;i++)box('lamp',-1.284,i*4.105-4.39,ground+3.397,.238,.077,1.77,0xfaf8ed)
-}
-
 export function plazaBridges(ctx:BayContext){
-  const {b}=ctx,{point,h}=plazaLayout(ctx)
+  const {b}=ctx,{point,h,rect}=plazaLayout(ctx)
   for(const {u,v,end,w,side,name} of exits){
-    const a=axis(b,point(u,side*hallWidth,h),point(end,v,h))
+    const far=side>0?v-1.466:v
+    const a=axis(b,point(u,side*hallWidth,h),point(end,far,h))
     crossing(a,w,name,side<0)
-    if(side>0)southLanding(axis(b,point(end,v,h),point(end+1,v,h)),h)
-    else northLanding(axis(b,point(end,v,h),point(end,v-1,h)),h)
+    const rooms=[rect(u-.912,u+.912,side>0?5.287:-hallWidth-3.598,side>0?hallWidth+3.598:-5.287)]
+    // The older bridge is offset west by 86 cm at its far end.
+    const start=side*(hallWidth+2.159),edge=w/2-.453
+    for(let i=0;i<10;i++){
+      const d=u+(end-u)*(i+.5)/10
+      const p=start+(far-start)*i/10,q=start+(far-start)*(i+1)/10
+      rooms.push(rect(d-edge,d+edge,Math.min(p,q)-.04,Math.max(p,q)+.04))
+    }
+    if(side>0)southLanding(ctx,axis(b,point(end,v,h),point(end+1,v,h)),end,v)
+    else tower(ctx)
+    registerLevel(ctx,-lowerDrop,rooms)
   }
 }

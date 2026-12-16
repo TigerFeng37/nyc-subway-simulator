@@ -1,5 +1,6 @@
 // Load the fleet for the other services visible from this corridor.
 import type {Scene,Vector3} from 'three'
+import type {DepartureTimes} from './boarding.ts'
 import {type Course,type Platform} from '../course.ts'
 import type {Line} from '../lines.ts'
 import {parallelRuns,plazaReturn,type ParallelRun} from '../nyc-passing.ts'
@@ -40,6 +41,8 @@ export class AdjacentTraffic{
   private c:Course
   private scene:Scene
   private player:RollingStock
+  private loader:typeof loadStock
+  private times?:DepartureTimes
   private loading?:ParallelRun
   private active?:AdjacentTrain
   private returning?:AdjacentTrain
@@ -54,14 +57,19 @@ export class AdjacentTraffic{
     this.eachTrain(train=>cars.push(...train.cars))
     return cars
   }
-  eachTrain(visit:(train:Train,line:Line)=>void){
-    if(this.active)visit(this.active.train,this.active.line)
-    if(this.returning)visit(this.returning.train,this.returning.line)
-    if(this.floor)for(const t of this.floor.trains)visit(t.train,t.line)
-    if(this.coney)for(const t of this.coney.trains.values())visit(t.train,t.line)
-    this.hub?.each(t=>visit(t.train,t.line))
+  eachService(visit:(t:AdjacentTrain)=>void){
+    if(this.active)visit(this.active)
+    if(this.returning)visit(this.returning)
+    if(this.floor)for(const t of this.floor.trains)visit(t)
+    if(this.coney)for(const t of this.coney.trains.values())visit(t)
+    this.hub?.each(visit)
   }
-  constructor(scene:Scene,c:Course,player:RollingStock){
+  eachTrain(visit:(train:Train,line:Line)=>void){
+    this.eachService(t=>visit(t.train,t.line))
+  }
+  constructor(scene:Scene,c:Course,player:RollingStock,loader=loadStock,times?:DepartureTimes){
+    this.loader=loader
+    this.times=times
     this.scene=scene;this.c=c;this.player=player
     this.runs=parallelRuns(c)
   }
@@ -99,7 +107,7 @@ export class AdjacentTraffic{
     if(!site)return
     const distance=Math.abs(site.st.d-d)
     if(distance<1280&&!this.coney&&!this.closed){
-      this.coney=new ConeyTraffic(this.scene,this.c,site,this.player,d,elapsed)
+      this.coney=new ConeyTraffic(this.scene,this.c,site,this.player,d,elapsed,this.loader)
     }else if(distance>1420&&this.coney){
       this.coney.dispose();this.coney=undefined
     }
@@ -119,7 +127,7 @@ export class AdjacentTraffic{
         // Share the meshes without changing the player's band or car count.
         model={stock:paintStock(this.player,line),own:false}
       }else if(this.model&&this.active?.run.route===run.route)model=this.model
-      else model={stock:await loadStock(line.train),own:true}
+      else model={stock:await this.loader(line.train),own:true}
       if(this.closed||this.loading!==run){
         if(model!==this.model&&model.own)model.stock.dispose()
         return
@@ -142,18 +150,18 @@ export class AdjacentTraffic{
   update(d:number,elapsed:number,walk?:Platform,height=0,layout?:Layout){
     if(layout!==this.hub?.layout){
       this.hub?.dispose()
-      this.hub=layout?new HubTraffic(layout,this.player):undefined
+      this.hub=layout?new HubTraffic(layout,this.player,this.loader):undefined
     }
-    this.hub?.update(elapsed)
+    this.hub?.update(elapsed,this.times)
     this.district(d,elapsed)?.update(d,elapsed)
     // A projected line owns its own rolling stock on both decks. Avoid
     // drawing the legacy alternate floor on top of the same train.
     const next=!layout&&walk&&walk.nyc?.id!=='D42'&&serviceLevel(this.c,walk)?walk:undefined
     if(next!==this.floor?.st){
       this.floor?.dispose()
-      this.floor=next?new FloorTraffic(this.scene,this.c,next,this.player):undefined
+      this.floor=next?new FloorTraffic(this.scene,this.c,next,this.player,this.loader):undefined
     }
-    this.floor?.update(d,elapsed,height)
+    this.floor?.update(d,elapsed,height,this.times)
     const run=this.active?.run
     if(!run||d<run.start-82||d>run.end+82){
       const next=selectRun(this.c,this.runs,d)
@@ -165,8 +173,8 @@ export class AdjacentTraffic{
       if(this.model?.own)this.model.stock.dispose()
       this.model=undefined
     }
-    this.active?.update(d,elapsed)
-    this.returning?.update(d,elapsed)
+    this.active?.update(d,elapsed,this.times)
+    this.returning?.update(d,elapsed,this.times)
   }
   dispose(){
     this.closed=true

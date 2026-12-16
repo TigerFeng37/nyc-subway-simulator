@@ -15,6 +15,7 @@ import shapely as sh
 
 from footprints import download, query, ROOT
 from hydrography import project
+from street_blocks import extend
 from rooflines import roof_programs
 from groves import grove_inventory, rail_samples
 from water_tanks import rooftop_inventory
@@ -156,6 +157,7 @@ def compile_city(folder):
     raw += struct.pack('<4sI', b'WT22', len(tanks))
     for i, dimensions in tanks:
         raw += struct.pack('<I', i)+dimensions.tobytes()
+    raw = extend(existing, raw)
     path = PUBLIC/'nyc-districts.bin'
     path.write_bytes(gzip.compress(raw, compresslevel=9, mtime=0))
     print(path, path.stat().st_size)

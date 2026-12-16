@@ -15,6 +15,7 @@ import {stackWings} from './atlas-stack-wings.ts'
 import {stackedIRT} from './atlas-stack-irt.ts'
 import {wilsonApproach} from './wilson.ts'
 import {railsAt} from './way.ts'
+import {otherArcherTail} from './archer-tails.ts'
 import type {Station} from './station.ts'
 import type {NYCPlatform} from './nyc-platform.ts'
 import type {PlatformTrains} from './nyc-adjacent.ts'
@@ -38,15 +39,21 @@ export function approaches(ctx:BayContext,terminal?:'start'|'end'){
   const {b,plan:{a,z,rails,left,right},station}=ctx
   const outside=station.st.outside
   const middle=(left+right)*.5
-  const start=terminal==='start'?a-2.32:ctx.id==='D42'?a:Math.min(a-37,ctx.deck.d-122)
-  const end=terminal==='end'?z+2.32:ctx.id==='D42'?z:Math.max(z+37,ctx.deck.d+122)
+  // Rogers provides both floors all the way to the west portal of
+  // Nostrand Av. Do not leave a second stub or a curtain in its throat.
+  const rogersStart=ctx.id==='248'&&b.course.dir>0,rogersEnd=ctx.id==='248'&&b.course.dir<0
+  const jamaica=ctx.id==='G05'
+  const start=jamaica&&b.course.dir>0?a:terminal==='start'?a-2.32:ctx.id==='D42'||rogersStart?a:Math.min(a-37,ctx.deck.d-122)
+  const end=jamaica&&b.course.dir<0?z:terminal==='end'?z+2.32:ctx.id==='D42'||rogersEnd?z:Math.max(z+37,ctx.deck.d+122)
+  if(jamaica)otherArcherTail(ctx,(a,z,x,power)=>railsAt(b,a,z,false,false,false,x,power))
   for(const [i,x] of rails.entries()){
     const side=x>middle?1:-1
     const power=rails.length===4?(i%2?-1:1):ctx.id==='626'||ctx.id==='629'?-side:side
     railsAt(b,start,end,false,outside,outside,()=>x,power)
     if(outside)continue
     for(const [lo,hi] of [[start-.39,a+.03],[z-.03,end+.39]]){
-      if(terminal==='start'&&lo<a||terminal==='end'&&lo>a)continue
+      if(jamaica&&(lo<a)===(b.course.dir>0))continue
+      if((terminal==='start'||rogersStart)&&lo<a||(terminal==='end'||rogersEnd)&&lo>a)continue
       if(ctx.id==='L20'&&ctx.deck.level===0){
         wilsonApproach(b,lo,hi)
         continue

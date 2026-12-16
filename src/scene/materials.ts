@@ -9,6 +9,7 @@ import {stationWear} from './station-wear.ts'
 import {wearMap} from './wear-map.ts'
 import {prefs} from '../preferences.ts'
 import {fitImage,ios} from '../ios.ts'
+import type {CarPrints} from '../train/stock.ts'
 export const latin='"Inter Variable",Arial,sans-serif'
 export const font=latin
 export function canvasMap(w:number,h:number,draw:(ctx:CanvasRenderingContext2D,w:number,h:number)=>void,scale=1){
@@ -29,6 +30,8 @@ type Mat=T.MeshStandardMaterial|T.MeshBasicMaterial
 const fixtureColors:[string,[number,number,number]][]=[['lamp',[3.6,3.56,3.39]],['strip',[1.44,1.5,1.54]]]
 export class Surfaces{
   readonly tile=dim
+  readonly cameraSpeed={value:0}
+  readonly portalSky=new T.Color()
   structureLight?:StructureLight
   readonly groundReflection=new RailReflection('ground')
   private textures=new Set<T.Texture>()
@@ -71,7 +74,8 @@ export class Surfaces{
   // emissive colour (a plain uniform: no recompile) so daylight swamps them. The vertex-
   // coloured copies are separate clones, so update both.
   private fixtureLevel=1
-  fixtures(level:number){
+  fixtures(level:number,sky?:T.Color){
+    if(sky)this.portalSky.copy(sky).multiplyScalar(.39+3.48*sky.g)
     if(Math.abs(level-this.fixtureLevel)<1e-3)return
     this.fixtureLevel=level
     for(const [key,base] of fixtureColors){
@@ -144,7 +148,24 @@ export class Surfaces{
     }
     return this.copies.get(key)!
   }
-  async load(progress:(value:number)=>void,outdoors=true){
+  private daylight?:Promise<void>
+  loadOutdoor(step=()=>{}){
+    if(this.daylight)return this.daylight
+    const hdr=new HDRLoader()
+    const sky=async(key:'sky'|'darkSky',name:string)=>{
+      const map=this.keep(await hdr.loadAsync('/materials/'+name+'.hdr'))
+      map.mapping=T.EquirectangularReflectionMapping
+      this[key]=map;step()
+    }
+    return this.daylight=Promise.all([
+      sky('sky','kloofendal_38d_partly_cloudy_puresky'),
+      sky('darkSky','qwantani_dusk_1_puresky'),
+      new T.TextureLoader().loadAsync('/art/facades.png').then(tex=>{
+        tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;this.facades=this.keep(tex);step()
+      })
+    ]).then(()=>{}).catch(error=>{this.daylight=undefined;throw error})
+  }
+  async load(progress:(value:number)=>void,outdoors=true,prints?:CarPrints){
     const loader=new T.TextureLoader()
     const hdr=new HDRLoader()
     const total=3*Object.keys(names).length+5+(outdoors?3:0) // two sky panoramas and the facade atlas
@@ -163,7 +184,7 @@ export class Surfaces{
       this[key]=map;step()
     }
     const print=async()=>{
-      const img=this.keep(await loader.loadAsync('/art/posters.png'))
+      const img=this.keep(await (prints?.image('posters')??loader.loadAsync('/art/posters.png')))
       img.colorSpace=T.SRGBColorSpace;img.anisotropy=8
       for(let n=0;n<4;n++){
         const t=this.keep(img.clone())
@@ -175,11 +196,7 @@ export class Surfaces{
     const loading=Promise.all([
       surface('rusty_metal_sheet','Diffuse'),surface('weathered_brown_planks','Diffuse'),surface('weathered_brown_planks','nor_gl'),
       environment('stationEnv','dresden_station_night'),print(),
-      outdoors&&environment('sky','kloofendal_38d_partly_cloudy_puresky'),
-      outdoors&&environment('darkSky','qwantani_dusk_1_puresky'),
-      outdoors&&loader.loadAsync('/art/facades.png').then(tex=>{
-        tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;this.facades=this.keep(tex);step()
-      }),
+      outdoors&&this.loadOutdoor(step),
       ...Object.entries(names).map(async([key,name])=>{
         const [map,normalMap,detail]=await Promise.all(['Diffuse','nor_gl',key==='stone'?'ao':'Rough'].map(type=>surface(name,type)))
         const glossy=['granite','tile','porcelain'].includes(key)

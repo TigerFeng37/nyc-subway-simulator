@@ -51,8 +51,10 @@ function clarkPost(ctx:BayContext,d:number,x:number,i:number){
         b.coord(u,side+k*.071,f+v),.018,0x47664a)
     }
   }
-  if(i%2===0)postPair(b,deck.panels.pole,d,x,f+1.698,.387,.348)
-  b.box('column',d,x,f+.119,.48,.238,.467,green)
+  if(i%2===0||Math.abs(i)===3)postPair(b,deck.panels.pole,d,x,f+1.698,.387,.348)
+  const marker=Math.abs(i)===3&&i*(x-center(deck.left,deck.right))>0
+  b.box('column',d,x,f+.119,.48,.238,.467,marker?0xf1c537:green)
+  if(marker)b.box('column',d,x,f+.37,.467,.264,.437,0xf1c537)
   b.box('column',d,x,y-.237,.467,.443,.553,green)
   blocks.push({a:d-.237,z:d+.237,l:x-.24,r:x+.24})
 }

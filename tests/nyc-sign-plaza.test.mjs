@@ -67,7 +67,7 @@ for(const route of ['7','7X','N','W'])for(const dir of [-1,1]){
       }
       assert.fail('No clear turn toward the track within 2.36 m of '+lip)
     }
-    for(const {o,from,to,dir:k,foot} of levels.flights){
+    for(const {o,from,to,dir:k,foot} of levels.flights.filter(q=>q.from===low)){
       close(from,low)
       for(const sign of [-1,1]){
         const x=mid+east*sign*1.92
@@ -106,7 +106,7 @@ for(const route of ['7','7X','N','W'])for(const dir of [-1,1]){
       assert.equal(row.end,endpoints[row.route][Number(dir<0)])
     }
     for(const [upper,model] of [[dir<0,batch],[dir>0,steps]]){
-      const list=model.group.children
+      const list=model.group.children.filter(q=>q.material)
       const names=list.map(m=>m.material.name)
       const count=prefix=>list.reduce((n,m)=>m.material.name.startsWith(prefix)?n+m.count:n,0)
       assert.equal(count(upper?'outdoor-qbp-down-':'outdoor-qbp-up-'),4)

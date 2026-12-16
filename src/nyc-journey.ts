@@ -3,21 +3,40 @@
 // separate track in the opposite direction and level boarding areas.
 import paths from './data/nyc-paths.json' with {type:'json'}
 import {clamp,pointAt,smoothstep,type Dir,type Journey,type Line,type Point} from './lines.ts'
-import type {Track,Tracks,TrackStop} from './course.ts'
+import {elevation,type Track,type Tracks,type TrackStop} from './course.ts'
+import {regoBends} from './nyc-rego.ts'
+import {forestSwitch} from './nyc-queens-points.ts'
+import {briarwoodPlan,briarwoodHeading,briarwoodY,hillsideSplit} from './nyc-briarwood.ts'
+import {boulevardPlan,boulevardHeading} from './nyc-queens-blvd.ts'
+import {flatbushPlan,flatbushBrighton,flatbushY,flatbushHeading,type Flatbush} from './nyc-flatbush.ts'
+import {rogersPlan,rogersHeading,routeY,type Rogers} from './nyc-rogers.ts'
 import {getTrainSpec} from './train/fleet.ts'
 import {atlasGround,atlasRoutes,atlasStops,outdoorRailSource,routeLabel,streetElevation} from './nyc-atlas.ts'
 import {junctionGrid,isJunction} from './nyc-broadway-junction.ts'
 import {forkBearing} from './nyc-canarsie-fork.ts'
+import {prospectBearing,prospectMouth,shuttleMouth} from './nyc-brighton.ts'
+import {culverBends,expressUnderPark} from './nyc-culver-bend.ts'
+import {rockawayPlan,rockawayHeading,rockawayY} from './nyc-rockaway-junction.ts'
+import {churchPlan,churchHeading,churchPortal,extendChurch} from './nyc-church-yard.ts'
+import {churchEast,churchWest} from './nyc-brooklyn-points.ts'
 import {cityDecks,citySites} from './nyc-decks.ts'
 import {routeColor} from './nyc-brand.ts'
 import {alignment,type Service as Corridor} from './nyc-alignment.ts'
 import {broadwayExpress,broadwayLocal,lexingtonExpress,lexingtonLocal,services,type Service} from './nyc-services.ts'
 import {bridges,cityProfile,levelRise} from './nyc-grades.ts'
-import {culverPortal} from './nyc-land.ts'
+import {westchesterMark,westchesterBearing,roadY} from './nyc-westchester-yard.ts'
+import {jackson} from './nyc-white-plains.ts'
+import {wtHeight,wtBearing} from './nyc-wakefield.ts'
+import {flyRise,dyreBearing,northTunnel,southTunnel} from './nyc-dyre.ts'
+import {culverPortal,dyckmanMouth} from './nyc-land.ts'
 import {riverRails} from './nyc-east-river.ts'
 import {flushingPortal,flushingProfile} from './nyc-flushing.ts'
+import {huntersMouth} from './nyc-hunters-point.ts'
+import {flushingHeading,coronaProfile} from './nyc-corona-yard.ts'
+import {campusMouth,cityCollegeMouth,collegeBearing} from './nyc-broadway-yard.ts'
 import {coneyBearing,coneyProfile,type ConeyLine} from './nyc-coney.ts'
 import {plazaBearing,plazaProfile,type Division} from './nyc-plaza.ts'
+import {bergenLevel,localLift,westCrest} from './nyc-disused.ts'
 import {expressDrop,hump,ramp} from './nyc-trackwork.ts'
 import type {Site} from './union.ts'
 
@@ -56,7 +75,7 @@ function corridor(r:Service):Corridor|undefined{
   if(r==='L')return 'L'
 }
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
-function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit){
+function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit,rogers?:Rogers,flatbush?:Flatbush){
   const length=line.length,start=dir===1?0:length
   const headings=new Float64Array(length/2+201)
   const tangent=(d:number,span:number)=>{
@@ -101,9 +120,23 @@ function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit){
     }
   }
   const path:Point[]=[]
+  const boulevard=boulevardPlan(line.code,dir,points)
+  const briar=briarwoodPlan(line.code,dir,points)
+  const cortlandt=points.find(p=>p.nyc?.id==='138')
+  const park=points.find(p=>p.nyc?.id==='D26')
+  const rego=regoBends(points,dir)
+  const culver=culverBends(line.code,dir,points)
+  const crossBay=rockawayPlan(line.code,dir,points)
+  const church=churchPlan(line.code,dir,points)
+  const broadway103=points.find(p=>p.nyc?.id==='119')
+  const westchester=westchesterMark(points)
+  const nereid=points.find(p=>p.nyc?.id==='204')
+  const unionport=line.code==='NYC5'?points.find(p=>p.nyc?.id==='213'):undefined
+  const broadway145=dir<0?points.find(p=>p.nyc?.id==='114'):undefined
   const coney=points.find(p=>p.nyc?.id==='D43')
   const canarsie=points.find(p=>p.nyc?.id==='L22')
   const plaza=points.find(p=>p.nyc?.id==='718'||p.nyc?.id==='R09')
+  const flushing=flushingHeading(points,line.code==='NYC7X',dir)
   let x=0,z=0
   const origin=line.nyc!.origin
   const first=fit?.sites[0].metres??0
@@ -124,6 +157,33 @@ function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit){
         bearing+=weight*wrap(measured-bearing)
       }
     }
+    if(broadway103){
+      // Midpoints between OSM platform ways 449067971 and 449067972.
+      // In a frame .37217 rad east of north, the center is approximately
+      // x = 1.934 - .07222 n - .0007497 n². Blend the tangent into the
+      // approaches beyond the ends, keeping the modeled length unchanged.
+      const n=(broadway103.d-d-1)*dir
+      if(Math.abs(n)<222){
+        const axis=Math.PI/2+.37217+Math.atan(-.07222-.0014994*n)+(dir<0?Math.PI:0)
+        bearing+=wrap(axis-bearing)*(1-smoothstep(111,222,Math.abs(n)))
+      }
+    }
+    if(park&&Math.abs(park.d-d)<455)bearing=prospectBearing(line.code,dir,(park.d-d-1)*dir,bearing)
+    if(cortlandt){
+      // WTC Cortlandt. Both mapped lips (907110754/5) turn together
+      // around a point 48 m north of centre. Ease through that change
+      // before the sharper curve out from under Vesey toward Chambers.
+      const n=(cortlandt.d-d-1)*dir
+      if(n> -220&&n<225){
+        const turn=.2945+.0961*smoothstep(19.3,76.7,n)+.231*smoothstep(94,166,n)
+        const axis=Math.PI/2+turn+(dir<0?Math.PI:0)
+        bearing+=wrap(axis-bearing)*smoothstep(-220,-110,n)*(1-smoothstep(166,225,n))
+      }
+    }
+    if(rego)bearing=rego(d+1,bearing)
+    if(culver)bearing=culver(d+1,bearing)
+    if(crossBay)bearing=rockawayHeading(crossBay,d+1,bearing)
+    if(church)bearing=churchHeading(church,d+1,bearing)
     if(coney)bearing=coneyBearing(line.code[3] as ConeyLine,dir,(coney.d-d-1)*dir,bearing)
     if(canarsie)bearing=forkBearing(dir,(d+1-canarsie.d)*dir,bearing)
     if(plaza)bearing=plazaBearing(plaza.nyc!.id as Division,dir,(plaza.d-d-1)*dir,bearing)
@@ -135,10 +195,20 @@ function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit){
       const curve=clamp((-22.1-east)/159,0,.86)
       bearing=.508+curve+(dir<0?Math.PI:0)
     }
+    if(boulevard)bearing+=boulevardHeading(boulevard,d+1)
+    if(briar)bearing=briarwoodHeading(briar,d+1,bearing)
+    if(rogers)bearing+=rogersHeading(rogers,d+1)
+    if(flatbush)bearing+=flatbushHeading(flatbush,d+1)
+    if(flushing)bearing+=flushing(d+1)
+    if(westchester!==undefined)bearing+=westchesterBearing((westchester-d-1)*dir,dir)
+    if(nereid)bearing+=wtBearing((nereid.d-d-1)*dir,dir)
+    if(unionport)bearing+=dyreBearing((unionport.d-d-1)*dir,dir)
+    if(broadway145)bearing+=collegeBearing(d+1-broadway145.d-broadway145.nyc!.decks!.stagger-broadway145.span!/2)
     x+=2*Math.cos(bearing);z+=2*Math.sin(bearing)
   }
   const [east,south]=path[100]
   for(const p of path){p[0]-=east;p[1]-=south}
+  if(church&&line.code==='NYCG')extendChurch(church,path)
   return path
 }
 
@@ -167,6 +237,19 @@ function profileFor(sites:Catalogue,points:TrackStop[],dir:Dir,route:Service){
       assign(d+470,true)
     }
     const next=south[j+1]
+    if(id==='F27'){
+      assign(d+dir*churchPortal,false)
+      if(route==='G'){
+        // Use the next F rail height for the visible G tail. No extra
+        // platform, timetable mark or passenger stop is created.
+        const marks=new Map(patterns.F.marks),at=marks.get('F29')!
+        const [,y,half]=cityProfile(sites,patterns,corridor,'F',1).find(p=>p[0]===at)!
+        const anchor:[number,number,number]=[d+dir*(at-marks.get(id)!),y,half]
+        if(dir>0)profile.push(anchor)
+        else profile.unshift(anchor)
+      }
+      continue
+    }
     if(!next)continue
     const after=next.nyc!.id,link=id+'/'+after
     const run=Math.abs(next.d-d),at=(s:number)=>d+dir*s
@@ -176,12 +259,38 @@ function profileFor(sites:Catalogue,points:TrackStop[],dir:Dir,route:Service){
       const [entry,exit]=bridge
       if(indoor)assign(at(entry),false,55)
       if(beyond)assign(at(Math.min(exit,run-165)),true)
+    }else if(link==='D25/D26'){
+      assign(at(run-prospectMouth),false)
+    }else if(link==='S04/D26'){
+      // Eastern Parkway platforms are already covered by the station
+      // geometry. A separate short tunnel carries the two tracks under
+      // the Botanic Garden before the open cut at the old station.
+      assign(at(286.3),true)
+      assign(at(390.8),false)
+      assign(at(run-shuttleMouth),true)
+      assign(at(run-prospectMouth),false)
     }else if(link==='F21/F22'){
       assign(at(run-culverPortal),false)
+    }else if(link==='220/221'){
+      assign(at(jackson.mouth),true)
+    }else if(link==='503/504'){
+      // Southbound entering the former NYW&B tunnel under the
+      // Esplanade. The far portal is partway along Morris Park.
+      assign(at(run-northTunnel),true)
+    }else if(link==='504/505'){
+      assign(at(run-southTunnel),false)
+    }else if(link==='109/110'){
+      assign(at(dyckmanMouth+dir*shift/2),true)
+    }else if(link==='115/116'){
+      assign(at(cityCollegeMouth),false)
+    }else if(link==='116/117'){
+      assign(at(campusMouth),true)
     }else if(link==='701/702'){
       assign(at(run-flushingPortal),false)
+    }else if(link==='719/720'){
+      assign(at(run-huntersMouth),true)
     }else if(indoor!==beyond){
-      const ratio=id==='R09'?610/run:id==='G21'?.16:id==='719'?.52:.5
+      const ratio=id==='R09'?610/run:id==='G21'?.16:.5
       assign(at(clamp(run*ratio,135,run-135)),beyond)
     }
   }
@@ -203,7 +312,7 @@ export function cityTracks(sites:Catalogue,line:Line):Tracks{
   const route=line.code.slice(3) as Service,reference=corridor(route)
   const {marks,origin}=patterns[route]
   const build=(dir:Dir):Track=>{
-    const fit=reference?alignment(reference,dir,true,id=>sites[id].stagger??0):undefined
+    const fit=reference?alignment(reference,dir,true,id=>sites[id].stagger??0,route==='N'):undefined
     const stops:Track['stops']=[],passing:NonNullable<Track['passing']>=[],points:TrackStop[]=[]
     const start=dir>0?0:line.length
     for(const [id,position] of dir>0?marks:[...marks].reverse()){
@@ -230,13 +339,91 @@ export function cityTracks(sites:Catalogue,line:Line):Tracks{
     const adjust=lexingtonExpress(route)?(u:number)=>hump(u)+expressDrop(u)*smoothstep(-2110,-1550,u):
       broadwayExpress(route)?(u:number)=>ramp(u)*(1-smoothstep(3940,4480,u)):undefined
     let railLevel=adjust?(d:number)=>-adjust(start+dir*d+origin!):undefined
+    if(route==='6'||route==='6X'){
+      const westchester=westchesterMark(points)
+      if(westchester!==undefined)railLevel=d=>roadY((westchester-d)*dir,dir)
+    }
+    if(route==='2'){
+      const nereid=points.find(p=>p.nyc?.id==='204')
+      const previous=railLevel
+      if(nereid)railLevel=d=>(previous?.(d)??0)+wtHeight((nereid.d-d)*dir,dir)
+    }
+    if(route==='5'&&dir>0){
+      const unionport=points.find(p=>p.nyc?.id==='213')
+      const previous=railLevel
+      if(unionport)railLevel=d=>(previous?.(d)??0)+flyRise(unionport.d-d)
+    }
+    if(route==='1'){
+      const crest=westCrest(points)
+      if(crest!==undefined)railLevel=d=>localLift(d-crest)
+    }
+    if(route==='FX'){
+      const carroll=points.find(p=>p.nyc?.id==='F21')?.d
+      const local=cityProfile(sites,patterns,corridor,'F',dir)
+      const underPark=expressUnderPark(dir,points,local,patterns.F.marks)
+      railLevel=d=>{
+        const y=underPark(d)
+        if(y!==undefined)return y-elevation(profile,d)
+        return carroll===undefined?0:bergenLevel((d-carroll)*dir)
+      }
+    }
     for(let j=1;j<marks.length;j++){
       const [id,at]=marks[j-1],bridge=bridges[id+'/'+marks[j][0]]
       if(!bridge)continue
       const mid=(at+bridge[2]-start)*dir
       railLevel=riverRails(profile,mid,route==='M'?-dir:dir,id==='D22'||id==='Q01',railLevel)
     }
-    return {path:trackShape(line,dir,points,fit),stops,passing,profile,zones,railLevel}
+    if(route==='7X'){
+      const willets=points.find(q=>q.nyc?.id==='702')
+      if(willets)railLevel=coronaProfile(profile,willets.d,dir)
+    }
+    const briar=briarwoodPlan(line.code,dir,points)
+    const rogers=rogersPlan(points,dir,line.code)
+    const flatbush=flatbushPlan(points,dir,line.code)
+    const brighton=route==='B'||route==='Q'?flatbushBrighton(points,dir):undefined
+    if(briar||rogers||flatbush||brighton){
+      const before=railLevel
+      railLevel=d=>{
+        if(briar){
+          const s=(briar.d-d)*dir
+          if(s>0&&s<briar.next)return briarwoodY(s,briar.archer)-elevation(profile,d)
+        }
+        if(rogers){
+          const s=(d-rogers.d)*dir
+          if(s>rogers.a&&s<rogers.z)return routeY(rogers,s,dir>0)-elevation(profile,d)
+        }
+        if(flatbush?.express){
+          const s=(d-flatbush.d)*dir
+          if(s>flatbush.a&&s<flatbush.z)return flatbushY(flatbush,s,true)-elevation(profile,d)
+        }
+        const y=brighton?.(d)
+        return y===undefined?before?.(d)??0:y-elevation(profile,d)
+      }
+    }
+    const forest=route==='F'||route==='FX'?points.find(p=>p.nyc?.id==='G08'):undefined
+    const turnouts:NonNullable<Track['turnouts']>=[]
+    const preserve=(origin:number,points:{a:number;z:number})=>{
+      const a=origin-dir*points.a,z=origin-dir*points.z
+      turnouts.push([Math.min(a,z)-10,Math.max(a,z)+10])
+    }
+    const crossBay=rockawayPlan(line.code,dir,points)
+    if(crossBay){
+      const previous=railLevel
+      railLevel=d=>{
+        const current=elevation(profile,d)
+        return rockawayY(crossBay,d,current+(previous?.(d)??0))-current
+      }
+      preserve(crossBay.base,{a:-294,z:-113})
+      if(!crossBay.lefferts)preserve(crossBay.race,{a:451,z:545})
+    }
+    if(forest)preserve(forest.d,forestSwitch)
+    if(briar)preserve(briar.d,hillsideSplit)
+    if(route==='FX'){
+      const sw=dir>0?churchWest:churchEast
+      const church=points.find(p=>p.nyc?.id==='F27')
+      if(church)preserve(church.d,{a:-sw.z,z:-sw.a})
+    }
+    return {path:trackShape(line,dir,points,fit,rogers,flatbush),stops,passing,profile,zones,railLevel,turnouts}
   }
   return {[line.code]:[build(1),build(-1)]}
 }

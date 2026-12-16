@@ -1,3 +1,18 @@
+import {huntersPier} from './hunters-tile.ts'
+import {vernonColumn} from './vernon-tile.ts'
+import {hillside} from './hillside-tile.ts'
+import {regoPitch} from '../nyc-rego.ts'
+import {queensColumn} from './queens-finish.ts'
+import {hoytColumn} from './hoyt-platform.ts'
+import {fultonLocal} from './fulton-local.ts'
+import {houstonColumn,broadwayPatch} from './second-system.ts'
+import {bergenCurtain,nostrandColumn} from './nostrand-tiles.ts'
+import {deckLighting} from './eastern-light.ts'
+import {fultonPosts} from './nevins-posts.ts'
+import {lincolnDetails,lincolnCore} from './lincoln-tile.ts'
+import {ironCore} from './broadway-local-tile.ts'
+import {numberPier} from './broadway-local-north-tile.ts'
+import {collegePost} from './broadway-local-fossils.ts'
 import {indPosts} from './atlas-fifty-third.ts'
 import {flushingSteel,hatch} from './times-platform.ts'
 import {atlanticVaultLights} from './atlantic-inlays.ts'
@@ -16,15 +31,19 @@ import {deepPlan} from './atlas-deep-layout.ts'
 import {deepDetails} from './atlas-deep-structure.ts'
 import {blockTile,initial,isOld} from './atlas-tiles.ts'
 import {vaultHeight,vaultRise,ceilingDetails} from './atlas-vault.ts'
+import {jayColumn} from './jay-platform.ts'
+import {slopeColumn} from './slope-platform.ts'
+import {windsorColumn} from './windsor-platform.ts'
+import {churchColumn} from './church-platform.ts'
 export {atlasFloor} from './atlas-floor.ts'
 export {atlasWall} from './atlas-wall.ts'
 export {atlasSoffit} from './atlas-vault.ts'
 
 const bronze=0x685439,steel=0x343638
 const eaves=new Set(['R32','R33','R34','R35'])
-const isolated=new Set(['A44','A47','A50','A52','A53','A54','B04','D22','L12','236','245'])
-const tiled=new Set(['111','112','A55','A57','F25','M21','L14','L21','D24','110','113','117','118','720'])
-const round=new Set(['R39','R40','R42','R43','420','627','902','418','419','423'])
+const isolated=new Set(['A44','A47','A50','A52','A53','A54','B04','D22','L12','245'])
+const tiled=new Set(['111','112','A55','A57','F25','M21','L14','L21','D24','110','113','117','118','119'])
+const round=new Set(['R39','R40','R42','R43','420','627','902','418','419'])
 // At the front of a tiled pier U runs vertically, just as on the returns.
 // Reuse a crop of the square porcelain sheet. The full sheet is 1.83 m
 // wide and wrapping it onto a half-metre support produces hairline stripes.
@@ -32,13 +51,13 @@ const pierFront=new PlaneGeometry()
 const uv=pierFront.getAttribute('uv')
 for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i)*1.606,uv.getX(i)/3)
 
-const centerRow=new Set(['A07','A15','A31'])
+const centerRow=new Set(['A07','A15','A31','L17'])
 
 function iron(ctx:BayContext,d:number,x:number,width:number,old:boolean){
   const {b,f,y,id,plan}=ctx
   const h=y-f-.31,paint=plan.site.post
   const r=Math.min(width*.46,old?.152:.174)
-  const split=id==='419'||id==='423'
+  const split=id==='419'
   const base=split?f+1.22:f+h
   b.pole('column',d,x,(f+base)*.5,r,base-f,split?0x282e2b:paint)
   if(split)b.pole('column',d,x,(base+y-.31)*.5,r,y-.31-base,0xccc7b9)
@@ -75,7 +94,7 @@ function pier(ctx:BayContext,d:number,x:number,width:number,inscribed:boolean){
     if(vertical){
       let n=0
       for(const c of label)flushPanel(b,blockTile(b,atlasStops[id],c,true),d,x,f+2.22-.204*n++,.17,.189,k*(r+.012))
-    }else if(['110','113','117','118','720','L14','L21'].includes(id)){
+    }else if(['110','113','L14','L21'].includes(id)){
       flushPanel(b,blockTile(b,atlasStops[id],label,true),d,x,f+1.326,width*.923,.148,k*(r+.012))
     }
   }
@@ -93,6 +112,22 @@ function pier(ctx:BayContext,d:number,x:number,width:number,inscribed:boolean){
 
 export function atlasColumn(ctx:BayContext,d:number,x:number,s:number,i:number,signedBay=i){
   const {b,id,deck,f,openings,blocks,y,plan}=ctx
+  if(regoPitch[id])return queensColumn(ctx,d,x,signedBay,plan.site.post)
+  const row=hillside[id]
+  if((row&&!(id==='F04'&&(d-deck.d)*ctx.north>47))||id==='G08'||id==='F06'||id==='F07')
+    return queensColumn(ctx,d,x,signedBay,row?.post)
+  if(id==='A42')return hoytColumn(ctx,d,x,s,signedBay)
+  if(fultonLocal(id))return true
+  if(id==='F24')return slopeColumn(ctx,d,s,signedBay)
+  if(id==='F25'||id==='F26')return windsorColumn(ctx,d,x,signedBay)
+  if(id==='F27')return churchColumn(ctx,d,s,signedBay)
+  if(id==='F14'&&houstonColumn(ctx,d,x,signedBay))return true
+  if(id==='233'||id==='234')return fultonPosts(ctx,d,x,s,signedBay)
+  if(id==='236'||id==='241')return nostrandColumn(ctx,d,x,s,signedBay)
+  if(id==='701')return true // The two islands have separate steel and tiled column schedules.
+  if(id==='720')return huntersPier(ctx,d,x)
+  if(id==='721')return vernonColumn(ctx,d,x,signedBay)
+  if(id==='R29'||id==='A41'&&!deck.uptown)return jayColumn(ctx,d,x,s,signedBay)
   const stop=atlasStops[id]
   if(!stop)return false
   const {left,right}=deck
@@ -102,12 +137,13 @@ export function atlasColumn(ctx:BayContext,d:number,x:number,s:number,i:number,s
   const near=()=>openings.some(o=>o.l<right&&o.r>left&&d>o.a-5.2&&d<o.z+5.2)
   if((id==='111'||id==='112')&&vaultHeight(id,plan,d,x)>0)return true
   if(id==='A05'||id==='F12'||sasStation(id))return true
-  if(['D14','621','626','250','248','249','232','A18','A19','A20','A21','A22'].includes(id)
+  if(['D14','621','626','250','248','249','232','128','A07','A10','A11','A14','A15','A16','A17','A28','A18','A19','A20','A21','A22'].includes(id)
     &&openings.some(q=>q.a<d+1.71&&q.z>d-1.71))return true
   if(isolated.has(id)&&!near()&&offset>5)return true
   if(eaves.has(id)&&north<51)return true
-  if(id==='R29'&&north>54||id==='A46'&&ctx.station.st.nyc?.level==='lower')return true
-  if((id==='R42'||id==='R43')&&deck.uptown&&i%3!==0)return true
+  if(id==='A46'&&ctx.station.st.nyc?.level==='lower')return true
+  // The northbound platforms were built over a future trackway.
+  if((id==='R42'||id==='R43')&&deck.uptown)return true
   if(id==='615'&&end>28||(id==='248'||id==='244')&&offset>38)return true
   const centered=deck.island&&(centerRow.has(id)||id==='613'&&end<26||id==='A55'&&end<24)
   if(centered){
@@ -115,8 +151,8 @@ export function atlasColumn(ctx:BayContext,d:number,x:number,s:number,i:number,s
     x=(left+right)/2
     if(openings.some(o=>d>o.a-.45&&d<o.z+.45&&x>o.l-.51&&x<o.r+.51))return true
   }
-  const old=id==='235'?!deck.island&&(!deck.uptown||north<38):isOld(stop)&&offset<51
-  const ceramic=tiled.has(id)||id==='A41'&&!deck.uptown||id==='F15'&&deck.uptown||
+  const old=ironCore(id,north)??lincolnCore(id,north)??(id==='235'?!deck.island&&(!deck.uptown||north<38):id!=='423'&&isOld(stop)&&offset<51)
+  const ceramic=tiled.has(id)||id==='M20'||id==='114'||id==='115'||id==='F15'&&deck.uptown||
     id==='A42'&&!deck.uptown||id==='G14'&&i%6===3||id==='F04'&&north>47
   const cast=old||round.has(id)&&!(near()&&id.startsWith('R'))||id==='302'&&north<33
   const boxed=/concrete|wide piers|large square/i.test(stop.column??'')||id==='R30'
@@ -125,11 +161,16 @@ export function atlasColumn(ctx:BayContext,d:number,x:number,s:number,i:number,s
     return false
   }
   // Limit the cladding to the free edge envelope on narrow islands.
+  // Keep a clear through lane behind Sutphin's wide northern piers.
+  if(id==='F04')x-=s*.088
   const limit=Math.min(x-left,right-x)-.749
-  const width=Math.min(ceramic?.572:cast?.438:boxed?.492:.373,limit*2)
+  const width=Math.min(id==='115'?.729:ceramic?.572:cast?.438:boxed?.492:.373,limit*2)
   if(width<.286)return centered
   // Keep the original glazed letters in the bays between enamel signs.
-  if(ceramic)pier(ctx,d,x,width,signedBay%2!==0)
+  const numbered=id==='113'||id==='114'||id==='115'||id==='117'||id==='118'||id==='119'
+  if(id==='115')collegePost(ctx,d,x,width)
+  else if(numbered)numberPier(ctx,d,x,width)
+  else if(ceramic)pier(ctx,d,x,width,signedBay%2!==0)
   else if(cast)iron(ctx,d,x,width,old)
   else{
     const mid=id==='R30'?f+1.508:y-.29
@@ -139,7 +180,7 @@ export function atlasColumn(ctx:BayContext,d:number,x:number,s:number,i:number,s
     b.box('column',d,x,y-.331,width+.09,.16,width+.09,id==='R30'?0xd0c5ad:plan.site.post)
   }
   if(centered)b.box('column',d,x,y-.166,width,.333,width,plan.site.post)
-  if(signedBay%2===0){
+  if(signedBay%2===0&&!numbered){
     const {pole,alternatePole}=deck.panels
     const key=signedBay%4===2&&alternatePole?alternatePole:pole
     const depth=cast&&!ceramic?2*Math.min(width*.46,old?.152:.174):width
@@ -153,6 +194,8 @@ export function atlasColumn(ctx:BayContext,d:number,x:number,s:number,i:number,s
 export function atlasDetails(ctx:BayContext){
   const {deck,b,y,id,openings}=ctx
   if(id==='235')return atlanticVaultLights(ctx)
+  if(id==='236')return bergenCurtain(ctx)
+  if(id==='241')deckLighting(ctx)
   if(id==='F11')return indPosts(ctx)
   const deep=deepPlan(b)
   if(deep){
@@ -168,8 +211,10 @@ export function atlasDetails(ctx:BayContext){
     return
   }
   if(id==='A27')hatch(ctx)
+  if(id==='G30')broadwayPatch(ctx)
   if(id==='725')flushingSteel(ctx)
   ceilingDetails(ctx)
+  if(id==='124'||id==='126')return lincolnDetails(ctx)
   if(vaultRise(id)>0)return
   const {left,right,a,z}=deck
   // Additional transverse twin fixtures occur largely between IND island

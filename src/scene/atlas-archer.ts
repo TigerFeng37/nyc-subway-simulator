@@ -2,15 +2,18 @@
 // Sutphin's machines change at the E. At Parsons and 153 St, separate
 // pairs of escalators pass straight from the J/Z to fare control.
 import {serviceSeparation} from '../nyc-stacks.ts'
-import type {BayContext,Rect} from './nyc-bay.ts'
+import type {BayContext,Opening,Rect} from './nyc-bay.ts'
 import {center} from './atlas-sas-layout.ts'
 import {shaft,type Routewell} from './atlas-service-stairs.ts'
 import {paidHall,upperFlight,throughMachine,type Control} from './atlas-paid-hall.ts'
 import {accessBay} from './union-stairs.ts'
-import {registerLevel} from './atlas-levels.ts'
+import {registerLevel,stackLift} from './atlas-levels.ts'
+import {roomFrame} from './hub-plan.ts'
 import {rect} from './atlas-deep-layout.ts'
 import {plate,label} from './union-signs.ts'
 import {sutphinHall} from './archer-finish.ts'
+import {airportExits,airportGates} from './archer-airport.ts'
+import {centerExits,terminalHall,terminalWest} from './archer-center.ts'
 import {HALF} from './geometry.ts'
 
 const liftAt=(id:string)=>id==='G05'?57.83:6.553
@@ -21,12 +24,31 @@ const steel=0x97948b
 function elevator(ctx:BayContext,hall?:Control):Rect{
   const {b,deck,f,y,north:k,id,labels,plan}=ctx
   const h=hall?.rise??0
-  const x=center(deck.left,deck.right)
+  const x=center(deck.left,deck.right),width=2.19,depth=2.39
+  const lower=deck.level===1,gap=serviceSeparation(id)
+  const rise=id==='G05'?terminalHall:sutphinHall.h
+  const at=liftAt(id),code=id==='G05'?'EL413':'EL411'
   const q=accessBay(b,deck.d,x,f+h,h?f+h+3.19:y,k,labels,plan.site.post)
-  const to=h?'To E and J Z':deck.level?'To E & street':'To J Z & street'
-  q.elevator(liftAt(id),-1,id==='G05'?'EL413':'EL411',0,2.19,2.39,to)
-  if(!h)ctx.openings.push(...q.openings)
-  return q.openings[0]
+  const to=h?'E and J Z platforms':lower?'E & mezzanine':'J Z & mezzanine'
+  q.elevator(at,-1,code,0,width,depth,to,true)
+  const opening:Opening={...q.openings[0],entry:false,opening:h?'down':lower?'up':'both'}
+  if(h)return opening
+  ctx.openings.push(opening)
+  const ceiling=f+(lower?gap:rise)
+  if(ceiling>y){
+    const mid=(ceiling+y)/2,t=ceiling-y
+    for(const d of [opening.a,opening.z])b.box('cement',d,x,mid,width+.054,t,.054,0x756d61)
+    for(const u of [opening.l,opening.r])b.box('cement',deck.d+k*at,u,mid,.092,t,depth,0x756d61)
+  }
+  // One car serves both lines. Its frame is fixed to the lower landing
+  // regardless of which service the player arrived on.
+  if(lower){
+    const axis=roomFrame(x,deck.d+k*(at+depth/2),0,k>0?Math.PI:0)
+    stackLift(ctx,{axis,code,depth,width:width-.366,door:1.208,rise:gap+rise,
+      intermediate:[{height:gap}],startLevel:b===ctx.station.steps?1:0,
+      labels:['J Z platform','E platform',id==='G05'?'Parsons Blvd mezzanine':'AirTrain & LIRR mezzanine']})
+  }
+  return opening
 }
 
 function landing(ctx:BayContext,hall:Control,x:number,offset:number,k:number,up:string,down:string){
@@ -53,12 +75,12 @@ function sutphin(ctx:BayContext,x:number,low:boolean,level:number){
   }
   if(low)return
   const hall:Control={a:sutphinHall.a,z:sutphinHall.z,pad:8.846,rise:sutphinHall.h,street,accessible:true,
-    gates:[{at:-25.487,width:16.886,side:k,street:'AirTrain JFK • LIRR',lift:'EL448X',lanes:7,modern:true},
-      {at:35.18,width:9.146,side:-k,street,highExit:true}]}
+    gates:airportGates(k)}
   const wells=landing(ctx,hall,x,-32.98,-1,'ES434','ES435')
   wells.push(upperFlight(ctx,hall,x,{at:-48.495,dir:1,width:2.348},['Jamaica & Manhattan','E']))
   wells.push(upperFlight(ctx,hall,x,{at:41.871,dir:-1,width:2.348},['Jamaica & Brooklyn','EJZ']))
   paidHall(ctx,hall,wells,[elevator(ctx,hall)])
+  airportExits(ctx)
 }
 
 function parsons(ctx:BayContext,x:number,low:boolean,level:number){
@@ -70,8 +92,7 @@ function parsons(ctx:BayContext,x:number,low:boolean,level:number){
     const east=end>0
     const street=east?'Parsons Blvd & Archer Av':'153 St & Archer Av'
     const hall:Control={a:east?8.554:-84.76,z:east?97.85:-15.336,pad:10.338,
-      rise:east?4.039:3.942,street,accessible:east,
-      gates:[{street,at:east?71.92:-63.93,side:k,width:east?17.487:12.43,lanes:east?9:5,lift:east?'EL412':undefined}]}
+      rise:east?terminalHall:terminalWest,street,accessible:east,openEnd:end,gates:[]}
     const wells:Routewell[]=[]
     const offset=east?78.017:-58.61
     for(const m of [-1,1]){
@@ -93,6 +114,7 @@ function parsons(ctx:BayContext,x:number,low:boolean,level:number){
       wells.push(upperFlight(ctx,hall,x,{at:-75.45,dir:1,width:2.16},['Manhattan','E']))
     }
     paidHall(ctx,hall,wells,east?[elevator(ctx,hall)]:[])
+    centerExits(ctx,east)
   }
 }
 

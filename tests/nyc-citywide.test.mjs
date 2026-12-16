@@ -7,6 +7,10 @@ import {atlasStops,atlasComplexes,atlasRoutes} from '../src/nyc-atlas.ts'
 import {routes} from '../src/nyc-services.ts'
 import {callsByStation,unionEntry,transferLinks,transferStation} from '../src/nyc-selection.ts'
 import {doorCentres} from '../src/train/fleet.ts'
+import {archerMove,archerPoints} from '../src/nyc-briarwood.ts'
+import {forestSwitch} from '../src/nyc-queens-points.ts'
+import {bedford,tailPosition} from '../src/nyc-ind-tails.ts'
+import {pitkin} from '../src/nyc-pitkin.ts'
 import {railElevation} from '../src/nyc-trackwork.ts'
 import {forkDistance,forkRail,armInset,forkStart} from '../src/nyc-canarsie-fork.ts'
 import {unionJourney,unionTracks,section,oppositeOffset,trackOffsets,bridgeApproaches} from '../src/union.ts'
@@ -48,6 +52,10 @@ test('both directions of all services have continuous rails, boardable platforms
       const course=new Course(line,dir,tracks)
       const expected=dir===1?atlasRoutes[route].filter(id=>id!=='H01'):[...atlasRoutes[route]].reverse()
       assert.deepEqual(course.stations.map(s=>s.nyc.id),expected)
+      const forest=(route==='F'||route==='FX')&&course.scenery.find(s=>s.nyc.id==='G08')
+      const archer=route==='E'&&course.scenery.find(s=>s.nyc.id==='F05')
+      const pocket=route==='G'&&course.scenery.find(s=>s.nyc.id==='G33')
+      const euclid=(route==='A'||route==='A2')&&course.scenery.find(s=>s.nyc.id==='A55')
       const verify=(d,previous)=>{
         const frame=course.frame(d),grade=course.grade(d)
         const rails=trackOffsets(course,d),other=oppositeOffset(course,d)
@@ -67,8 +75,61 @@ test('both directions of all services have continuous rails, boardable platforms
               a.dx*b.dx+a.dz*b.dz>.99989,'L arm tangent '+dir+' / '+east+' at '+d)
           }
         }
+        // Before 75 Av the two F paths diverge simultaneously over
+        // 33.35 m, each moving one 4.07 m track on a shallow diagonal.
+        // Test the difference in each path's own frame as well as the
+        // separation rate, which is double the slope of a single switch.
+        if(forest){
+          const n=(forest.d-d)*dir
+          if(n>=forestSwitch.a-1&&n<=forestSwitch.z+1){
+            const p=course.place(d-1,previous),q=course.place(d,other)
+            const advance=Math.hypot(q.x-p.x,q.z-p.z)
+            continuous=Math.abs(other-previous)<.318&&Math.abs(frame.yaw-course.frame(d-1).yaw)<.014&&
+              advance>.84&&advance<1.12&&Math.abs(other-(rails[0]+rails[3]))<1e-6
+          }
+        }
+        // At the two Briarwood turnouts the E tracks move apart by the
+        // sum of two independently surveyed diagonals. Follow the exact
+        // gauge lines on both curves through the transition to two roads.
+        if(archer){
+          const s=(archer.d-d)*dir
+          if(s>=archerPoints[1].a-1&&s<=archerPoints[1].z+1){
+            const separation=archerMove(s,true)+archerMove(s,false)
+            const p=course.place(d-1,previous),q=course.place(d,other)
+            const step=Math.hypot(q.x-p.x,q.z-p.z)
+            continuous=Math.abs(other-previous)<.291&&Math.abs(other+separation)<1e-6&&
+              Math.abs(frame.yaw-course.frame(d-1).yaw)<.012&&step>.85&&step<1.08
+          }
+        }
+        // A single lay-up track fans into two at Bedford–Nostrand. Only
+        // the two arms *of that turnout* can share track clearance. Check
+        // their exact separation and both outside clearances at each metre.
+        const s=pocket?tailPosition(course,pocket,d):-1
+        const split=s>=bedford.toe&&s<bedford.frog
+        if(split){
+          assert.equal(rails.length,4)
+          const f=(s-bedford.toe)/(bedford.frog-bedford.toe)
+          assert.ok(Math.abs(rails[1]-rails[2]-3.86*f*f*(3-2*f))<1e-8)
+          assert.ok(Math.abs(rails[1]+rails[2]-other)<1e-8)
+        }
+        // At Pitkin the two Grant leads start on the express pair. Each
+        // of these two gaps must open from zero to exactly one pitch.
+        // The four original roads never converge with one another.
+        const east=euclid?(d-euclid.d)*dir:-1
+        const fork=east>=pitkin.points&&east<pitkin.heel
+        if(fork){
+          const t=(east-pitkin.points)/(pitkin.heel-pitkin.points)
+          const gap=3.86*t*t*(3-2*t)
+          assert.equal(rails.length,6)
+          assert.equal(rails[1],0)
+          assert.equal(rails[4],other)
+          assert.ok(Math.abs(rails[1]-rails[2]-gap)<1e-8)
+          assert.ok(Math.abs(rails[3]-rails[4]-gap)<1e-8)
+          assert.ok(Math.abs(rails[2]-rails[3]-3.86)<1e-8)
+        }
         if(!Number.isFinite(other+frame.x+frame.y+frame.z+frame.yaw+grade)||Math.abs(grade)>.05||
-          rails.some((x,i)=>!Number.isFinite(x)||i&&rails[i-1]-x<3.1)||
+          rails.some((x,i)=>!Number.isFinite(x)||i&&rails[i-1]-x<3.1&&
+            !(split&&i===2||fork&&(i===2||i===4)))||
           railElevation(course,d,rails.indexOf(0))!==0||!continuous)
           assert.fail([route,dir,d,grade,other,previous,rails].join(' '))
         return other

@@ -112,6 +112,8 @@ function avenue(b:Batch,q:Alignment,w:number,bridge=false){
       for(let d=4;d<end-2;d+=8.012){
         if(lanes)b.box('base',d,s*3.348,.014,.122,.022,2.437,stripe)
         const p=q.point(d)
+        // The Bay 50 house supplies the curbside vehicles and poles here.
+        if(bridge&&b.course.line.code==='NYCD'&&p.z<16378)continue
         if(bridge&&p.z>=16876&&p.z<=17015){
           b.box('column',d,edge,-.941,.233,1.154,8.015,steel)
           b.box('column',d,edge*.381,-.941,.233,1.154,8.015,steel)

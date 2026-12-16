@@ -88,18 +88,20 @@ export function fossil(b:Batch,which:number){
 }
 
 export function queensBands(b:Batch){
-  return mosaic(b,'F01-crossing',1200,161,(p,w,h)=>{
-    p.fillStyle='#ebdcc0';p.fillRect(0,0,w,h)
-    const course=(side:number)=>{
-      p.beginPath();p.moveTo(-9,h/2-side*38);p.lineTo(194,h/2-side*38)
-      p.lineTo(354,h/2+side*38);p.lineTo(826,h/2+side*38)
-      p.lineTo(986,h/2-side*38);p.lineTo(w+9,h/2-side*38)
-      p.lineWidth=58;p.strokeStyle='#efdbbc';p.stroke()
-      p.lineWidth=47;p.strokeStyle=side<0?'#d45b28':'#36598e';p.stroke()
+  return mosaic(b,'F01-crossing',1920,72,(p,w,h)=>{
+    p.fillStyle='#dbcdb7';p.fillRect(0,0,w,h)
+    // Two broad ribbons occupy the same three courses of replacement
+    // tile. Alternate which passes in front at each of the two folds.
+    const stripe=(s:number)=>{
+      p.strokeStyle=s>0?'#34578b':'#d76231'
+      p.lineWidth=35.4
+      p.beginPath();p.moveTo(-2,36-18*s);p.lineTo(409,36-18*s)
+      p.lineTo(493,36+18*s);p.lineTo(1361,36+18*s)
+      p.lineTo(1445,36-18*s);p.lineTo(w+2,36-18*s);p.stroke()
     }
-    course(1);course(-1)
-    p.save();p.beginPath();p.rect(730,0,470,161);p.clip();course(1);p.restore()
-  },11,'atlas-')
+    stripe(1);stripe(-1)
+    p.save();p.beginPath();p.rect(1190,0,520,h);p.clip();stripe(1);p.restore()
+  },24,'atlas-')
 }
 
 export function cityHall(b:Batch){

@@ -74,7 +74,7 @@ export function doorways(id:string,up:boolean){
   }
   if(id==='418')return (up?
     [[-62.417,-13.097],[-7.223,6.387]]:
-    [[-62.081,-39.708],[-6.896,6.102]]).map(([a,z])=>[a-fultonY,z-fultonY] as [number,number])
+    [[-62.081,-39.708],[-6.896,6.102],[-74.461,-63.976]]).map(([a,z])=>[a-fultonY,z-fultonY] as [number,number])
   return []
 }
 
@@ -84,7 +84,9 @@ export function doorways(id:string,up:boolean){
 export const westStairs:[number,number][]=[[-90.76,-1],[-76.442,-1],[-62.128,-1],
   [-48.998,-1],[-28.136,-1],[-15.661,-1]]
 export const eastStairs:[number,number][]=[[26.242,-1],[43.323,1],[56.897,1],[70.988,1]]
-export const indLifts:[number,string][]=[[-39.076,'EL720'],[7.493,'EL719'],[93.29,'EL721']]
-export const williamStairs:[number,number][]=[[41.749,1],[23.136,-1],
+// Leave the full width of the Nassau doorway clear of the closed
+// EL719 landing doors while the car is returning from the IND.
+export const indLifts:[number,string][]=[[-39.076,'EL720'],[7.863,'EL719'],[93.29,'EL721']]
+export const williamStairs:[number,number][]=[[41.749,-1],[23.136,1],
   [-16.177,1],[-30.159,1],[-44.333,1],[-61.349,1],[-75.513,1]]
 export const el732=-91.392

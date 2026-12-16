@@ -5,7 +5,7 @@ Use Node.js 24 and npm at the repository root. No API keys or database bindings 
 ```sh
 npm ci
 npm run build:pages
-npx wrangler@4 pages dev dist/pages --compatibility-date 2026-05-01 --port 8788
+npm run pages:dev
 ```
 
 Open [the local Pages preview](http://127.0.0.1:8788/?line=7&station=718). In another terminal, check the HTTP responses and the game in Chromium.
@@ -35,11 +35,16 @@ The browser test accepts a local Chrome executable through `CHROME`. If needed, 
 | Build output directory | `dist/pages` |
 | Environment variable | `NODE_VERSION=24` |
 
-**Wrangler** accepts the directory for both project types. For a preview on an existing project, use its actual project name and a branch distinct from the production branch.
+**Wrangler** deploys from the CLI. `wrangler.jsonc` at the repository root is the source for the project name, the `dist/pages` output directory and the compatibility date, so the scripts need no flags for them.
 
 ```sh
-npx wrangler@4 pages deploy dist/pages --project-name nyc-subway-simulator --branch release-preview
+npm run deploy
+npm run deploy:preview
 ```
+
+`npm run deploy` builds and publishes to production (`--branch main`, the project's production branch), whatever branch is checked out. `npm run deploy:preview` builds and publishes the `preview` branch, which gets its own preview URL.
+
+The first time, run `npx wrangler login`. The Pages project must already exist. To create it, run `npx wrangler pages project create nyc-subway-sim --production-branch main`.
 
 ## Verify the deployment
 

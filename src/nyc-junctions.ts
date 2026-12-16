@@ -3,8 +3,24 @@
 // or a continuation behind the wall of a diverging line. Grade lengths
 // and the locations of the points are scenic estimates.
 import type {Course,Platform} from './course.ts'
+import {briarwoodAt} from './nyc-briarwood.ts'
+import {flatbushAt} from './nyc-flatbush.ts'
+import {fortBranch} from './nyc-fort-washington.ts'
+import {inwoodThroat} from './nyc-ind-inwood.ts'
+import {woodlawnMerge} from './nyc-jerome-yard.ts'
+import {pelhamMerges} from './nyc-pelham-rail.ts'
+import {jackson} from './nyc-white-plains.ts'
+import {wakefieldMerge} from './nyc-wakefield.ts'
+import {rogersAt} from './nyc-rogers.ts'
 import {smoothstep,mix} from './lines.ts'
 import {citySpans} from './nyc-land.ts'
+import {bergenLevel} from './nyc-disused.ts'
+import {pitkinAt} from './nyc-pitkin.ts'
+import {libertyInterstation} from './nyc-liberty.ts'
+import {rockawayApproach} from './nyc-rockaway-junction.ts'
+import {diveRun,parkDrop,returnRun} from './nyc-culver-bend.ts'
+import {churchAt} from './nyc-church-yard.ts'
+import {avenueXMerge} from './nyc-avenue-x.ts'
 import {bridgeApproaches,section,trackOffsets} from './union.ts'
 import {innerVoid,outerRail,trackCuts,trunk,lexJoin,broadwayJoin} from './nyc-trackwork.ts'
 import {tubeSections} from './nyc-tubes.ts'
@@ -20,12 +36,12 @@ const cache=new WeakMap<Course,Detail>()
 // Lines that run in a separate box or between the two local rails.
 // "lower" and "upper" are relative to the running pair in this scene.
 const splits=new Set(('622/623 624/625 621/623 624/626 A09/A10 A11/A12 G15/G16 G19/G20 '+
-  'D17/D18 D19/D20 F20/F21 F24/F25 F26/F27 236/237 236/239 238/239 239/241 '+
-  'A17/A18 A22/A24 239/248 249/250 231/232 232/233 L19/L20 L20/L21 M21/M22 M22/M23 '+
+  'D17/D18 D19/D20 F20/F21 F24/F25 F26/F27 '+
+  'A17/A18 A22/A24 249/250 231/232 L19/L20 L20/L21 M21/M22 M22/M23 R23/R24 '+
   'A45/A46 A46/A47 716/718 718/719 R08/R09 D41/D42 621/622 621/626 '+
   'F11/F12 F12/D14 D14/A25 A24/D14 D14/D15 B08/R14 Q03/B08 B08/B10 F12/D15').split(' '))
-const layup=new Set(['A12/A14','A14/A15','D13/A14','G32/G33','G33/G34','A02/A03','A03/A05'])
-const branches=new Set(('137/138 137/228 227/120 220/221 222/416 302/224 420/423 423/234 G21/F09 '+
+const layup=new Set(['A12/A14','A14/A15','D13/A14','G32/G33','G33/G34','F14/F15'])
+const branches=new Set(('137/138 137/228 227/120 220/221 222/416 302/224 420/423 232/233 423/233 G21/F09 '+
   'G20/B04 D21/M18 A34/A36 A34/E01 F18/A41 A40/A41 A41/A42 A42/A43 G36/A42 A42/F20 R30/D24 '+
   'R30/R31 D21/D22 M11/M10 S04/D26 R41/R42 B23/D43 D42/D43 N10/D43 M20/M21 A61/H01').split(' '))
 
@@ -41,6 +57,16 @@ export function junctionPlan(c:Course){
   found={arms,cuts}
   cache.set(c,found)
   if(!c.line.nyc)return found
+  const terminalTurn=woodlawnMerge(c)
+  const wakefield=wakefieldMerge(c)
+  if(wakefield){arms.push(wakefield);cuts.push(wakefield.a,wakefield.z)}
+  if(terminalTurn){arms.push(terminalTurn);cuts.push(terminalTurn.a,terminalTurn.z)}
+  const yardTurn=avenueXMerge(c)
+  if(yardTurn){arms.push(yardTurn);cuts.push(yardTurn.a,yardTurn.z)}
+  for(const merge of pelhamMerges(c)){
+    arms.push(merge)
+    cuts.push(merge.a,merge.z)
+  }
   const tubes=tubeSections(c),terminal=terminalPlan(c)
   const joints=[...trackCuts(c),...bridgeApproaches(c).map(p=>p.cut)]
   for(const p of tubes)joints.push(p.begin,p.end)
@@ -48,7 +74,9 @@ export function junctionPlan(c:Course){
   const barriers=[...joints,...citySpans(c).flatMap(s=>[s.from,s.to]),
     ...tubes.flatMap(t=>[t.from,t.to]),...terminal.cuts].sort((a,b)=>a-b)
   for(const cut of new Set(joints)){
-    if(cut<0||cut>c.length)continue
+    if(cut<0||cut>c.length||rogersAt(c,cut)||flatbushAt(c,cut)||briarwoodAt(c,cut)||churchAt(c,cut))continue
+    if(pitkinAt(c,cut-c.dir*.0001)||inwoodThroat(c,cut))continue
+    if(libertyInterstation(c,cut)||rockawayApproach(c,cut))continue
     const u=trunk(c,cut),route=c.line.code
     // These two detailed Manhattan throats have their own approach
     // chambers. The twin-bore collars close off their other two roads.
@@ -67,17 +95,29 @@ export function junctionPlan(c:Course){
       const adjacent=c.scenery[c.scenery.indexOf(stop)-into]
       if(!adjacent)continue
       const key=(into*c.dir<0?[stop,adjacent]:[adjacent,stop]).map(s=>s.nyc!.id).join('/')
+      // The east road at East 105 St continues onto the yard ladders.
+      if(key==='L28/L29')continue
+      // At 145th the Concourse ramps and the relay have distinct
+      // grades. The detailed section owns all three connections.
+      if(key==='D13/A14')continue
       let room=(into<0?cut-plan.z:plan.a-cut)-4
       for(const v of barriers)if((v-cut)*into>.01)room=Math.min(room,Math.abs(v-cut)-.44)
       if(room<1.3)continue
       for(const p of roads){
         if(matches(p.x))continue
-        const nearest=through.reduce((a,b)=>Math.abs(b.x-p.x)<Math.abs(a.x-p.x)?b:a)
+        const nearest=key==='220/221'?through.find(q=>q.index===1-c.dir)!:
+          through.reduce((a,b)=>Math.abs(b.x-p.x)<Math.abs(a.x-p.x)?b:a)
         const gap=nearest.x-p.x
         const nearTrack=Math.abs(gap)<4.4
         const sky=!c.tunnel(near)
-        const split=splits.has(key)||stop.nyc!.decks?.separated||adjacent.nyc!.decks?.separated
-        const floats=stop.nyc!.level==='lower'||
+        const bergen=key==='A41/F21'&&route==='NYCFX'
+        const express=route==='NYCFX'&&key==='F24/F27'
+        // The stacked Borough Hall station feeds the outer pair at
+        // Hoyt. The other lines enter through parallel portals before
+        // the removed switches, already on a common level.
+        const split=bergen||express||splits.has(key)||
+          key!=='232/233'&&(stop.nyc!.decks?.separated||adjacent.nyc!.decks?.separated)
+        const floats=bergen||express||stop.nyc!.level==='lower'||
           ['621/623','624/626'].includes(key)
         const spare=layup.has(key)&&p.index>0&&p.index<roads.length-1
         // Keep subdivisions consistent across a group of adjacent tracks.
@@ -86,9 +126,16 @@ export function junctionPlan(c:Course){
         const count=Math.max(...roads.filter(q=>!matches(q.x)).map(q=>
           Math.min(...through.map(track=>Math.abs(track.index-q.index)))))
         const fan=sky&&room/count>=33
-        const kind:JunctionKind=spare?'siding':split&&!sky&&room>121?floats?'upper':'lower':
+        const fort=fortBranch(key,stop,cut)
+        const kind:JunctionKind=fort?fort.kind:spare?'siding':split&&!sky&&room>121?floats?'upper':'lower':
           fan||!split&&nearTrack&&room>=43&&!branches.has(key)?'merge':'branch'
-        const run=Math.min(fan?room/count:room,kind==='merge'?72:kind==='branch'?48:kind==='siding'?20:193)
+        // At Carroll the pair in the middle continues its climb inside
+        // the platform box. The opposite portals at Jay stay in place.
+        const carroll=stop.nyc!.id==='F21'&&(bergen||key==='F20/F21')
+        const ramp=express||key==='F24/F25'||key==='F26/F27'?
+          stop.nyc!.id==='F24'?diveRun:returnRun:193
+        const run=key==='220/221'?jackson.toe-jackson.heel:fort?fort.run:carroll?Math.abs(stop.d-cut):
+          Math.min(fan?room/count:room,kind==='merge'?72:kind==='branch'?48:kind==='siding'?20:ramp)
         const target=fan?p.index+Math.sign(nearest.index-p.index):nearest.index
         const tip=fan?cut+into*run*(steps-1):cut
         const a=Math.min(tip,tip+into*run),z=Math.max(tip,tip+into*run)
@@ -110,6 +157,9 @@ export function branchT(p:Branch,d:number){
 }
 export function branchLevel(p:Branch,d:number){
   if(p.kind!=='lower'&&p.kind!=='upper')return 0
+  if(p.stop.nyc?.id==='F21')return (p.kind==='upper'?-1:1)*bergenLevel((d-p.stop.d)*p.into)
+  if(p.key==='F24/F25'||p.key==='F26/F27'||p.key==='F24/F27')
+    return (p.kind==='upper'?1:-1)*parkDrop(p.stop.nyc!.id==='F24',(d-p.cut)*p.into)
   const t=Math.min(1,Math.max(0,(d-p.cut)*p.into/p.run)),r=.145
   const u=t<r?t*t/(2*r):t>1-r?1-r-(1-t)**2/(2*r):t-r/2
   return (p.kind==='upper'?5.4:-5.4)*(1-u/(1-r))

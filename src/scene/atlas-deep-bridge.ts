@@ -23,8 +23,10 @@ function stair(ctx:BayContext,q:Stair){
   const profile=[[0,f],[length,f+rise/2],[length+1.16,f+rise/2],[length*2+1.16,f+rise]]
   for(let i=0;i<steps;i++){
     const u=i*foot+(i>=risers?1.16:0),y=f+h*(i+1)
-    b.box('bed',at(u+foot/2),x,y-h/2-.003,w-.069,h+.012,foot+.009,0xa9a69d)
-    b.box('rubber',at(u+.031),x,y-.007,w-.108,.024,.064,0x272726)
+    const clark=id==='231'
+    b.box('bed',at(u+foot/2),x,y-h/2-.003,w-.069,h+.012,foot+.009,
+      clark?(i===0?0xfdd13e:0x565351):0xa9a69d)
+    b.box(clark?'steel':'rubber',at(u+.031),x,y-.007,w-.108,.024,.064,clark?bright:0x272726)
     if(i===0||i===risers||i===steps-1){
       b.box('paint',at(u+.084),x,y+.006,w-.109,.011,.089,0xebbc2f)
     }
@@ -86,10 +88,10 @@ function shapes(b:Batch){
     p.fillStyle='#202322';p.fillRect(0,0,w,h)
     for(let j=0;j<4;j++)for(let i=0;i<5;i++){
       const shape=(i+2*j)%3
-      const c=['#e3b73a','#c9d1d0','#c6443e'][shape]
+      const c=['#c5a959','#bcbcb2','#b86855'][shape]
       const x=i*128+64,y=j*128+64
       p.fillStyle='#41413d';p.fillRect(x-63,y-64,126,126)
-      p.fillStyle='#30312e';p.fillRect(x-62,y-62,124,124)
+      p.fillStyle='#464743';p.fillRect(x-62,y-62,124,124)
       if((i+j)%4===1)continue
       p.save();p.translate(x,y);p.rotate((i*.5+j)*PI*.5)
       p.fillStyle=c
@@ -114,7 +116,7 @@ function crossing(ctx:BayContext,q:DeepPlan,room:Rect){
     b.sweep('column',a,z,[[l,h-drop],[r,h-drop]],fg?0x383631:0x5a544d,2.4384)
     for(const edge of [l,r])b.sweep('column',a,z,[[edge,h-drop],[edge,h-.001]],iron)
     for(const p of [a,z])b.box('column',p,x,h-drop/2-.001,r-l,drop-.009,.03,iron)
-    if(clark){
+    if(clark&&room!==q.landings.at(-1)){
       const n=Math.max(1,Math.round((r-l)/3.83))
       for(let j=0;j<n;j++){
         b.face(shapes(b),d,l+(j+.5)*(r-l)/n,h+.004,(r-l)/n-.017,z-a-.019,0,0xffffff,-HALF)
@@ -122,6 +124,7 @@ function crossing(ctx:BayContext,q:DeepPlan,room:Rect){
     }
     if(closed){
       b.sweep('column',a,z,[[l,h+2.572],[r,h+2.572]],0xbcb9ab,1.218)
+      if(clark&&room!==q.landings[0])return
       const long=r-l>z-a
       const n=Math.max(1,Math.ceil(Math.max(r-l,z-a)/2.439))
       for(let i=0;i<n;i++){
@@ -165,7 +168,7 @@ function edge(ctx:BayContext,q:DeepPlan,d:number,x:number,len:number,cross:boole
       for(let i=0;i<n;i++)bar(mat,len*((i+.5)/n-.5),1.28,len/n+.001,2.603,.092,0xf5eee4)
     }else b.sweep(mat,d-len/2,d+len/2,[[x,h],[x,h+2.596]],0xf8f3e8,1.829)
     bar('base',0,.063,len,.126,.106,iron)
-    bar('paint',0,2.233,len,.164,.111,id==='110'?0x6a7359:0x764531)
+    bar('paint',0,2.233,len,.164,.111,id==='110'?0x6a7359:0x729184)
     bar('steel',0,2.38,len,.082,.131,grey)
     if(id==='110'&&cross&&len>2){
       const key=plate(b,'atlas-deep-191-upper',624,112,(p,w,h)=>{
@@ -205,7 +208,11 @@ function borders(ctx:BayContext,q:DeepPlan,room:Rect){
   for(const sign of [-1,1]){
     const d=sign>0?z:a,x=sign>0?r:l
     const along=adjacent.filter(o=>meets(sign>0?o.l:o.r,x))
-    uncovered(a,z,along.map(o=>[o.a,o.z]),(u,v)=>edge(ctx,q,center(u,v),x,v-u,false,sign))
+    // At 191 the full west end opens into the unpaid lift hall. Clark
+    // opens on the east, with its tile returns built into the lift wall.
+    const hall=ctx.id==='110'?-ctx.north:ctx.id==='231'||ctx.id==='111'||q.ridge?ctx.north:0
+    if(room!==q.landings.at(-1)||sign!==hall)
+      uncovered(a,z,along.map(o=>[o.a,o.z]),(u,v)=>edge(ctx,q,center(u,v),x,v-u,false,sign))
     const cross=adjacent.filter(o=>meets(sign>0?o.a:o.z,d))
     const mouths=q.flights.filter(o=>meets(o.head,d))
     const upper=q.upper.filter(o=>meets(o.ascent!>0?o.a:o.z,d))

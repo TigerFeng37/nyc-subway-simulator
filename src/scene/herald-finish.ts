@@ -31,6 +31,9 @@ export function heraldTrim(state:Layout,b:Batch,h:number,lower:XY[],y:number,upp
       beam(r)
       for(let x=-32.637;x<r-1.1;x+=6.096){
         if(x<l+.79||!clear(x,d,2.218))continue
+        // Keep the ramp switchback and the transverse lift aisle open.
+        if(!upper&&Math.abs(x)<4.39&&d>56&&d<66)continue
+        if(upper&&Math.abs(x)<8.81&&d>97&&d<101)continue
         if(upper&&x>8&&d<45)continue
         const shiny=!!upper&&x<5
         const pad=shiny?.255:.191

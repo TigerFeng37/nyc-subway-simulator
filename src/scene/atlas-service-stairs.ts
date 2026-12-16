@@ -44,7 +44,7 @@ export function reveal(ctx:BayContext,o:Opening,low:number,top:number){
   }
 }
 
-function grille(ctx:BayContext,o:Opening){
+export function grille(ctx:BayContext,o:Opening){
   const {b,f}=ctx
   const {a,z,l,r,ascent:k}=o
   const back=k===1?a:z
@@ -78,6 +78,7 @@ function grille(ctx:BayContext,o:Opening){
 // the upper deck while the remaining length runs under its paving.
 export function escalatorCasing(ctx:BayContext,q:Routewell,ceiling:number){
   const {b,f}=ctx,{o,low,high}=q
+  if(low===0)o.sideWall=.022
   const {a,z,l,r,ascent}=o
   const h=f+low,t=f+high,dir=ascent!,run=z-a
   const x=center(l,r),w=r-l
@@ -147,6 +148,7 @@ export function shaft(ctx:BayContext,x:number,centerOffset:number,direction:numb
     escalatorCasing(ctx,result,h-f-low)
   }else flight.stair(centerOffset,direction,width,'',rise)
   if(foot){
+    if(!equipment)o.sideWall=.114
     display(ctx,result,false)
     ctx.openings.push(o)
   }

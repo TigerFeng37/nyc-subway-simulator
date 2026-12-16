@@ -2,6 +2,8 @@
 
 New York trains share the ventilation, rolling, brake and mechanical layers listed below with the original sound bank. The NYC bank adds two different closing signals, door travel and impacts, station and street ambience, footsteps, rolling noise and a passing train. All speech is separate from the effects.
 
+The simulator synthesizes the traction motor tones, wheel resonances on tight bends and master controller clicks locally. These effects add no recordings to the banks.
+
 ## Recordings in the game
 
 Each field recordist published the linked recording under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Time ranges refer to the public high-quality MP3 previews. Credit is provided for provenance. These are location recordings. The exact car class in each recording has not been verified.

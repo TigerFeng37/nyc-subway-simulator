@@ -1,7 +1,6 @@
 // Local exceptions to the rectangular four-track box.
-import {HALF,PI,random,type Batch} from './geometry.ts'
-import {canvasMap} from './materials.ts'
-import {chain,broadwayJoin,lexJoin,lexLevel,eighthEnd,ghost18,railElevation,splitStart,stubEnd,throat,trunk,fourWide,splitBroadway} from '../nyc-trackwork.ts'
+import type {Batch} from './geometry.ts'
+import {chain,broadwayJoin,lexJoin,lexLevel,eighthEnd,railElevation,splitStart,stubEnd,throat,trunk,fourWide,splitBroadway} from '../nyc-trackwork.ts'
 import {trackOffsets} from '../union.ts'
 import {ceramic} from './irt-surfaces.ts'
 import {mortarLines} from './mortar-lines.ts'
@@ -9,114 +8,6 @@ import {mortarLines} from './mortar-lines.ts'
 const dark=0x292824,steel=0x52473b,old=0x473d34
 const iGrid=(a:number,z:number,step:number,draw:(d:number,i:number)=>void)=>{
   for(let j=Math.ceil(a/step);j*step<z-1e-5;j++)draw(j*step,j)
-}
-
-// Hand-drawn fragments over the blue/green tablet and the violet/buff
-// courses. Keep the abandoned stop unlit except for work lights, so the
-// train's own passing lights reveal most of the old room.
-function relic(b:Batch,index:number){
-  const key='irt-18-st-'+index
-  b.ownSign(key)
-  if(b.kit.has(key))return key
-  const tex=canvasMap(1024,512,(p,w,h)=>{
-    const rand=random(1872+index*7)
-    p.fillStyle='#6b644f';p.fillRect(0,0,w,h)
-    for(let j=0;j<32;j++)for(let i=0;i<33;i++){
-      const shade=90+rand()*42
-      p.fillStyle='rgb('+shade+','+shade*.96+','+shade*.83+')'
-      p.fillRect(i*32-16*(j%2),j*16,31,15)
-    }
-    p.fillStyle='#5d443a';p.fillRect(0,12,w,67)
-    p.fillStyle='#856e45';p.fillRect(0,25,w,29)
-    p.fillStyle='#393038';p.fillRect(0,61,w,11)
-    p.fillStyle='#4b3a33';p.fillRect(0,396,w,116)
-    if(index===0){
-      p.fillStyle='#86704f';p.fillRect(264,73,501,125)
-      p.fillStyle='#2c4652';p.fillRect(275,84,479,103)
-      p.font='600 77px Georgia, serif';p.fillStyle='#ada487';p.textAlign='center'
-      p.fillText('18ᵀᴴ ST',516,163)
-    }else{
-      p.fillStyle='#3d5244';p.fillRect(458,29,108,108)
-      p.font='bold 70px Georgia,serif';p.fillStyle='#9c8b53';p.fillText('18',475,109)
-    }
-    const ink=['#84747e','#c5bfb0','#91513a','#515767','#68645f','#989f8b','#987046']
-    for(let i=0;i<7;i++){
-      p.save();p.translate(i*188-60,94+rand()*148+(index===0?63:0));p.rotate(rand()*.36-.18)
-      p.scale(.72+rand()*.51,.5+rand()*.716)
-      const contour=new Path2D([
-        'M0 4L193 -21L146 71L215 151L25 229L-25 116L69 45Z M76 83L84 132L131 107Z',
-        'M29 201Q-57 113 61 55Q63 -40 142 21Q246 3 187 134Q248 234 132 184Q80 233 29 201Z M78 158Q121 66 152 91Q133 136 78 158Z',
-        'M9 96L-26 34L93 -12L66 68L190 -15L156 129L218 91L175 216L43 182L55 140L-16 173Z'
-      ][(index+i)%3])
-      p.lineJoin='round'
-      for(const [width,color] of [[42,ink[(i+2)%7]],[27,'#19191c'],[19,'#ada169'],[11,'#232427']] as const){
-        p.lineWidth=width;p.strokeStyle=color;p.stroke(contour)
-      }
-      p.fillStyle=ink[Math.floor(rand()*ink.length)];p.fill(contour,'evenodd')
-      p.restore()
-    }
-    for(let i=0;i<16;i++){
-      p.strokeStyle=rand()<.3?'#afa67a9f':'#1b161793';p.lineWidth=1+rand()*6
-      p.beginPath()
-      const x=rand()*w,y=rand()*h
-      p.moveTo(x,y)
-      for(let j=0;j<12;j++)p.lineTo(x+rand()*145,y+rand()*82)
-      p.stroke()
-    }
-    for(let i=0;i<3500;i++){
-      p.fillStyle=rand()>.82?'#e1d3c739':'#140e0c5c';p.fillRect(rand()*w,rand()*h,rand()*8,rand()*6)
-    }
-  })
-  b.kit.sign(key,tex,.212)
-  return key
-}
-
-function abandoned(b:Batch,a:number,z:number,roof:number,tracks:number[]){
-  const c=b.course,f=1.015
-  const start=Math.min(...ghost18.map(t=>chain(c,t))),end=start+ghost18[1]-ghost18[0]
-  const count=15,pitch=(end-start)/count
-  b.sweep('bed',a,z,[[tracks[3]-6,-.421],[tracks[0]+6,-.421]],0x494138,1.507)
-  b.sweep('cement',a,z,[[tracks[3]-6,roof],[tracks[0]+6,roof]],dark,1.787)
-  for(const s of [-1,1]){
-    const rail=tracks[s>0?0:3],x=rail+s*1.524,wall=x+s*4.3
-    b.sweep('cement',a,z,[[x,-.42,.3],[x,f-.155],[x-s*.02,f-.146],[x-s*.02,f],[wall,f,.24]],
-      0x88725c,1.698,.91)
-    b.sweep('liner',a,z,[[wall,f],[wall,roof]],0x544331,1.824)
-    for(const y of [f+.133,roof-.64,roof-.424])
-      b.sweep('column',a,z,[[wall-s*.092,y],[wall-s*.092,y+.094]],0x483d34,1,.95)
-    for(let d=start,i=0;i<count;i++,d+=pitch){
-      const mid=d+pitch/2
-      if(mid>=a&&mid<z){
-        b.face(relic(b,(i+(s<0?2:0))%4),mid,wall-s*.043,f+1.52,pitch+.14,2.953,-s*HALF)
-        const rng=random(180+i+2*s)
-        for(let j=0;j<18;j++){
-          const span=rng()*.257
-          b.box('bed',d+pitch*rng(),x+s*(.26+rng()*3.74),f+.023,span,.012+span*.149,.117,0x625448,rng()*PI)
-        }
-      }
-      if(d<a||d>=z)continue
-      const u=x+s*.97
-      b.pole('column',d,u,(f+roof-.244)/2,.166,roof-f-.243,old)
-      for(const [h,r] of [[f+.056,.227],[f+.13,.19],[roof-.431,.185],[roof-.342,.236]])
-        b.pole('column',d,u,h,r,.085,dark)
-      b.box('column',d,(wall+rail)/2,roof-.146,Math.abs(wall-rail),.295,.173,dark)
-      if(i%7===3){
-        b.box('column',d,wall-s*.676,roof-.489,.343,.295,.234,old)
-        b.pole('light',d,wall-s*.676,roof-.774,.06,.309,0xd2a070)
-        b.face('reflection',d,wall-s*.633,roof-.741,2.09,1.993,-s*HALF,0xe4a451)
-      }
-    }
-    for(const d of [start,end])if(d>=a-.0001&&d<=z+.0001){
-      b.box('cement',d,x+s*2.47,roof/2,3.833,roof,.126,0x5e574d)
-    }
-  }
-  iGrid(a,z,1.524,(d,i)=>{
-    for(let j=0;j<3;j++){
-      const x=(tracks[j]+tracks[j+1])/2
-      b.box('column',d,x,roof*.5,.254,roof+.406,.113,dark)
-      if(i%3===0)b.box('column',d,x,roof-.16,3.93,.295,.154,old)
-    }
-  })
 }
 
 // A partition alongside the road tunnel on Park Avenue. Its faces
@@ -291,9 +182,6 @@ export function specialTunnel(b:Batch,a:number,z:number,roof:number){
     lexingtonApproach(b,a,z,roof);return true
   }
   if(splitBroadway(c)&&c.line.code!=='NYCQ')broadwayFork(b,a,z,roof)
-  if(fourWide(c)&&u>ghost18[0]&&u<ghost18[1]){
-    abandoned(b,a,z,roof,trackOffsets(c,d));return true
-  }
   if(splitBroadway(c)&&u>splitStart&&u<throat){
     broadwayDive(b,a,z,roof,trackOffsets(c,d));return true
   }

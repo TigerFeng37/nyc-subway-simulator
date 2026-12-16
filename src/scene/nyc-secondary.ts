@@ -9,6 +9,7 @@ import type {Trip,Turnback} from '../nyc-turnback.ts'
 import {AdjacentSchedule,AdjacentTrack,type Movement} from '../nyc-timetable.ts'
 import {unionJourney} from '../union.ts'
 import {loadStock,makeTrain,type RollingStock,type Train} from '../train/index.ts'
+import type {DepartureTimes,TrainCall} from './boarding.ts'
 
 export class AdjacentTrain{
   readonly schedule:AdjacentSchedule
@@ -16,7 +17,9 @@ export class AdjacentTrain{
   readonly train:Train
   readonly run:ParallelRun
   private origin?:number
+  private previous?:{close:number;open:number;offset:number}
   private station?:number
+  call?:TrainCall
   doors=0
   get cars(){return this.train.cars}
   constructor(scene:Object3D,c:Course,run:ParallelRun,stock:RollingStock,line:Line,schedule?:AdjacentSchedule){
@@ -31,7 +34,16 @@ export class AdjacentTrain{
   }
   doorAt(index:number){return this.station===index?this.doors:0}
   stoppedAt(index:number){return this.station===index}
-  update(d:number,elapsed:number){
+  // Use the same timetable phase as the visible train. Jumping ahead
+  // leaves a walking player in exactly the same place on the island.
+  nextArrival(id:string,elapsed:number){
+    const mark=this.run.marks.find(m=>m.id===id&&m.call)
+    if(this.origin===undefined||!mark)return
+    const q=this.schedule
+    const delta=q.timeAt(q.track.distance(mark.d))-this.origin-elapsed
+    return delta-q.headway*Math.floor(delta/q.headway)
+  }
+  update(d:number,elapsed:number,times?:DepartureTimes){
     const {schedule:q,run}=this,{track}=q
     const here=track.distance(d),phase=q.timeAt(here)
     // Give a player boarding on a shared island time to look across the
@@ -39,7 +51,13 @@ export class AdjacentTrain{
     // sightline. The consist then keeps its own clock, even while paused.
     if(this.origin===undefined){
       const at=run.marks.find(m=>m.call&&Math.abs(m.d-d)<m.st.half)
-      if(run.level){
+      const last=times?.get(run.route,run.dir)
+      if(at&&last?.id===at.id){
+        this.origin=q.timeAt(track.distance(at.d))-last.next
+        const doors=q.doorTimes(at)
+        if(doors&&last.close!==undefined&&elapsed<last.close+40)
+          this.previous={close:last.close,open:doors.open,offset:doors.close-last.close}
+      }else if(run.level){
         const stop=track.distance(run.marks[0].d)
         this.origin=q.timeAt(stop)+run.level.phase-elapsed
       }else if(run.bridge!==undefined){
@@ -51,13 +69,24 @@ export class AdjacentTrain{
         this.origin=q.timeAt(track.distance(at.d))+4-elapsed
       }else this.origin=phase-elapsed-Math.max(6,Math.min(38,(run.start-d)/9.1))
     }
+    // The old train can have a longer initial dwell than a regular
+    // scheduled visit. Keep it open until its original closing time,
+    // then let it clear the station before sampling the next service.
+    const old=this.previous
+    if(old&&elapsed<old.close+40){
+      const state=q.state(Math.max(old.open+.001,elapsed+old.offset))
+      state.closeIn=Math.max(0,old.close-elapsed)
+      this.place(state,elapsed,here)
+      return
+    }
+    this.previous=undefined
     const absolute=elapsed+this.origin
     const t=absolute-q.headway*Math.round((absolute-phase)/q.headway)
     this.place(q.state(t),elapsed,here)
   }
   place(state:Movement,elapsed:number,here:number,before=220,after=369){
     const {schedule:q,train,run}=this,{track}=q
-    this.doors=0;this.station=undefined
+    this.doors=0;this.station=undefined;this.call=undefined
     if(state.s<here-before-115||state.s>here+after+115||state.s< -113||state.s>track.length+113){
       for(const car of this.cars)car.visible=false
       return
@@ -86,6 +115,9 @@ export class AdjacentTrain{
     if(!visible)return
     this.doors=state.doors
     this.station=state.standing?state.stop?.st.index:undefined
+    if(state.standing&&state.stop?.call&&state.speed===0&&state.doors===1){
+      this.call={train,id:state.stop.id,route:run.route,dir:run.dir,side:state.side,dwell:state.closeIn}
+    }
     const next=state.stop?.st.stop.name??(run.dir>0?this.line.stops.at(-1)!:this.line.stops[0]).name
     train.update(state.speed*3.6,0,state.side<0?state.doors:0,state.side>0?state.doors:0,
       elapsed,next,state.standing,64)
@@ -200,7 +232,7 @@ export class FloorTraffic{
     }
     this.ready=Promise.all((terminal?runs.slice(0,1):runs).map(load)).then(()=>{})
   }
-  update(d:number,elapsed:number,height:number){
+  update(d:number,elapsed:number,height:number,times?:DepartureTimes){
     if(!this.st.outside&&Math.abs(height)<.035){
       if(this.seen)for(const train of this.trains)for(const car of train.cars)car.visible=false
       this.seen=false
@@ -213,7 +245,7 @@ export class FloorTraffic{
       this.trains.push(...this.berths.trains.values())
       return
     }
-    for(const train of this.trains)train.update(d,elapsed)
+    for(const train of this.trains)train.update(d,elapsed,times)
   }
   dispose(){
     this.closed=true

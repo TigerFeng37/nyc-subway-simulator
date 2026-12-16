@@ -6,6 +6,7 @@ import {plaza,plazaAccess} from './outdoor-plaza-access.ts'
 import {yankeeAccess} from './outdoor-yankee.ts'
 import {manhattanvilleAccess} from './outdoor-manhattanville.ts'
 import {brightonAccess} from './outdoor-brighton.ts'
+import {oceanAccess} from './outdoor-ocean.ts'
 import {howardAccess} from './outdoor-howard.ts'
 // Fit street entrance groups, station notes and equipment to each physical
 // platform. A street stair and a stair from the platform to fare control
@@ -176,6 +177,7 @@ export function atlasAccess(ctx:BayContext){
   if(ctx.id==='414')return yankeeAccess(ctx)
   if(ctx.id==='116')return manhattanvilleAccess(ctx)
   if(ctx.id==='D40')return brightonAccess(ctx)
+  if(ctx.id==='D41')return oceanAccess(ctx)
   if(ctx.id==='H03')return howardAccess(ctx)
   if(sasAccess(ctx)||deepAccess(ctx))return
   const {id,station,deck,b,f,y,north,labels,plan}=ctx

@@ -1,18 +1,40 @@
 import {terminalPowerGap} from './nyc-terminal.ts'
 import {westRoof} from './atlas-west-roof.ts'
 import {boreLight,nycBore} from './nyc-bore.ts'
-import {archRoof,bay,bent,cabinet,drop,frameStyle,hangerPitch,hangerStart,masonry,roofBeam,slab,wallFrame} from './nyc-cut-cover.ts'
+import {archRoof,bay,bent,cabinet,crossoverHeader,drop,frameStyle,hangerPitch,hangerStart,masonry,roofBeam,slab,wallFrame} from './nyc-cut-cover.ts'
 import {tubeAt} from '../nyc-tubes.ts'
+import {sidingAt,sidingGap} from '../nyc-sidings.ts'
+import {nevinsRamp} from './nevins-approach.ts'
+import {stationPoints} from '../nyc-station-points.ts'
+import {collegeCenter,collegeMerge,collegeYard,upperWest,yardEdge} from '../nyc-broadway-yard.ts'
+import {collegeSupports} from './broadway-yard.ts'
 import {crossovers} from '../nyc-crossovers.ts'
 import {junctionAt,branchLevel} from '../nyc-junctions.ts'
 import {specialTunnel,parkAvenue} from './nyc-tunnel.ts'
-import {crossover,fourWide,ghost18,lexJoin,lexLevel,splitBroadway,splitStart,throat,trunk} from '../nyc-trackwork.ts'
+import {disused,ruinAt,trolleyAt} from '../nyc-disused.ts'
+import {lampAtMouth,steinwayMouth} from './steinway-loop.ts'
+import {oldChamber,oldLight,islandEnd} from './disused-chambers.ts'
+import {oldIslandEnds,endLamp} from './disused-ends.ts'
+import {batteryAt,batteryBox,batteryEdge} from './battery-junction.ts'
+import {chambersPier} from './chambers-closed.ts'
+import {wallExtension} from '../nyc-dimensions.ts'
+import {yardRamp} from '../nyc-jamaica-yard.ts'
+import {jamaicaFloor} from './jamaica-yard.ts'
+import {churchFloor} from './church-yard.ts'
+import {bedfordFloor,houstonEnds} from './ind-tails.ts'
+import {pitkinAt} from '../nyc-pitkin.ts'
+import {grantLead} from '../nyc-liberty.ts'
+import {pitkinFloor,pitkinPost} from './pitkin.ts'
+import {openingAt,widening} from '../nyc-provisions.ts'
+import {crossoverSpace,emptyAisle} from '../nyc-unlaid.ts'
+import {reservedWay} from './nyc-provisions.ts'
+import {crossover,fourWide,lexJoin,lexLevel,railElevation,splitBroadway,splitStart,throat,trunk} from '../nyc-trackwork.ts'
 import * as T from 'three'
 import {Batch,HALF,PI,random,type ProfilePoint} from './geometry.ts'
 import {canvasMap,latin,type Surfaces} from './materials.ts'
 import {clamp,smoothstep} from '../lines.ts'
 import type {Course,Platform} from '../course.ts'
-import {trackOffsets} from '../union.ts'
+import {section,trackOffsets} from '../union.ts'
 import {routeLabel} from '../nyc-atlas.ts'
 import {nycRoute} from '../train/fleet.ts'
 
@@ -53,7 +75,10 @@ function pendant(tracks:number[],s:number){
   const j=Math.floor(tracks.length/2)
   return (tracks[j-1]+tracks[j])*.5+s*.78
 }
-export function runningLight(c:Course,d:number,i:number){
+function loopLamp(c:Course,d:number,s:number){
+  return disused(c).loop?.find(p=>p.side===s&&d>=p.d-7.5&&d<p.d+7.5)
+}
+export function runningLight(c:Course,d:number,i:number):{d?:number;x:number;y:number;color:number;intensity?:number}|undefined{
   const tube=tubeAt(c,d),s=i%2===0?-1:1
   if(tube){
     const lamp=boreLight(tube,i)
@@ -62,10 +87,20 @@ export function runningLight(c:Course,d:number,i:number){
   // The abandoned platform, stacked approach and Broadway dive use their
   // own lighting and fittings, separate from the stock box sections.
   const u=trunk(c,d)
-  if(fourWide(c)&&(u>ghost18[0]&&u<ghost18[1]||u>lexJoin&&u<lexLevel)||
+  const old=ruinAt(c,d)
+  if(old&&!islandEnd(old))return oldLight(c,old,d,i)
+  if(old&&i%2===0)return endLamp(old,trackOffsets(c,d),1,i)
+  if(fourWide(c)&&u>lexJoin&&u<lexLevel||
     splitBroadway(c)&&u>splitStart&&u<throat)return
   const {side,roof}=proportions(c),tracks=trackOffsets(c,d)
+  const mouth=loopLamp(c,d,s)
+  if(mouth){
+    const lens=lampAtMouth(mouth)
+    return {...lens,x:trackOffsets(c,lens.d).at(s<0?-1:0)!+s*(side+lens.x)}
+  }
   const wall=tracks.at(s<0?-1:0)!+s*(side-.52)
+  const provision=openingAt(c,d,s)
+  if(provision)return {x:wall+s*Math.min(1.62,widening(provision,d)*.53),y:2.68,color:tunnelLight(i)}
   if(tracks.length>=3&&Math.abs(pendant(tracks,s))<Math.abs(wall))
     return {x:pendant(tracks,s),y:roof-.74,color:tunnelLight(i)}
   return {x:wall,y:2.55,color:tunnelLight(i)}
@@ -274,15 +309,21 @@ function utilities(b:Batch,a:number,z:number,s:number,tube:boolean,wall:number,c
   },hangerStart)
 }
 
-function fittings(b:Batch,a:number,z:number,tube:boolean,wall:number,cy:number,offset?:(d:number,s:number)=>number,
-                  tracks?:(d:number)=>number[]){
-  const c=b.course,kit=b.kit
+export function tunnelHalo(b:Batch){
+  const kit=b.kit
   if(!kit.has('tunnel-halo'))kit.set('tunnel-halo',new T.MeshBasicMaterial({
     map:kit.material('shadow').map,transparent:true,opacity:.19,depthWrite:false,blending:T.AdditiveBlending
   }))
+}
+
+function fittings(b:Batch,a:number,z:number,tube:boolean,wall:number,cy:number,offset?:(d:number,s:number)=>number,
+                  tracks?:(d:number)=>number[]){
+  const c=b.course,kit=b.kit
+  tunnelHalo(b)
   // Match the moving point-light pool in World, including negative distances.
   interval(a,z,7.5,(d,i)=>{
     const s=i%2===0?-1:1,at=offset?offset(d,s):s>0&&!tube?gapAt(c,d):0
+    if(tracks&&loopLamp(c,d,s))return
     const x=at+s*((tube?Math.sqrt(wall*wall-(cy-2.55)**2):wall)-.228)
     const color=tunnelLight(i),lamp=x-s*.118
     b.box('steel',d,x+s*.145,color===warm?2.69:2.55,.292,.095,.094,0x59524b)
@@ -355,32 +396,71 @@ export function tunnel(b:Batch,a:number,z:number,tube:boolean){
   if(st.nyc){
     if(nycBore(b,a,z,roof)||specialTunnel(b,a,z,roof))return
     parkAvenue(b,a,z,roof)
-    const style=frameStyle(st.nyc.id)
+    const style=frameStyle(st.nyc.id),box=section(st)
     const frames=new Map<number,number[]>()
     const offsets=(d:number)=>{
       let row=frames.get(d)
       if(!row){row=trackOffsets(b.course,d,st,(a+z)/2);frames.set(d,row)}
       return row
     }
-    const edge=(d:number,s:number)=>offsets(d).at(s<0?-1:0)!
+    const old=ruinAt(b.course,(a+z)/2)
+    if(old){
+      if(!islandEnd(old))return oldChamber(b,old,a,z,roof,wall,offsets)
+      oldIslandEnds(b,old,a,z,roof,offsets)
+    }
+    const yardSide=st.nyc.id==='A57'&&grantLead(b.course,(a+z)/2)?b.course.dir:0
+    const outer=(d:number,s:number)=>offsets(d).at(s<0?-1:0)!+(yardSide===s?s*3.86:0)
+    if(st.nyc.id==='640')chambersPier(b,a,z,b.course.dir>0?box.a:box.z,d=>outer(d,-b.course.dir),wall,roof)
+    const ramp=nevinsRamp(b,st,a,z,wall,roof,outer)
+    const college=st.nyc.id==='115'||st.nyc.id==='114'?upperWest(b.course):undefined
+    const yard=college&&collegeYard(college,(a+z)/2)
+    const merge=college&&collegeMerge(college,(a+z)/2)
+    const battery=batteryAt(b.course,(a+z)/2)
+    if(battery)batteryBox(b,battery,a,z,d=>(outer(d,-1)+outer(d,1))/2,roof,wall)
+    const edge=battery?(d:number,s:number)=>batteryEdge(battery,s,outer(d,s)):
+      yard?(d:number,s:number)=>yardEdge(college,d,s):ramp?.edge??outer
+    const left=openingAt(b.course,(a+z)/2,-1),right=openingAt(b.course,(a+z)/2,1)
+    const loop=trolleyAt(b.course,(a+z)/2)
     // The outside walls move with the two outer rails. No divider can
     // cross a running track, even in the approach to a wide island.
     for(const s of [-1,1]){
       const at=(d:number)=>edge(d,s)
+      if(loop?.side===s){
+        steinwayMouth(b,loop,a,z,at,wall,roof)
+        continue
+      }
+      const provision=s<0?left:right
+      if(provision){
+        tunnelHalo(b)
+        reservedWay(b,provision,a,z,at,wall,roof)
+        continue
+      }
       masonry(b,a,z,s,wall,roof,at,style)
       utilities(b,a,z,s,false,wall,cy,light,at)
     }
     const u=trunk(b.course,(a+z)/2)
+    const crest=disused(b.course).crest
+    const dip=crest!==undefined&&Math.abs((a+z)/2-crest)<168&&b.course.line.code==='NYC1'
     const bed=fourWide(b.course)&&u>510&&u<1440?-.91:-.39
-    const west=(d:number)=>edge(d,-1)-wall-.3
-    const east=(d:number)=>edge(d,1)+wall+.3
+    const west=(d:number)=>edge(d,-1)-wall-(left?0:.3)
+    const east=(d:number)=>edge(d,1)+wall+(right?0:.3)
     const arms=junctionAt(b.course,(a+z)/2)
     const upper=arms.find(q=>q.kind==='upper')
     const lower=arms.find(q=>q.kind==='lower')
-    const floor=()=>slab(b,a,z,west,east,bed,'bed',0x474444,2.6)
+    const floor=()=>slab(b,a,z,ramp?.side===-1?ramp.inside:west,ramp?.side===1?ramp.inside:east,bed,'bed',0x474444,2.6)
     const ceiling=()=>slab(b,a,z,west,east,roof,'liner',0x726d65,2.8)
+    const sealed=st.nyc.id==='F14'&&houstonEnds(b,st,a,z,offsets,roof)
+    const leads=yardRamp(b.course,(a+z)/2)
+    const church=st.nyc.id==='F27'&&churchFloor(b,a,z,offsets,west,east,bed)
+    const wells=church||leads&&jamaicaFloor(b,a,z,leads,offsets,west,east,bed)
+    const pitkin=pitkinAt(b.course,(a+z)/2)
+    const pocket=st.nyc.id==='G33'&&bedfordFloor(b,st,a,z,offsets,west,east,bed)||
+      pitkin&&pitkinFloor(b,pitkin,a,z,offsets,west,east,bed,roof)
     if(lower)b.grade(d=>branchLevel(lower,d),floor)
-    else floor()
+    else if(dip){
+      b.grade(d=>railElevation(b.course,d,1),floor)
+      for(const s of [-1,1])b.sweep('liner',a,z,[[s*wall,-1.1],[s*wall,-.45]],0x564838,1.86,.82,d=>edge(d,s))
+    }else if(!pocket&&!wells)floor()
     const passage=!upper&&westRoof(b,st,a,z,roof,west,east)
     if(upper)b.grade(d=>branchLevel(upper,d),ceiling)
     else if(!passage)archRoof(b,a,z,roof,west,east,style)
@@ -389,22 +469,59 @@ export function tunnel(b:Batch,a:number,z:number,tube:boolean){
       if(upper)b.sweep('liner',a,z,[[-2.095,roof],[2.095,roof]],0x726d65,2.8,1.5,d=>offsets(d)[i])
       if(lower)b.sweep('bed',a,z,[[-2.095,bed],[2.095,bed]],0x474444,2.6,1.5,d=>offsets(d)[i])
     }
+    const siding=sidingAt(b.course,(a+z)/2)
+    const points=stationPoints(b.course).filter(x=>x.a<z&&a<x.z)
     const cross=crossovers(b.course).find(x=>x.a<z&&a<x.z)
     interval(a,z,bay,(d,i)=>{
-      const tracks=offsets(d),x=tracks[0]+wall,l=tracks.at(-1)!-wall
+      const tracks=offsets(d),x=(yard||battery?edge(d,1):tracks[0])+wall,l=(yard||battery?edge(d,-1):tracks.at(-1)!)-wall
       if(upper)tracks.forEach((p,i)=>{if(!arms.some(q=>q.index===i))roofBeam(b,d,roof,p,3.86,style)})
       else if(!passage||!passage.beam(d))roofBeam(b,d,roof,(l+x)/2,x-l,style)
-      wallFrame(b,d,i,roof,x,1,style)
-      wallFrame(b,d,i,roof,l,-1,style)
+      if(!right&&loop?.side!==1)wallFrame(b,d,i,roof,x,1,style)
+      if(!left&&loop?.side!==-1)wallFrame(b,d,i,roof,l,-1,style)
+      if(pitkin)return pitkinPost(b,pitkin,tracks,d,i,roof,bed)
+      if(yard)collegeSupports(b,college,d,i,roof,bed)
+      if(merge){
+        bent(b,d,i,collegeCenter(college,d)+college.dir*1.93,1,roof,bed,style)
+        return
+      }
       for(let j=1;j<tracks.length;j++){
+        if(st.nyc!.id==='230'&&(st.d-d)*b.course.dir<=st.half+wallExtension&&(st.d-d)*b.course.dir>=st.half)continue
+        if(battery&&(!battery.mouth||battery.switches))continue
+        if(sealed||(leads||church||old)&&(j===1||j===tracks.length-1))continue
+        if(st.nyc!.id==='G33'&&tracks.length===4&&j===2&&(pocket||tracks[1]-tracks[2]<3.7))continue
         if(passage&&j!==2&&passage.support(d))continue
         if(arms.some(q=>q.kind==='merge'&&j===Math.max(q.index,q.target)))continue
+        if(crossoverSpace(st.nyc!.id,b.course.dir,box,d,j)){
+          const lo=j+1<tracks.length?(tracks[j]+tracks[j+1])/2:l
+          const hi=j>1?(tracks[j-1]+tracks[j-2])/2:x
+          crossoverHeader(b,d,i,roof,lo,hi,style)
+          continue
+        }
+        if(points.some(q=>j===Math.max(q.i,q.j)))continue
+        if(siding&&j===siding.pair+1){
+          const center=(tracks[j]+tracks[j-1])/2
+          if(d>=siding.start&&d<=siding.finish){
+            // Split the support row on either side of the layup road.
+            for(const k of [j-1,j])if(!sidingGap(siding,d,k))
+              bent(b,d,i,(tracks[k]+center)/2,j,roof,bed,style)
+            continue
+          }
+          if(siding.leads.some(p=>p.a<=d&&d<=p.z))continue
+        }
         if(cross&&(j===Math.max(cross.first,cross.last)||j===Math.max(cross.returnIn,cross.returnOut)))continue
         if(b.course.line.nyc&&terminalPowerGap(b.course,d,j-1)&&terminalPowerGap(b.course,d,j))continue
         if(j!==2&&splitBroadway(b.course)&&u>crossover[0]&&u<crossover[1])continue
         const mid=(tracks[j]+tracks[j-1])/2
         if(Math.abs(mid)<2.4&&!fitsPost(b.course,d,Math.abs(mid)))continue
-        bent(b,d,i,mid,j,roof,bed,style)
+        const former=st.nyc!.id==='635'&&u<2128.6&&j===(b.course.dir>0?1:3)
+        if((former||emptyAisle(st.nyc!.id,j))&&tracks[j-1]-tracks[j]>6.11){
+          for(const x of [tracks[j]+1.93,tracks[j-1]-1.93])bent(b,d,i,x,j,roof,bed,style)
+        }else if(lower?.key==='R23/R24'){
+          // The center row stands on the lower floor. Keep its foot and
+          // shoe at rail height as the steel web lengthens above them.
+          const depth=j===2?branchLevel(lower,d):0
+          if(j===2||i%2===0)b.grade(()=>depth,()=>bent(b,d,i,mid,j,roof-depth,bed,style))
+        }else bent(b,d,i,mid,j,roof,dip?bed+railElevation(b.course,d,1):bed,style)
       }
     })
     fittings(b,a,z,false,wall,cy,edge,offsets)

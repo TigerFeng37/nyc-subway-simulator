@@ -8,6 +8,7 @@ import {counterPlace,counterVisible,counterStops,counterMark,counterEdge,counter
 import {makeTrain,type RollingStock,type Train} from '../train/index.ts'
 import {trackOffsets,unionJourney} from '../union.ts'
 import {gapAt,isTube} from './way.ts'
+import type {DepartureTimes,TrainCall} from './boarding.ts'
 
 // The offset track covers a different distance around bends and as the
 // tracks spread around an island. Keep the timetable in course coordinates
@@ -59,7 +60,7 @@ class OffsetTrack {
 // Snapshot the opposite-direction service spacing once at boarding. Traffic
 // proceeds on the same local simulation clock as the player, including pause
 // and fast-forward. Only the nearest visible consist gets a 3D model.
-type PathRun={at:number;v:number;target:number;dwell:number;calls:number[];id:string;elapsed:number}
+type PathRun={at:number;v:number;target:number;dwell:number;calls:number[];id:string;elapsed:number;alreadyOpen?:boolean}
 export class Traffic {
   private c:Course
   private track:OffsetTrack
@@ -72,14 +73,16 @@ export class Traffic {
   private previous=0
   private scene:T.Scene
   private trajectory?:PathRun
+  private prediction?:{st:Platform;at:number;arrival?:number}
   private disposed=false
   get cars(){return this.other.cars}
   get consist(){return this.other}
   get fleet(){return this.stock.spec}
   get light(){return this.beam}
   distance=Infinity
-  constructor(scene:T.Scene,c:Course,stock:RollingStock,start:number,vehicles:Vehicle[]=[],now=0){
+  constructor(scene:T.Scene,c:Course,stock:RollingStock,start:number,vehicles:Vehicle[]=[],now=0,elapsed=0,times?:DepartureTimes){
     this.scene=scene;this.c=c;this.stock=stock
+    this.previous=elapsed
     this.track=new OffsetTrack(c)
     const stops=this.stops=counterStops(c)
     const travel=(i:number)=>stops===c.stations?c.travelIndex(i):stops.findIndex(st=>st.nyc?.id===c.line.stops[i]?.code)
@@ -108,6 +111,21 @@ export class Traffic {
       // Keep a service running when the player stays at a station long
       // enough for the trains present at load time to have gone through.
       if(c.line.nyc)this.dispatch=timetable[counterService(c)].headway
+    }
+    // After a reversal the original train is now on the opposing track.
+    // Retain its open doors and its departure instead of spawning a
+    // fresh train on top of the one we have just left.
+    const old=times?.get(counterService(c),-c.dir)
+    if(old?.close!==undefined&&elapsed<old.close+32){
+      const i=stops.findIndex(s=>s.nyc?.id===old.id&&Math.abs(s.d-start)<s.half)
+      if(i>=0){
+        const at=this.stopAt(i)
+        this.trains=this.trains.filter(r=>Math.abs(r.at-at)>c.halfTrain*2+20)
+        const run:PathRun={at,v:0,target:i-1,dwell:Math.max(0,old.close+2.9-elapsed),
+          calls:[],id:'previous',elapsed:0,alreadyOpen:true}
+        for(let t=old.close+2.9;t<elapsed;t+=.2)this.move(run,Math.min(.2,elapsed-t))
+        this.trains.push(run)
+      }
     }
     this.other=this.buildTrain()
     scene.add(this.beam,this.beam.target)
@@ -142,26 +160,54 @@ export class Traffic {
   doorAt(index:number){
     const run=this.trajectory
     if(!run||!this.stoppedAt(index))return 0
-    return clamp(Math.min(run.dwell-1,21-run.dwell)/1.9,0,1)
+    return clamp(Math.min(run.dwell-1,run.alreadyOpen?1.9:21-run.dwell)/1.9,0,1)
+  }
+  callAt(st:Platform):TrainCall|undefined{
+    const run=this.trajectory
+    if(!st.nyc||!run||run.v!==0||this.doorAt(st.index)!==1)return
+    return {train:this.other,id:st.nyc.id,route:counterService(this.c),dir:this.c.dir===1?-1:1,
+      side:counterEdge(this.c,st),dwell:run.dwell-2.9}
+  }
+  // Predict with the same rolling and dwell steps as update(). Never
+  // move the actual train while inspecting a departure on the other edge.
+  nextArrival(st:Platform){
+    const p=this.prediction
+    if(!p||p.st!==st||this.previous-p.at>=1||this.previous>=p.at+(p.arrival??Infinity)){
+      this.prediction={st,at:this.previous,arrival:this.predict(st)}
+    }
+    const forecast=this.prediction!
+    if(forecast.arrival!==undefined)return forecast.arrival-(this.previous-forecast.at)
+  }
+  private predict(st:Platform){
+    const index=this.stops.indexOf(st)
+    if(index<0||!counterVisible(this.c,st.d))return
+    const next=this.trains.filter(r=>r.target>=index).sort((a,b)=>a.at-b.at)[0]
+    if(!next)return
+    const run={...next}
+    for(let t=.2;t<3600;t+=.2){
+      this.move(run,.2)
+      if(run.target<index)return run.dwell>0&&Math.abs(run.at-this.stopAt(index))<.1?t:undefined
+    }
+  }
+  private move(run:PathRun,dt:number){
+    if(run.target<0||run.dwell>0){
+      run.dwell-=dt
+      return
+    }
+    const dist=run.at-this.stopAt(run.target)
+    const desired=Math.min(Math.sqrt(Math.max(0,dist)*1.47),this.c.suggested(run.at)/3.6)
+    const a=clamp((desired-run.v)*2,-1.04,.82)
+    run.v=Math.max(0,run.v+a*dt)
+    run.at-=run.v*dt
+    if(dist<.5){
+      run.at=this.stopAt(run.target)
+      run.v=0;run.dwell=22;run.alreadyOpen=false
+      run.target=run.calls.find(i=>i<run.target)??run.target-1
+    }
   }
   private step(dt:number,reserved:boolean){
     const c=this.c
-    for(const run of this.trains){
-      if(run.target<0||run.dwell>0){
-        run.dwell-=dt
-        continue
-      }
-      const dist=run.at-this.stopAt(run.target)
-      const desired=Math.min(Math.sqrt(Math.max(0,dist)*1.47),c.suggested(run.at)/3.6)
-      const a=clamp((desired-run.v)*2,-1.04,.82)
-      run.v=Math.max(0,run.v+a*dt)
-      run.at-=run.v*dt
-      if(dist<.5){
-        run.at=this.stopAt(run.target)
-        run.v=0;run.dwell=22
-        run.target=run.calls.find(i=>i<run.target)??run.target-1
-      }
-    }
+    for(const run of this.trains)this.move(run,dt)
     this.trains=this.trains.filter(t=>t.target>=0||t.dwell>0)
     // A downtown 6 returning through City Hall owns the next uptown slot.
     if(!reserved&&(this.dispatch-=dt)<=0&&this.trains.every(t=>t.at<c.length-780)){

@@ -3,18 +3,25 @@
 // then used by the slab builder, stairs, signs, walker and surrounding tunnel.
 import {atlasStops,routeLabel,type AtlasStop} from './nyc-atlas.ts'
 import {measurements,fittedSpan,fittedWidth,fittedStagger,formerOutlines,type Outline} from './nyc-dimensions.ts'
+import {regoPitch} from './nyc-rego.ts'
+import {boulevardPitch,hillsidePitch,parsonsPitch} from './nyc-queens-points.ts'
 import {atlasPalette} from './nyc-palette.ts'
+import {vacantCenter} from './nyc-unlaid.ts'
 import type {Service} from './nyc-services.ts'
 import type {Course} from './course.ts'
 import type {Dir} from './lines.ts'
 import type {Island,Site} from './union.ts'
 
+// MTA DOS Track LRS, D2/D3 at each platform midpoint south of President.
+export const nostrandPitch:Record<string,number>={
+  '242':4.123,'243':4.126,'244':4.129,'245':4.133,'246':4.137,'247':4.138
+}
 const sizes:Record<string,[span:number,width:number]>={
   // Forty-second Street has two six-car berths per island. Grand Central
   // includes a western extension for track 4. Its combined length is 116.34 m.
   '901':[97,16.86],'902':[97,8.54],'S01':[65,4.85],'S03':[65,4.65],'S04':[65,5.7],
   D43:[198,7.96],S31:[138,6.33],R09:[184,5.32],'718':[184,5.32],
-  '726':[185,9.34],'719':[178,7.72],B08:[187.452,9.32],
+  '726':[585*.3048,36*.3048],'719':[178,7.72],B08:[187.452,9.32],
   Q05:[187.452,8.475],Q04:[187.452,8.475],Q03:[187.452,8.475],
   A24:[194,7.3],A42:[196,7.29],M21:[168,6.15]
 }
@@ -34,7 +41,7 @@ export function citySite(stop:AtlasStop):Site{
   return {generated:true,section:decks[0],name:stop.name.replaceAll('-','–'),width,span,stagger,
     edge:id==='902'?1.476:id==='L22'?1.682:division==='IRT'?1.459:1.642,
     floor:division==='IRT'?1.097:1.134,
-    inset:division==='IRT'?1.18:1.087,...atlasPalette(stop)}
+    inset:id==='241'?1.602:division==='IRT'?1.18:1.087,...atlasPalette(stop)}
 }
 export const citySites:Record<string,Site>=Object.fromEntries(
   Object.values(atlasStops).map(stop=>[stop.gtfs,citySite(stop)]))
@@ -100,14 +107,18 @@ export type BuiltDecks={
 function entersFromSouth(id:string,r:string){
   return id==='D43'&&(r==='F'||r==='FX'||r==='Q')
 }
+// At Hoyt, a G for Church Avenue heads west beside an A/C for
+// Manhattan. The diagram and both stair rows use the Fulton direction.
+export const hoytCrosstown=(id:string,route:string)=>id==='A42'&&route==='G'
 export function physicalNorth(c:Course,id:string){
-  return entersFromSouth(id,c.line.code.slice(3))?c.dir:-c.dir
+  const route=c.line.code.slice(3)
+  return entersFromSouth(id,route)||hoytCrosstown(id,route)?c.dir:-c.dir
 }
 
 export function cityDecks(id:string,route:Service,dir:Dir,passing:boolean):BuiltDecks{
   const stop=atlasStops[id],site=citySites[id],index=deckNumber(id,route,dir)
   const reverseM=route==='M'&&['M11','M12','M13','M14','M16','M18'].includes(id)
-  const direction=reverseM?-dir:dir
+  const direction=reverseM||hoytCrosstown(id,route)?-dir:dir
   let pattern=stop.decks[index]
   if(id==='H01')pattern='BBBTS'
   if(id==='248'||id==='249')pattern='STB'
@@ -127,7 +138,11 @@ export function cityDecks(id:string,route:Service,dir:Dir,passing:boolean):Built
   const tracks:number[]=[]
   // The Queens Boulevard pair is separated by a wall at 50 St.
   // On Fulton, the local roads flank two unoccupied center trackways.
-  const spacing=index===1&&id==='A25'?9.02:index===1&&id==='A46'?11.58:3.86
+  // Nevins retains the width of its original center track between
+  // the two surviving express roads. Neither island grew into the gap.
+  const spacing=id==='234'||vacantCenter(id)?7.72:index===1&&id==='A25'?9.02:index===1&&id==='A46'?11.58:
+    id==='G08'||id==='F07'||id==='F06'||id==='F05'||id==='F04'?boulevardPitch:
+    id==='F01'?hillsidePitch:id==='F03'?parsonsPitch:nostrandPitch[id]??3.86
   // IND B1/B2 reverse their platform sides either side of 19th Street.
   // Fit the intervening Hudson Tubes easement to the actual track pitch.
   const divider=id==='D18'?19.34-2*site.edge:id==='D19'?
@@ -138,7 +153,16 @@ export function cityDecks(id:string,route:Service,dir:Dir,passing:boolean):Built
       // Different car widths share one island, so neither train's
       // envelope can be used for the opposite boarding edge.
       const edge=plaza?(pos===0)===(dir===-1)?1.459:1.642:site.edge
-      if(pos&&'TB'.includes(tokens[pos-1]))cursor-=spacing-2*edge
+      if(pos&&'TB'.includes(tokens[pos-1])){
+        // At Bergen St the Brighton pair lies inside the IRT express
+        // tracks. Average opposing LRS intervals about the centreline.
+        // The former NYW&B still has Y3. The empty Y4 bed is on
+        // the Dyre Avenue side of the surviving test road.
+        const pitch=regoPitch[id]?regoPitch[id][flips?3-rails.length:rails.length-1]:
+          (id==='502'||id==='503')&&rails.length===(dir>0?2:1)?7.72:
+          id==='236'?[4.073,4.275,4.15,4.275,4.073][rails.length-1]:spacing
+        cursor-=pitch-2*edge
+      }
       tracks.push(pos);rails.push(cursor-edge)
       cursor-=2*edge
     }else{
@@ -146,6 +170,9 @@ export function cityDecks(id:string,route:Service,dir:Dir,passing:boolean):Built
       const base=t==='S'?sideWidth:t==='I'?site.width:t==='_'?divider:formerWidth[id]??3.12
       const old=t==='X'?formerOutlines[id]?.at(flips?-1-remnants.length:remnants.length):undefined
       let width=old?.width??(sizes[id]||!['S','I'].includes(t)?base:fittedWidth(id,t==='I',outlines[slot],base))
+      // Only the Manhattan side of Elmhurst has a traced polygon.
+      // Match its opposite side to the same IND bays and wall setback.
+      if(id==='G13'&&!outlines[slot])width=outlines[1-slot]?.width??width
       // At Nostrand, two otherwise identical plan outlines enclose a
       // wide upper express level and a narrow lower local level. Fit
       // the continuous sidewalls to the mean width of the two surveys.
@@ -268,7 +295,11 @@ export function cityDecks(id:string,route:Service,dir:Dir,passing:boolean):Built
       direction:(id==='H01'?-1:id==='D26'?(single?1:-1):id==='702'?(b.slot===0?1:-1):direction*(opposite?-1:1)) as Dir}
   })
   decks.unshift(...decks.splice(bays.indexOf(target),1))
-  return {pattern,index,stagger:site.stagger??0,rails,decks,other:rails[other],side,remnants,
+  // A three-platform stop may be staggered by service instead of
+  // direction. Express trains share one physical island in both runs.
+  const shift=site.stagger??0
+  const stagger=pattern==='STTITTS'?shift*dir*(target.island?-1:1):shift
+  return {pattern,index,stagger,rails,decks,other:rails[other],side,remnants,
     left:Math.min(cursor-offset,rails.at(-1)!-2.42),right:Math.max(-offset,rails[0]+2.42),
     separated:stack||riding===other||route==='SF'&&id==='D26'}
 }

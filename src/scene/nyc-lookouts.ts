@@ -1,6 +1,20 @@
 import type {Course,Platform} from '../course.ts'
 import {section} from '../union.ts'
+import {queensLookouts} from './queens-lookouts.ts'
+import {disusedLookouts} from './disused-lookouts.ts'
 import {coneyLookouts} from './coney-lookouts.ts'
+import {westHouse} from '../nyc-west-end.ts'
+import {westLookouts} from './west-end.ts'
+import {seventhLookouts} from './brighton-seventh.ts'
+import {parkLookouts} from './parkside.ts'
+import {churchLookouts} from './brighton-church.ts'
+import {gardenLookouts} from './brighton-gardens.ts'
+import {newkirkLookouts} from './newkirk.ts'
+import {avenueHLookouts} from './brighton-avenue-h.ts'
+import {kingsLookouts} from './brighton-kings.ts'
+import {bayRoadLookouts} from './sheepshead.ts'
+import {beachLookouts} from './outdoor-ocean-walk.ts'
+import {east180Lookouts} from './bronx-180.ts'
 import {bronxLookouts} from './bronx-lookouts.ts'
 import {channelLookouts} from './channel-lookouts.ts'
 import {marcyLookouts} from './marcy-lookouts.ts'
@@ -8,19 +22,33 @@ import {bayLookouts} from './bay-lookouts.ts'
 import {manhattanvilleLookouts} from './manhattanville-lookouts.ts'
 import {sunnysideLookouts} from './sunnyside-lookouts.ts'
 
-// All positions are on an actual walking surface of the active platform.
+// All positions are on the active platform or a connected walking surface.
+// Height is relative to the platform floor.
 // Azimuth is clockwise from north, tilt and vertical field of view in degrees.
 export type Lookout={
-  name:string;offset:number;x:number;bearing:number;tilt:number;fov:number
+  name:string;offset:number;x:number;bearing:number;tilt:number;fov:number;height?:number
 }
 
 export function lookouts(c:Course,st:Platform,betweenTrains=false):Lookout[]{
   const id=st.nyc?.id
+  const queens=id&&queensLookouts(c,st)
+  if(queens)return queens
   if(id==='714'||id==='716')return sunnysideLookouts(c,st,betweenTrains)
   if(id==='116')return manhattanvilleLookouts(c,st,betweenTrains)
   if(id==='M16')return marcyLookouts(c,st,betweenTrains)
   if(id==='H04')return channelLookouts(c,st,betweenTrains)
   if(id==='H08'||id==='H09')return bayLookouts(c,st,betweenTrains)
+  if(id==='213')return east180Lookouts(c,st)
+  if(id&&westHouse(id))return westLookouts(c,st)
+  if(id==='D25')return seventhLookouts(c,st)
+  if(id==='D27')return parkLookouts(c,st)
+  if(id==='D28')return churchLookouts(c,st)
+  if(id==='D29'||id==='D30')return gardenLookouts(c,st)
+  if(id==='D31')return newkirkLookouts(c,st)
+  if(id==='D32')return avenueHLookouts(c,st)
+  if(id==='D33'||id==='D34'||id==='D35'||id==='D37')return kingsLookouts(c,st)
+  if(id==='D38'||id==='D39')return bayRoadLookouts(c,st)
+  if(id==='D40'||id==='D41')return beachLookouts(c,st)
   if(id==='414')return bronxLookouts(c,st,betweenTrains)
   if(id==='D42'||id==='D43')return coneyLookouts(c,st,betweenTrains)
   const shot=(name:string,offset:number,x:number,bearing:number,tilt:number,fov:number)=>
@@ -82,5 +110,5 @@ export function lookouts(c:Course,st:Platform,betweenTrains=false):Lookout[]{
       shot('Downtown Brooklyn',d,2.26,22,1.7,25)
     ]
   }
-  return []
+  return disusedLookouts(c,st)
 }

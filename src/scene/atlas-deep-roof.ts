@@ -1,6 +1,7 @@
 import {PI,type ProfilePoint} from './geometry.ts'
 import {bridges} from './atlas-deep-bridge.ts'
-import {highLobby,lowerLobby} from './atlas-deep-lobby.ts'
+import {highLobby,lowerLobby,liftWall} from './atlas-deep-lobby.ts'
+import {landings} from './ind-ridge-plan.ts'
 import {axes,fortGeorge,rect,type DeepPlan} from './atlas-deep-layout.ts'
 import {center,slab} from './atlas-sas-layout.ts'
 import {gateArrow,towardTransfer} from './union-signs.ts'
@@ -106,7 +107,7 @@ function mountCrossing(ctx:BayContext,q:DeepPlan){
     const d=sign>0?at.z+.073:at.a-.073
     const width=other?2.31:2.64
     const key=gateArrow(b,other?'181 Street & St Nicholas Av':'168 Street & Broadway',sign*north*(other?1:-1),
-      true,other?'':'AC')
+      !other,other?'':'AC')
     b.box('column',d,x,q.h-.081,width+.013,.53,.144,iron)
     b.face(key,d+sign*.091,x,q.h-.078,width,.492,sign>0?PI:0)
   }
@@ -119,7 +120,7 @@ function indEscalators(ctx:BayContext,q:DeepPlan){
   const h=q.h,rise=u.rise!
   const length=Math.hypot(rise,u.z-u.a)
   const rake=Math.atan2(up*rise,u.z-u.a)
-  b.box('rubber',end,x,h+rise+1.418,5.229,3.204,.163,0x252422)
+  if(!q.ridge)b.box('rubber',end,x,h+rise+1.418,5.229,3.204,.163,0x252422)
   b.box('cement',center(start,end),x,h+rise*.5+3.027,5.347,.164,length+.242,0xa6a192,0,rake)
   for(const s of [-1,1]){
     const edge=x+s*2.608
@@ -222,7 +223,7 @@ function ind(ctx:BayContext,q:DeepPlan,lift:Lift){
     b.sweep('lamp',a0,z0,[[u-.075,ceiling-.341],[u+.081,ceiling-.341]],0xfff9de)
     for(let d=a0+.142;d<z0;d+=3.048)b.box('steel',d,u,ceiling-.196,.214,.364,.062,steel)
   }
-  for(const lift of q.risers){
+  if(!q.ridge)for(const lift of q.risers){
     const {a,z,l,r}=lift
     b.box('steel',center(a,z),center(l,r),q.h+1.394,r-l,2.836,z-a,0x717971)
     for(const s of [-1,1]){
@@ -246,7 +247,11 @@ export function deepRoof(ctx:BayContext,q:DeepPlan,lift:Lift){
     mountCrossing(ctx,q)
   }else if(ctx.id==='A05'||ctx.id==='A06')ind(ctx,q,lift)
   else cutAndCover(ctx,q)
-  highLobby(ctx,q)
-  if(q.lobby)lowerLobby(ctx,q.lobby)
+  if(q.ridge){
+    const {center,face,pitch}=landings(ctx.id==='A05'?'A05':'A06')
+    const {x,at}=axes(ctx)
+    liftWall(ctx,at(center),x+ctx.north*face,ctx.north,q.h,pitch,3.164,true)
+  }else highLobby(ctx,q)
+  if(q.lobby)lowerLobby(ctx,q.lobby,q.ridge)
   bridges(ctx,q)
 }

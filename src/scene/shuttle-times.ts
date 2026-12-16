@@ -1,3 +1,4 @@
+import {wallHelpPoint} from './nyc-help-points.ts'
 import {HALF} from './geometry.ts'
 import {fareControl} from './fare-control.ts'
 import {ceramic} from './irt-surfaces.ts'
@@ -128,8 +129,11 @@ export function timesHall(h:Hall){
   wall(h,-74.22,-69.53,11.9)
   wall(h,westHall,-86.874,11.9)
   wall(h,-52.5,-end,r)
-  grille(h,-52.52,-end,r-.134)
+  // Break the rail beside the track bumper for access to the wall unit.
+  grille(h,-52.52,-51.96,r-.134)
+  grille(h,-51.48,-end,r-.134)
   h.block(-52.52,-end,r-.201,r)
+  wallHelpPoint(h,d(-51.72),x(r),dir)
   for(const v of [-2.45,1.745,5.92,9.673])lightRun(h,westJunction+3.642,v>4?-52.46:-end,v,y-.293)
   for(let i=0;i<8;i++){
     const u=-51.49-i*pitch

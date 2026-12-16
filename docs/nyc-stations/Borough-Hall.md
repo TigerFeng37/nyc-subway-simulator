@@ -1,0 +1,33 @@
+# Borough Hall and Court Street
+
+Start on the [2](http://127.0.0.1:5287/?line=2&station=232), [4](http://127.0.0.1:5287/?line=4&station=423) or [R](http://127.0.0.1:5287/?line=R&station=R28) with the local server running. You can walk between all five platforms in one scene. Follow the overhead signs through a doorway or use **E** at a marked connection. The two sides of the Court Street island serve opposite directions.
+
+## Routes through the complex
+
+| Starting point | How to get around |
+| --- | --- |
+| 4/5 under Joralemon Street | From the Brooklyn-bound side, use a paid bridge to cross to the Manhattan platform. Two bridges flank a public crosswalk behind grilles. A separate bridge serves the Court Street end. EL775 and EL774 face onto the same central paid hall. |
+| Manhattan-bound 4/5 | At the east end, the mosaic passage opens directly onto the upper 2/3 platform. The walk stays level. |
+| 2/3 under the plaza | The Manhattan platform sits above the Brooklyn platform. An interlevel stair at each end and the three-stop elevator EL318 connect them. From the lower platform, ES303 runs directly up to the fare hall, skipping the Manhattan platform. |
+| Court Street and Montague Street | Follow the R signs along the upper passage. Take ES306 or the parallel stair down to the intermediate landing, then either of two flights to the island. ES305 brings you back up. |
+| Clinton Street | At the west end of the R island, climb to a separate landing. EL308 and EL309 connect it to the Clinton Street fare hall. A stair still separates these elevators from the train. |
+
+The [Downtown Brooklyn transit study, chapter 15](https://a002-ceqraccess.nyc.gov/Handlers/ProjectFile.ashx?file=MjAwM1wwM0RNRTAxNktcZWlzXGRyYWZ0X2Vpc1wwM0RNRTAxNktfRFNFSVMucGRm0&signature=468aa82b99778b37bf54c654da71b173b9acd571#page=550) describes the paid and unpaid bridges and the R601A and R602 fare arrays. The [Project Subway NYC drawing by Candy Chan](https://images.squarespace-cdn.com/content/v1/55ababf2e4b064e8b6004ad2/ed619e31-be5d-4598-8f63-a49d676eb7e9/25%2B-%2BD02.jpg) informed the relationship of the three lines and their landings. Stair locations follow the [mapped footprints](https://www.openstreetmap.org/way/510228149) in the station study, including ways 510228129–136, 510228146–155 and 510228158. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+The [MTA equipment inventory](https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fnyct_ene_equipments.json) is recorded under complex 620 in the [station atlas](NYC-Station-Atlas.json). Its nominal escalator rises are 29 ft for ES303 and 22 ft for ES305 and ES306. The [station renewal](https://capitaldashboard.mta.info/explorer?projectId=11097) and [accessibility project](https://infotrancorp.com/service/project-management-consultant-for-ada-accessibility-upgrade-and-station-renewal-of-borough-hall-station/) inform the new Joralemon elevators. The two street elevators, EL317 and EL773, appear beyond fare control. The playable area ends at the gates.
+
+## Finishes and scale
+
+Andrew Lynch’s [NYC Subway Track Map](https://www.vanshnookenraggen.com/_index/docs/NYC_full_trackmap.pdf) informed the track layout. The two Joralemon tracks run between opposing side platforms. The Clark Street tracks stack diagonally under the plaza. The two Montague tracks flank the Court Street island farther west.
+
+- The [National Register nomination, section 7](https://s3.amazonaws.com/NARAprodstorage/lz/electronic-records/rg-079/NPS_NY/04001022.pdf#page=5) and [Jablonski Building Conservation photographs](https://www.jbconservation.com/blog/colorful-clay) guided the 1908 station's pink marble, bronze vents, white glass tile, wreaths, swag panels and green fretwork. The ceramic divisions follow a 15 ft rhythm. The bronze tablets in the central mezzanine use shortened inscriptions. The [eastern extension](https://en.wikipedia.org/wiki/Borough_Hall/Court_Street_station#IRT_Eastern_Parkway_Line_platforms) changes to beige tile with white lettering on brown.
+- The upper and lower 2/3 platforms retain their [dark blue steel and cupola panels](https://en.wikipedia.org/wiki/Borough_Hall/Court_Street_station#IRT_Broadway%E2%80%93Seventh_Avenue_Line_platforms). The [BMT survey](https://www.nycsubway.org/wiki/BMT_Broadway_Line#Court_Street) and [Court Street photographs](https://www.mta.info/press-release/photos-mta-completes-final-re-new-vation-of-2023-court-st-r-station) inform the curved white lining, yellow steel and small serif tablets on the R.
+- [MTA Arts & Design](https://www.mta.info/agency/arts-design/collection/be-light-and-fun) documents ruby onyinyechi amanze’s 2025 installation *May Your Road Be Light and Fun*. The model uses the 110 ft length and the reported 1,307 square feet of glass mosaic to size two bands. The bicycles, arcs and waves are original interpretations. No photographs or copies of the artist's figures are included.
+
+The [local plan](../../src/scene/borough-plan.ts) keeps the existing train alignments and the 5.24 m vertical separation of the 2/3 platforms. The Court Street hall sits 3.73 m above the upper platform to leave space for its roof. This gives ES303 a modeled rise of 29.43 ft. The bearings are relative to the upper 2/3 track. Track offsets, corridor and hall widths, stair runs, gate positions, lift sizes, finishes and door orientations are fitted estimates. The simulated platforms use straight approach tangents.
+
+## Checks
+
+The [Downtown Brooklyn transit study](https://a002-ceqraccess.nyc.gov/Handlers/ProjectFile.ashx?file=MjAwM1wwM0RNRTAxNktcZWlzXGRyYWZ0X2Vpc1wwM0RNRTAxNktfRFNFSVMucGRm0&signature=468aa82b99778b37bf54c654da71b173b9acd571#page=550), [December 2021 turnstile records](https://data.ny.gov/d/uu7b-3kff) and [November 2026 equipment inventory](https://data.ny.gov/d/6yjv-fk7g) guided the gate layout. The model places seven turnstiles at R601A, three ordinary lanes and two full-height gates at the Clinton Street end of Court Street, and 18 ordinary lanes across the Joralemon Street controls. The additional Cadman Plaza rotors follow the older channel grouping. Their present use and the division of lanes between the Joralemon Street banks are uncertain.
+
+Run `ATLAS_RAYS=1 node --test tests/nyc-borough-hall.test.mjs` to walk the transfer and its return from all five services in both directions. The tests also exercise all six EL318 trips, both doorways of the four other paid elevators, the three moving escalators, departure choices, eye clearance and train roof clearance through 120 m on either side of each station center.

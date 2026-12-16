@@ -2,7 +2,7 @@
 // Traced against May 2026 MTA DOS Track LRS geometry in NY Long Island
 // State Plane feet. Project the platform centres, not the street stairs.
 // See docs/nyc-stations/Manhattan.md for source tracks and simplifications.
-import {switchProgress} from './nyc-trackwork.ts'
+import {nDisplacement} from './nyc-trackwork.ts'
 import {mix,type Dir,type Point} from './lines.ts'
 
 export type Service='6'|'4'|'L'|'N'|'R'
@@ -85,7 +85,7 @@ export function alignmentMarks(route:Service,full:boolean):Mark[]{
     route==='L'?(full?[['L01',-560,-6],...canarsie,...williamsburg]:canarsie):
     [...(full?broadwayNorth:[]),...trunk,route==='N'?['Q01',3778,-10]:['R23',3612,-4]]
 }
-export function alignment(route:Service,dir:Dir,full:boolean,stagger:(id:string)=>number){
+export function alignment(route:Service,dir:Dir,full:boolean,stagger:(id:string)=>number,change=route==='N'){
   const marks=alignmentMarks(route,full)
   const points=marks.map(([id,metres,level])=>({
     id,metres:metres+(dir<0?stagger(id):0),level,
@@ -106,7 +106,7 @@ export function alignment(route:Service,dir:Dir,full:boolean,stagger:(id:string)
     while(i>0&&bearings[i][0]>along)i--
     const a=bearings[i],b=bearings[i+1]
     const angle=b?mix(a[1],b[1],Math.max(0,(along-a[0])/(b[0]-a[0]))):a[1]
-    const step=route==='N'?3.86*(switchProgress(along+dir)-switchProgress(along-dir)):0
+    const step=change?nDisplacement(along+dir)-nDisplacement(along-dir):0
     const theta=angle*Math.PI/180-Math.atan(step*.5)
     trackPath.push([x,z,d])
     x+=dir*2*Math.sin(theta);z-=dir*2*Math.cos(theta)

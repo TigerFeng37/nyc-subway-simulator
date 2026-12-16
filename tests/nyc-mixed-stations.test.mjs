@@ -22,13 +22,13 @@ complex('Court Sq','606',[['G22','G'],['F09','E','F'],['719','7','7X']],({state,
   const A=xy(slope),Z=xy({...slope,h:upper})
   assert.equal(state.daylight(H(-84,0)).sky,1)
   assert.equal(state.daylight(P(0,0)).sky,0)
-  assert.equal(allFlights(),17)
-  both('23 St to 44 Dr',[E(76,.36),E(101.4,.36),E(101.4,8.912),P(30,-6.29),P(0,-6.29),P(-35,-6.29),
+  assert.equal(allFlights(),32)
+  both('23 St to 44 Dr',[E(80,.36),E(101.4,.36),E(101.4,8.912),P(30,-6.29),P(0,-6.29),P(-35,-6.29),
     G(-24.83,-6.718),G(-24.83,-4.725)])
   both('Crosstown to 7',[G(1,-4.725),G(-102.62,-4.725),G(-102.62,-7.558),
     R(-94.6,33.19),A(esStart-.652,1.831),Z(railEnd+.652,1.831),H(-92.769,.721),H(-68,.721)])
   for(const k of [-1,1])both('7 to stairs '+k,[H(-68,.721),H(-68,k*6)])
-  assert.deepEqual(state.lines.get('G22').flights.filter(q=>q.o.motor).map(q=>q.o.motor),[1,-1])
+  assert.deepEqual(state.lines.get('G22').flights.filter(q=>q.o.motor).map(q=>q.o.motor),[1,-1,-1,1])
 })
 
 import * as jh from '../src/scene/jackson-heights.ts'
@@ -37,7 +37,7 @@ complex('Roosevelt Av','616',[['G14','E','F','M','R'],['710','7','7X']],({state,
   const West=xy(jh.west),Top=xy({...jh.west,h:jh.high}),East=xy(jh.east),End=xy({...jh.east,h:jh.high})
   assert.equal(state.daylight(R(0,0)).sky,1)
   assert.equal(state.daylight(G(0,0)).sky,0)
-  assert.equal(allFlights(),27)
+  assert.equal(allFlights(),29)
   assert.deepEqual(state.lines.get('G14').flights.filter(q=>q.o.motor).map(q=>q.o.motor),[-1,1,1,1,-1])
   both('Broadway through mezzanine',[G(-90,.31),G(90,.31)])
   both('73 St to west bank',[G(-83.611,.31),G(-83.611,10.928),West(78.961,0)])

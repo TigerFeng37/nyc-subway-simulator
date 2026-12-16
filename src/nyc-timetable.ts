@@ -100,7 +100,7 @@ function interpolate(axis:Float64Array,values:Float64Array,v:number){
 
 const accel=.84,brake=.96
 type Leg={from:number;to:number;start:number;end:number;speed:number;ta:number;tb:number;stop?:ParallelMark;dwell?:ParallelMark}
-export type Movement={s:number;speed:number;stop?:ParallelMark;doors:number;standing:boolean;side:Dir}
+export type Movement={s:number;speed:number;stop?:ParallelMark;doors:number;standing:boolean;side:Dir;closeIn:number}
 
 function timing(a:ParallelMark,b:ParallelMark,run:ParallelRun){
   const times=timetable[run.route].times
@@ -113,6 +113,10 @@ export class AdjacentSchedule{
   readonly headway:number
   private legs:Leg[]=[]
   readonly reverse:boolean
+  doorTimes(mark:ParallelMark){
+    const leg=this.legs.find(l=>l.dwell===mark)
+    if(leg)return {open:leg.start+2.9,close:leg.end-2.9}
+  }
   constructor(track:AdjacentTrack){
     this.track=track
     const {run,length}=track
@@ -164,6 +168,6 @@ export class AdjacentSchedule{
     }
     const doors=leg.dwell?clamp((Math.min(a,z)-1)/1.9,0,1):0
     return {s:this.reverse?this.track.length-x:x,speed:v,doors,side:leg.stop?.side??1,
-      stop:leg.stop,standing:!!leg.dwell}
+      stop:leg.stop,standing:!!leg.dwell,closeIn:leg.dwell?Math.max(0,z-2.9):0}
   }
 }

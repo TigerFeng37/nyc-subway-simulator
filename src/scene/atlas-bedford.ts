@@ -4,6 +4,7 @@ import type {BayContext,Opening} from './nyc-bay.ts'
 import {rect} from './atlas-deep-layout.ts'
 import {center} from './atlas-sas-layout.ts'
 import {hall} from './atlas-stack-bank.ts'
+import {bedfordControls} from './fulton-nostrand.ts'
 import {registerFlight,registerLevel} from './atlas-levels.ts'
 import {hanger} from './atlas-service-hall.ts'
 import {porcelain} from './bmt-ceramic.ts'
@@ -78,7 +79,8 @@ export function bedfordRamp(ctx:BayContext){
     const u=(q.inward>0?q.right:q.left)-q.inward*2.037
     return {l:u-half,r:u+half}
   })
-  hall(ctx,rise,foyer,249.384,mid-11.177,mid+11.177,doors,[],{side:k,street:finish,lanes:5})
+  hall(ctx,rise,foyer,258.552,mid-11.177,mid+11.177,doors,[])
+  bedfordControls(ctx,rise,mid)
   for(const q of plan.decks){
     const up=q.direction===-1
     const u=(q.inward>0?q.right:q.left)-q.inward*2.037

@@ -144,6 +144,7 @@ test('R160 programs abbreviate terminals, respect off-network service and fit th
   for(const [route,dest,pages] of [
     ['E','World Trade Center',['WORLD TRADE CTR','8 AV LOCAL','QUEENS BLVD EXP']],
     ['E','Jamaica Center–Parsons/Archer',['JAMAICA CENTER','8 AV LOCAL','QUEENS BLVD EXP']],
+    ['E','Jamaica Center–York College',['JAMAICA CENTER','8 AV LOCAL','QUEENS BLVD EXP']],
     ['M','Middle Village–Metropolitan Av',['METROPOLITAN AV','6 AV LOCAL','QUEENS BLVD LCL']],
     ['M','Forest Hills - 71 Avenue',['FOREST HLS-71 AV','6 AV LOCAL','QUEENS BLVD LCL']],
     ['F','Jamaica–179 St',['JAMAICA-179 ST','6 AV LOCAL','QUEENS BLVD EXP']],

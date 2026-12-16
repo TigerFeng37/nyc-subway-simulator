@@ -12,7 +12,7 @@ import {rect} from './atlas-deep-layout.ts'
 
 export type Control={
   a:number;z:number;pad:number;rise:number
-  gates:Passage[];street:string;accessible?:boolean
+  gates:Passage[];street:string;accessible?:boolean;openEnd?:number
 }
 export type LevelWell={at:number;dir:number;width:number;motor?:number;code?:string}
 
@@ -46,5 +46,5 @@ export function throughMachine(ctx:BayContext,hall:Control,x:number,at:number,di
 export function paidHall(ctx:BayContext,hall:Control,wells:Routewell[],lifts:Rect[]=[]){
   const {rise,a,z,pad,gates}=hall
   const room=hallBounds(ctx,a,z,pad)
-  serviceHall(ctx,rise,3.19,room,wells,lifts,gates)
+  serviceHall(ctx,rise,3.19,room,wells,[],gates,lifts,hall.openEnd)
 }

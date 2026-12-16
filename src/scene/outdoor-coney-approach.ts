@@ -7,24 +7,38 @@ import {coneySite,coneyT,coneySpacing,coneyDistance,coneyRail,coneySurvey,
   fromCreek,partner,oceanRoads,oceanSwitch,oceanLead,type Coney,type ConeyLine} from '../nyc-coney.ts'
 import {coord,type Batch} from './geometry.ts'
 import {member} from './outdoor-frame.ts'
+import {brightonRamps} from './brighton-ramps.ts'
 import {turnoutGear} from './nyc-points.ts'
 import {interval} from './tunnels.ts'
+import {bay50 as bay,bayCuts,bayLimit} from '../nyc-west-end.ts'
+import {bay50Scissors} from './west-end-junction.ts'
 import {railsAt} from './way.ts'
 
 type Axis=(d:number)=>Frame
-type Cross={line:ConeyLine;start:number;end:number}
+type Cross={line:ConeyLine;start:number;end:number;single?:'east'|'west'}
 type Way={
   b:Batch;a:number;z:number;m:number;line:ConeyLine;k:number;near:boolean;distant?:boolean
   t:(d:number)=>number;d:(t:number)=>number;at:(line:ConeyLine,east:boolean)=>Axis
 }
 const green=0x3f5b50,dk=0x2c413c,oxide=0x684c3d,rust=0x7e5141
 const sides=[-1,1]
+// The creek throat has five singles flanking the central scissors.
+// East/west identifies the starting road going north. The first
+// 7-to-8 connection is stretched to clear the straight boarding berth.
+export const stillwellSingles:Cross[]=[
+  {line:'D',single:'east',start:134,end:194},
+  {line:'D',single:'west',start:196,end:235},
+  {line:'N',single:'east',start:190,end:230},
+  {line:'D',single:'east',start:291.4,end:336.78},
+  {line:'N',single:'west',start:290.77,end:335.21}
+]
 const cross:Cross[]=[
-  {line:'D',start:296,end:338},{line:'N',start:296,end:338},
+  ...stillwellSingles,
   {line:'F',start:240,end:285},{line:'Q',start:240,end:285}
 ]
-const north=[99,124,169,191,212,235,243,281,296,338,382,397,411,462,475,507,556,653,
-  807,895,931,961,1059,1148,1210,1272,1341,1434,1495,1538,1567]
+const north=[...new Set([99,124,169,191,212,235,243,281,338,382,397,411,462,475,507,556,653,
+  807,895,931,961,1059,1148,1210,bayLimit,1272,1341,1434,1495,1538,1567,
+  ...stillwellSingles.flatMap(q=>[q.start,q.end])])].sort((a,b)=>a-b)
 const south=[99,101.574,109,147,174,199,218,240,285,309,373,405]
 const overCreek=468
 const eastLimit=311
@@ -36,6 +50,7 @@ export function coneyCuts(c:Course,a:number,z:number,cuts:number[]){
     if(d>a&&d<z)cuts.push(d)
   }
   add(-p.st.half);add(p.end)
+  if(p.line==='D')for(const v of bayCuts)add(bay.mark+v)
   for(const t of fromCreek(p.line)?north:south)add(coneyDistance(p.line,p.east,t))
   add(coneyDistance(p.line,p.east,overCreek))
   if(p.aquarium){
@@ -118,13 +133,14 @@ function deck(w:Way){
   for(const east of [false,true]){
     const s=(east?1:-1)*side
     const border=creek?(west?!east:east)||m>382:m>=282||(low?!east:east&&m>218)
-    const power=activeCross||creek&&m<338&&!border?0:s
+    const chainage=west&&near?(b.course.dir>0?b.course.length-(a+z)/2:(a+z)/2)-bay.mark:-Infinity
+    const power=activeCross||creek&&m<338&&!border||chainage>(east?bay.east:bay.west)?0:s
     b.onRail(at(line,east),()=>{
       if(near)railsAt(b,a,z,false,elevated,true,undefined,power)
       else scenic(b,a,z,power,distant)
       if(elevated){
         for(const v of sides)beam(b,a,z,.827*v,bridge?1.198:.741,ink,distant)
-        if(border)walk(b,a,z,s,!creek&&m<240?3.17:2.54,ink,distant)
+        if(border&&!(east&&chainage>bay.d14))walk(b,a,z,s,!creek&&m<240?3.17:2.54,ink,distant)
         if(bridge){
           const x=s*1.78
           beam(b,a,z,x,1.434,ink)
@@ -140,14 +156,15 @@ function deck(w:Way){
       }
     })
   }
-  // An additional center track at Bay 50 and two internal tracks at
-  // 86 Street. Long timber work is placed only in the switch areas.
-  if(west&&m>=895||line==='N'&&m>=1434){
+  // D1 and D2 widen long before the centre track begins. Only the
+  // inactive approach continues beyond the toe into the station.
+  if(west&&near)bay50Scissors(b,a,z,x=>railsAt(b,a,z,false,true,true,x,0,true))
+  if(west&&!near&&m>=bayLimit||line==='N'&&m>=1434){
     const count=west?1:2
     for(let j=0;j<count;j++){
       const east=j===1
       const x=(d:number)=>(east?-1:1)*side*(coneySpacing(line,t(d))-3.86)/count
-      const joining=m<(west?1059:1567)
+      const joining=!west&&m<1567
       b.onRail(at(line,east),()=>{
         const power=joining?0:side*(east?1:-1)
         if(distant)scenic(b,a,z,power,true,x)
@@ -163,7 +180,7 @@ function deck(w:Way){
   }
 }
 
-function crossing(w:Way,line:ConeyLine,east:boolean,other:ConeyLine,across:boolean,lo:number,hi:number){
+function crossing(w:Way,line:ConeyLine,east:boolean,other:ConeyLine,across:boolean,lo:number,hi:number,single=false){
   const {b,a,z,m,t,d,at}=w
   if(m<=lo||m>=hi)return
   const rail=at(line,east),far=at(other,across)
@@ -176,8 +193,22 @@ function crossing(w:Way,line:ConeyLine,east:boolean,other:ConeyLine,across:boole
     const path=(u:number)=>gap(u)*smoothstep(lo,hi,t(u))
     const zero=()=>0
     railsAt(b,a,z,false,true,true,path,0,true)
+    const wide=single&&m<194
+    if(wide){
+      // The first diagonal runs over the gap left by the island.
+      // Carry its ties on two independent stringers until the merge.
+      for(const s of sides)b.sweep('column',a,z,
+        [[s*.819-.092,-.335],[s*.819+.092,-.335],[s*.819+.092,-1.047],[s*.819-.092,-1.047]],green,1,1.128,path)
+      interval(a,z,.625,d=>{
+        const x=path(d),z=gap(d)
+        const left=Math.min(0,z),right=Math.max(0,z),closest=x<(left+right)*.5?left:right
+        const w=Math.abs(closest-x)
+        if(w<.143)return
+        b.box('sleeper',d,w>3.47?x:(closest+x)/2,-.249,(w>3.47?0:w)+2.86,.161,.203,0x5c4835)
+      })
+    }
     turnoutGear(b,a,z,Math.min(first,last),Math.max(first,last),
-      first<last?zero:gap,first<last?gap:zero,path,true,true,!east||line!==other)
+      first<last?zero:gap,first<last?gap:zero,path,true,true,!wide&&(single||!east||line!==other))
   })
 }
 
@@ -291,7 +322,8 @@ function approach(w:Way,paired:boolean){
   }
   for(const r of cross){
     if(r.line!==line&&(!paired||r.line!==other))continue
-    for(const east of [false,true])crossing(w,r.line,east,r.line,!east,r.start,r.end)
+    if(r.single)crossing(w,r.line,r.single==='east',r.line,r.single==='west',r.start,r.end,true)
+    else for(const east of [false,true])crossing(w,r.line,east,r.line,!east,r.start,r.end)
   }
   if(paired&&!fromCreek(line)&&m>=240)return aquariumSteel(w)
   if(m>=556&&!(line==='D'&&m>895))return
@@ -318,6 +350,10 @@ function approach(w:Way,paired:boolean){
           }
         }
       }
+      // The Portal Building carries the curved approaches above its
+      // retail arcade, paid ramp and stair galleries. No piers through
+      // the central aisle. The station supplies the outer columns here.
+      if(!fromCreek(line)&&m<162)return
       for(const [j,q] of [l,r].entries()){
         const start=coord(q,s*(j?1:-1)*1.24,y-.33)
         const bottom=Math.min(start.y-.024,fromCreek(line)?2.47:1.92)
@@ -341,6 +377,7 @@ export function aquariumSection(b:Batch,a:number,z:number){
   if(!p||!st)return false
   const mid=(a+z)/2,u=(st.d-mid)*c.dir
   if(u<st.half)return false
+  if(u<=eastLimit||p.ocean)brightonRamps(b,p,a,z)
   // The two former express roads lead back to the third and fourth
   // tracks at Ocean Parkway. Detail their points in the common viaduct.
   if(u>eastLimit){

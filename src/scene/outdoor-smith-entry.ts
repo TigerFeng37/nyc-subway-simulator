@@ -6,7 +6,7 @@ import type {BayContext,Opening} from './nyc-bay.ts'
 import {axis,member,type Axis} from './outdoor-frame.ts'
 import {center,directions,across} from './outdoor-members.ts'
 import {exteriorSkin,windowLight} from './outdoor-surfaces.ts'
-import {registerSharedGallery} from './union-gallery-layout.ts'
+import {hood,landing,offset,entry,startAngle,stepsAboveStreet,approach,lobby,threshold,door} from './smith-plan.ts'
 import {exitSign,towardTransfer} from './union-signs.ts'
 import {flushPanel} from './nyc-sign-placement.ts'
 import {HALF} from './geometry.ts'
@@ -39,10 +39,6 @@ function crossunder(ctx:BayContext,stairs:Opening[],head:number,end:number,h:num
   const a=Math.min(head,end),z=Math.max(head,end),d=center(a,z)
   const l=plan.left-.35,r=plan.right+.35,w=r-l
   const low=h+.78,top=h+2.444
-  registerSharedGallery(b,-(stairs[0].rise??5.46),[{a,z,l:l+.397,r:r-.397}],[
-    {a:end-.18,z:end+.18,l,r},
-    ...stairs.flatMap(o=>[o.l,o.r].map(x=>({a:head-.1,z:head+.1,l:x-.091,r:x+.091})))
-  ],stairs)
   b.sweep('cement',a,z,[[l,h-.346],[l,h],[r,h],[r,h-.346],[l,h-.346]],0x958e81,1.554)
   b.sweep(exteriorSkin(b,'board'),a,z,[[l,h+2.68],[r,h+2.68]],ivory,1.383)
   for(const k of directions){
@@ -104,16 +100,18 @@ function crossunder(ctx:BayContext,stairs:Opening[],head:number,end:number,h:num
 
 // Keep the horizontal slats level even on an inclined stairwell. Each
 // row terminates where it meets the sloping soffit or the steel hood.
-function shroud(line:Axis,drop:number){
+export function shroud(line:Axis,drop:number){
   const {b,run,at,box}=line
-  const w=7.52,cap=2.778,base=-.377
+  const w=hood*2,cap=3.027,base=-.713
   const edge=(d:number,x:number,y:number)=>at(d,x,y-drop*d/run)
   for(const [y,t,c] of [[base,.388,frame],[cap,.245,tin]])
     member(b,'column',edge(0,0,y),edge(run,0,y),w,t,c)
   for(let i=0;i<=19;i++){
     const x=w*(i/19-.5)
     member(b,'steel',edge(0,x,cap+.144),edge(run,x,cap+.144),.094,.069,0xd5d6cf)
+    member(b,'steel',edge(0,x,cap-.149),edge(run,x,cap-.149),.034,.048,0xc4c5bc)
   }
+  member(b,'steel',edge(0,0,cap-.137),edge(run,0,cap-.137),w-.164,.019,0xdadad4)
   for(const k of directions){
     const x=w*k*.5
     for(const v of [base,cap])member(b,'column',edge(0,x,v),edge(run,x,v),.205,.34,frame)
@@ -135,74 +133,20 @@ function shroud(line:Axis,drop:number){
   }
 }
 
-function bank(ctx:BayContext,start:Vector3,end:Vector3){
-  const {b}=ctx
-  const line=axis(b,start,end),{run,at,box,sign}=line
-  const drop=start.y-end.y
-  shroud(line,drop)
-  const edge=(d:number,x:number,y:number)=>at(d,x,y-drop*d/run)
-  const splits=[-3.552,-1.461,.185,1.831,3.477]
-  for(const [i,x] of splits.entries()){
-    if(i>0){
-      const v=splits[i-1],m=center(v,x),width=x-v-.204
-      const n=Math.round(drop/(i===1?.166:.202)),rise=drop/n
-      for(let j=0;j<n;j++){
-        const d=(j+.5)*run/n,y=-(j+1)*rise
-        box(i===1?'cement':'rubber',d,m,y-rise/2,width,rise+.083,run/n+.019,i===1?0x7d7869:0x343432)
-        if(i>1||j%12===0)box('paint',d+run/(2*n)-.017,m,y+.005,width-.075,.019,.042,0xefbe32)
-      }
-    }
-    member(b,'steel',edge(0,x,.429),edge(run,x,.429),.175,.812,0xc5c7c4)
-    member(b,'rubber',edge(0,x,.918),edge(run,x,.918),.113,.094,0x2c2926)
-    for(const d of [0,run]){
-      const y=-drop*d/run,k=d===0?-1:1
-      box('steel',d+k*.345,x,y+.42,.198,.89,.855,0xbbbfbb)
-      box('rubber',d+k*.343,x,y+.92,.121,.096,.812,0x2b2623)
-      for(let j=0;j<6;j++){
-        const pos=(i:number)=>at(d+k*(.746+.417*Math.sin(i*Math.PI/6)),x,y+.5+.417*Math.cos(i*Math.PI/6))
-        b.rod('rubber',pos(j),pos(j+1),.057,0x35312e)
-      }
-    }
-  }
-  const fg=towardTransfer(b,'Trains','FG')
-  for(const k of directions){
-    box('rubber',run+.2,k*2.093,2.481-drop,1.899,.441,.083,0x202422)
-    sign(fg,run+.247,k*2.093,2.481-drop,1.846,.406,1)
-  }
-}
-
-function elbow(line:Axis,d:number,offset:number,h:number){
-  const {b,box,at}=line
-  box('column',d,offset,h-.287,8.44,.492,8.289,frame)
-  box('steel',d,offset,h+2.799,8.376,.224,8.224,tin)
-  for(const k of directions){
-    const sign=k>0?1:-1
-    for(let i=0;i<14;i++)box('steel',d+k*1.496,offset+3.935,h-.224+i*.223,.146,.149,2.972,0xc7c8c3)
-    for(let i=0;i<9;i++){
-      const p=(j:number,y:number)=>at(d+sign*(2.943+1.096*Math.sin(j*Math.PI/18)),offset+2.873+1.096*Math.cos(j*Math.PI/18),y)
-      for(let j=0;j<14;j++){
-        const y=h-.224+j*.223
-        member(b,'steel',p(i,y),p(i+1,y),.143,.149,0xc7c8c3)
-      }
-    }
-  }
-}
-
 function lowerEntrance(ctx:BayContext,line:Axis,key:string,h:number,ground:number){
   const {b}=ctx
   const {box,sign,at}=line
   const a=0,z=line.run,d=z/2,x=0
   box('cement',d,x,center(ground,h)-.289,9.62,h-ground+.234,z-a,0x8c8372)
   box('tile',d,x,h-.099,9.65,.177,z-a,0xaba89c)
-  box('column',d+3.744,x,h+3.17,10.14,.365,z-a-6.841,tin)
+  box('column',d,x,h+3.17,10.14,.365,z-a+.603,tin)
   for(const k of directions){
     const u=x+k*4.731
-    const edge=k>0?7.47:0
-    box('column',d+edge/2,u,h+.408,.188,.844,z-a-edge,frame)
-    box('glass',d+edge/2,u,h+1.974,.064,2.268,z-a-edge,0xb1c5c2)
-    for(let i=0;i<=15;i++)box('steel',a+edge+(z-a-edge)*i/15,u,h+1.519,.145,3.093,.151,tin)
-    for(const v of [.22,.866,2.61,3.046])box('steel',d+edge/2,u,h+v,.174,.13,z-a-edge,tin)
-    for(let i=0;i<10;i++)box('strip',a+(z-a)*(i+.5)/10,x+k*2.739,h+2.911,.147,.079,2.132,0xfff7e7)
+    box('column',d,u,h+.408,.188,.844,z-a,frame)
+    box('glass',d,u,h+1.974,.064,2.268,z-a,0xb1c5c2)
+    for(let i=0;i<=15;i++)box('steel',a+(z-a)*i/15,u,h+1.519,.145,3.093,.151,tin)
+    for(const v of [.22,.866,2.61,3.046])box('steel',d,u,h+v,.174,.13,z-a,tin)
+    for(let i=0;i<4;i++)box('strip',a+(z-a)*(i+.5)/4,x+k*2.739,h+2.911,.147,.079,1.856,0xfff7e7)
   }
   const top=h+2.64
   box('rubber',z+.058,x,top,4.212,.766,.158,dark)
@@ -210,9 +154,13 @@ function lowerEntrance(ctx:BayContext,line:Axis,key:string,h:number,ground:numbe
   box('column',z+.753,x,top+.542,10.16,.334,2.393,frame)
   for(let j=-3;j<=3;j++){
     const u=x+j*1.224
-    box('column',z,u,h+1.117,1.226,2.22,.084,frame)
-    box('glass',z+.055,u,h+1.29,1.092,1.618,.069,0x9ab2b4)
-    box('steel',z+.143,u+.447,h+1.23,.062,.744,.082,tin)
+    box('column',z,u,h+.232,1.223,.447,.091,frame)
+    box('column',z,u,h+2.165,1.223,.136,.091,frame)
+    for(const k of directions)box('column',z,u+k*.574,h+1.276,.075,1.644,.091,frame)
+    box('glass',z,u,h+1.275,1.08,1.648,.032,0xacc1c3)
+    box('steel',z-.074,u,h+1.073,1.177,.083,.102,tin)
+    for(const k of directions)box('steel',z+.089,u+.447,h+1.23+k*.297,.049,.047,.138,tin)
+    box('steel',z+.15,u+.447,h+1.23,.049,.665,.058,tin)
   }
   const count=Math.round((h-ground)/.165),length=.294*count
   for(let i=0;i<count;i++){
@@ -227,10 +175,10 @@ function lowerEntrance(ctx:BayContext,line:Axis,key:string,h:number,ground:numbe
 
 // The upper landing changes from a transverse edge under the tracks
 // to the diagonal comb plate. Share its four corner points with the bank.
-const width=3.84,highEnd=111.38,entry=106.294,transverse=-7.136
+const width=3.84,transverse=-offset
 function landingPoint(k:number,far:boolean){
-  const w=far?3.76/Math.SQRT2:width
-  return {d:far?highEnd-k*w:entry,x:transverse+k*w}
+  const w=far?hood*Math.cos(startAngle):width
+  return {d:far?landing+k*hood*Math.sin(startAngle):entry,x:transverse+k*w}
 }
 const trapezoid=new BoxGeometry()
 const xyz=trapezoid.attributes.position
@@ -263,12 +211,7 @@ export function smithEntry(ctx:BayContext,key:string,ground:number){
   const h=f-(stairs[0].rise??5.46),head=north>0?stairs[0].z:stairs[0].a
   const end=head+north*7.886,x=center(plan.left,plan.right)
   const line=axis(b,b.coord(deck.d,x,0),b.coord(end,x,0)),{at}=line
-  const top=at(highEnd,transverse,h),mid=at(highEnd+12.15,transverse+12.15,h-9.493)
-  const low=at(highEnd+23.44,transverse+.86,h-9.493-8.712)
   crossunder(ctx,stairs,head,end,h,x-north*transverse)
   topLanding(line,h)
-  bank(ctx,top,mid)
-  bank(ctx,mid,low)
-  elbow(line,highEnd+12.15,transverse+12.15,h-9.493)
-  lowerEntrance(ctx,axis(b,at(131.16,-11.148,0),at(160.51,-7.01,0)),key,h-9.493-8.712,ground)
+  lowerEntrance(ctx,axis(b,at(approach,-lobby,0),at(threshold,-door,0)),key,ground+stepsAboveStreet,ground)
 }

@@ -103,7 +103,11 @@ test('rail limits distinguish true buffers from route endpoints on every full jo
         }
         if(id==='901'||id==='902')assert.equal(buffers.length,1)
         if(id==='L29')assert.ok((buffers[dir>0?0:1].d-buffers[dir>0?1:0].d)*k>2.8)
-        if(id==='G05')assert.equal(buffers.length,service==='E'?0:2)
+        if(id==='G05'){
+          assert.equal(buffers.length,2)
+          assert.equal(crossings.length,0,'the stacked switches belong to Sutphin')
+          for(const h of buffers)assert.ok(Math.abs((h.d-edge)*k-(service==='E'?709.82:158.46))<.01)
+        }
         if(id==='501')assert.ok((q.end-edge)*k>=2*c.halfTrain)
         if(id==='L01')assert.equal(buffers.length,0,'existing Eighth Avenue geometry duplicated')
         b.dispose()

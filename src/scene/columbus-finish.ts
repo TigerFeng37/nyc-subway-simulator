@@ -5,7 +5,7 @@ import {HALF,PI,type Batch} from './geometry.ts'
 import {blade,box,run,strip} from './hub-room.ts'
 import type {Axis,Layout,Line} from './hub-plan.ts'
 import {mosaic,porcelain} from './bmt-ceramic.ts'
-import {plate,label} from './union-signs.ts'
+import {plate} from './union-signs.ts'
 import {postPair} from './nyc-sign-placement.ts'
 import {wayfinding} from './union-stairs.ts'
 
@@ -67,9 +67,14 @@ export function compass(b:Batch,d:number,x:number){
   const key=plate(b,'atlas-circle-compass',608,608,(p,w,h)=>{
     p.fillStyle='#d5cdb7';p.fillRect(0,0,w,h)
     p.translate(w/2,h/2)
-    for(const r of [259,269,283]){
+    for(const r of [207,244,259,269,283]){
       p.lineWidth=r===269?13:3;p.strokeStyle='#444947'
       p.beginPath();p.arc(0,0,r,0,PI*2);p.stroke()
+    }
+    for(let i=0;i<64;i++){
+      p.fillStyle=i%4?'#666b68':'#484c49'
+      p.fillRect(-1.4,-243,2.8,i%4?8:19)
+      p.rotate(PI/32)
     }
     for(let k=0;k<16;k++){
       const r=k%4===0?251:k%2===0?199:137
@@ -91,48 +96,16 @@ export function frieze(b:Batch,x:number,d:number){
   const key=mosaic(b,'circle-frieze',1920,408,(p,w,h)=>{
     const colors=['#c23d32','#ec9c24','#ebd23c','#3d9c57','#294fa7','#5f3377']
     p.fillStyle='#f1eee1';p.fillRect(0,0,w,h)
-    for(let i=0;i<16;i++){
-      const u=i*139-78,v=210+87*Math.sin(i*1.397)
-      for(let k=0;k<6;k++){
-        const r=(k+1)*23
-        p.strokeStyle=colors[(i+k)%6];p.lineWidth=19
-        p.beginPath();p.arc(u,v,r,i*.79,i*.79+PI*1.526);p.stroke()
+    // Keep the colour order across tangencies between alternate bends.
+    // A second moving curve threads behind the larger loops.
+    for(const [offset,r,t] of [[82,94,18],[0,127,24]])for(let i=-1;i<12;i++){
+      const top=i%2===0,x=offset+2*i*r
+      for(let j=0;j<6;j++){
+        p.lineWidth=t+.38;p.strokeStyle=colors[(j+(offset?3:0))%6]
+        p.beginPath();p.arc(x,h/2,r+(j-2.5)*t*(top?1:-1),PI,top?PI*2:0,!top);p.stroke()
       }
     }
-  },16,'atlas-')
+  },9,'atlas-')
   b.box('steel',d,x-.054,1.769,.079,3.397,16.23,nickel)
   b.face(key,d,x-.106,1.769,16.154,3.329,-HALF)
-}
-
-function store(b:Batch,i:number){
-  const titles=['Bloom','East Shelf','Folio','Oak & Rye','Loop Coffee','Arcade','Mistral','Clover']
-  return plate(b,'circle-store-'+i,880,152,(p,w,h)=>{
-    p.fillStyle=['#17322c','#462b2b','#153244','#a05c2e'][i%4];p.fillRect(0,0,w,h)
-    label(p,titles[i],w/2,h*.536,103,w-37,'#fff1d1','center')
-  })
-}
-
-// The public arcade lies beyond the paid area. Model the sightline from
-// the N-51 turnstiles without admitting players through a closed gate.
-export function turnStyle(state:Layout,b:Batch,axis:Axis,d:number,l:number,r:number){
-  const x=(l+r)*.5,w=r-l
-  run(state,b,axis,()=>{
-    b.box('stone',d-49.53,x,-.082,w,.164,99.06,0x91816a)
-    b.box('cement',d-49.53,x,3.637,w,.28,99.06,0xb69779)
-    b.box('base',d-99.06,x,1.731,w,3.462,.192,0x504339)
-    for(const s of [-1,1]){
-      const edge=x+s*4.115
-      strip(b,d-99.06,d,x+s*3.662,3.451,true)
-      for(let i=0;i<15;i++){
-        const mid=d-4.278-i*6.295,sign=(i*3+(s+1)*2)%8
-        b.box('column',mid+3.059,edge,1.725,.374,3.45,.293,0x38342f)
-        b.box('base',mid,edge+s*.341,2.985,.936,.996,6.324,0x51413a)
-        b.face(store(b,sign),mid,edge-s*.169,2.88,4.326,.728,-s*HALF)
-        b.box('glass',mid,edge,1.234,.031,2.468,6.108,0xb7ddd3)
-        b.box('cement',mid,edge+s*4.054,1.342,.146,2.684,6.314,0x926453)
-        for(const h of [.49,1.1,1.718])b.box('base',mid,edge+s*3.452,h,1.04,.069,5.313,0x614a3c)
-        b.box('lamp',mid,edge+s*2.234,2.458,.298,.034,4.623,0xffe0b2)
-      }
-    }
-  })
 }

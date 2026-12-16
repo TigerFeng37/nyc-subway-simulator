@@ -122,7 +122,7 @@ export function grandLobby(state:Plan,b:Batch){
   run(state,b,cross,()=>{
     const ref=state.lines.get('723')!.ctx[0]
     const local=accessBay(b,0,0,0,upperRoof,1,ref.labels,ref.plan.site.post,false,false,false,true)
-    local.elevator(lift,-1,'EL244',-sevenNorth,2.26,2.41,'Flushing Line')
+    local.elevator(lift,-1,'EL244',-sevenNorth,2.26,2.41,'Flushing Line',true)
     for(const x of [-13.632,-6.772,-.29,6.73,15.841]){
       strip(b,xmin-.085,edge(-x,xl)[0],x,upperRoof-.299)
       strip(b,edge(-x,xr)[0],xmax-.073,x,upperRoof-.299)

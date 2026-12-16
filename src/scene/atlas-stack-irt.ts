@@ -5,8 +5,7 @@ import {rect} from './atlas-deep-layout.ts'
 import {center} from './atlas-sas-layout.ts'
 import {bank,bankLength,hall} from './atlas-stack-bank.ts'
 import {recess} from './atlas-stack-wings.ts'
-import {harlemPanel} from './atlas-stack-ceramic.ts'
-import {booth} from './atlas-stack-gates.ts'
+import {harlem} from './lexington-125.ts'
 import {link} from './atlas-stack-stairs.ts'
 import {registerLevel,registerStackPortal} from './atlas-levels.ts'
 import {porcelain} from './bmt-ceramic.ts'
@@ -51,33 +50,6 @@ function down(ctx:BayContext,d:number,x:number,dir:number,routes:string,title:st
   b.box('column',p,x,y,2.189,.499,.114,iron)
   b.face(wayfinding(b,title,routes,'',true),p+dir*.064,x,y,2.155,.473,dir>0?PI:0)
   for(const k of [-1,1])b.box('steel',p,x+k*.889,y+.329,.042,.658,.046,0x767774)
-}
-
-// NYC DCP East Harlem FEIS 14-49, Figure 14-25. PL1/2 through PL9/10
-// connect the two islands. Only P2, P3 and P4 reach the fare controls.
-// The upper landings are two distinct rooms separated by the public area.
-function harlem(ctx:BayContext){
-  const {deck,north}=ctx
-  const lower=deck.level===1,x=center(deck.left,deck.right)
-  for(const p of [-62.8,-41.925,1.633,39.836,60.6]){
-    link(ctx,p,p<0?1:-1,2.016,x,[lower?'The Bronx':'Downtown & Brooklyn','456'])
-  }
-  lift(ctx,x,10.86,'EL126',-1)
-  if(lower)return
-  const street='125 Street & Lexington Av'
-  const south=bank(ctx,x,0,-24.61,1,height,[2.172],street)
-  const central=bank(ctx,x,0,-13.585,-1,height,[2.172],street)
-  const last=bank(ctx,x,0,14.88,-1,height,[2.164],street)
-  hall(ctx,height,-24.61,-13.585,x-4.406,x+4.406,[south],[central],
-    {side:-north,street,lanes:8,highExit:true})
-  hall(ctx,height,7.45,14.88,x-4.201,x+4.201,[],[last],
-    {side:north,street,lanes:4,highExit:true,lift:'EL125'})
-  harlemPanel(ctx,deck.d-north*19.115,x+north*4.406,north,height)
-  booth(ctx,deck.d-north*19.115,x-north*8.632,north,ctx.f+height,'R258')
-  mezzLift(ctx,x,10.86,'EL126',-1)
-  down(ctx,south.to,x,north,'456','To trains')
-  down(ctx,central.to,x,-north,'456','To trains')
-  down(ctx,last.to,x,-north,'456','To trains')
 }
 
 function utica(ctx:BayContext){

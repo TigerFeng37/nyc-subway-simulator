@@ -7,6 +7,7 @@ import {serviceSeparation} from '../nyc-stacks.ts'
 import {atlasStops} from '../nyc-atlas.ts'
 import {sideFare} from './atlas-yorkville.ts'
 import {bedfordRamp} from './atlas-bedford.ts'
+import {nostrandControl,nostrandFinish} from './fulton-nostrand.ts'
 import {shaft} from './atlas-service-stairs.ts'
 import {accessBay} from './union-stairs.ts'
 import {blockTile} from './atlas-tiles.ts'
@@ -50,10 +51,11 @@ export function sideAccess(ctx:BayContext){
   const x=back-s*1.344
   const up=deck.uptown
   const to=midtown?(up?'Uptown':'Downtown'):(up?'Manhattan':'Queens')
-  const flights=midtown?up?[-56,-4,34]:[-71,-21,34]:[-71,-18,36,79]
+  const flights=midtown?up?[-56,-4,34]:[-71,-21,34]:[-80.772,-21.336,35.052,80.772]
   for(const at of flights)shaft(ctx,x,at+shift,at>0?1:-1,1.838,0,level,
     [to,midtown?'C':'A',true],[to,midtown?'E':'C'])
   if(low)partition(ctx)
+  if(!midtown)nostrandFinish(ctx)
   if(midtown&&!up){
     shaft(ctx,x,-46+shift,-1,1.69,0,level,['Downtown','C',true],['No Entry',''],'ES264X')
     const bay=accessBay(b,deck.d,x,f,y,north,labels,plan.site.post)
@@ -70,7 +72,7 @@ export function sideAccess(ctx:BayContext){
       sideFare(ctx,-86.14,'W 49 St & 8 Av',13.682,'EL207X')
     }
   }else{
-    sideFare(ctx,-89.56,'Nostrand Av & Fulton St',18.119)
+    nostrandControl(ctx)
     bedfordRamp(ctx)
   }
 }

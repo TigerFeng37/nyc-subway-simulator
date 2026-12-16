@@ -6,6 +6,8 @@ import {registerLevel} from './atlas-levels.ts'
 import {exposedWell,hallHeader,type Routewell} from './atlas-service-stairs.ts'
 import {plate,transferFace} from './union-signs.ts'
 import {fareControl} from './fare-control.ts'
+import {archerMaterial} from './archer-materials.ts'
+import {ceramic} from './irt-surfaces.ts'
 import {glassScreen} from './archer-finish.ts'
 import type {BayContext,Rect} from './nyc-bay.ts'
 
@@ -41,32 +43,35 @@ export function hallBounds(ctx:BayContext,lo:number,hi:number,pad:number){
 // slab and the two directions share a walkable centre aisle.
 export type Passage={at:number;side:number;width:number;street?:string;lift?:string;lanes?:number;highExit?:boolean;modern?:boolean}
 export function serviceHall(ctx:BayContext,rise:number,height:number,area:Rect,all:Routewell[],
-  obstacles:Rect[]=[],portals:Passage[]=[]){
+  obstacles:Rect[]=[],portals:Passage[]=[],lifts:Rect[]=[],openEnd=0){
   const {b,f:origin,id}=ctx
   const {l,r,a,z}=area
   const f=origin+rise,y=f+height
   const x=center(l,r),w=r-l
-  const lex=id==='629',fourth=id==='D20'
+  const lex=id==='629',fourth=id==='D20',airport=id==='G06',parsons=id==='G05'
   const paint=lex?0x234b41:fourth?0x144635:ctx.plan.site.post
-  const tile=porcelain(b),wall=lex?0xefece0:0xf4f2e8
+  const tile=airport||parsons?archerMaterial(b,airport?'check':'bronze'):porcelain(b)
+  const wall=lex?0xefece0:0xf4f2e8
   const down=all.filter(q=>q.high===rise)
   const up=all.filter(q=>q.low===rise)
   const through=all.filter(q=>q.low<rise&&q.high>rise)
   const wells=through.map(q=>q.o).filter(o=>o.a<z&&o.z>a)
-  const cuts=down.map(q=>exposedWell(q.o)).concat(wells)
+  const cuts:Rect[]=[...down.map(q=>exposedWell(q.o)),...wells,...lifts]
   const roof=up.map(q=>q.o).concat(wells)
   const openings=up.concat(down).map(q=>q.o)
-  const posts:Rect[]=[...obstacles,...wells]
+  const posts:Rect[]=[...obstacles,...wells,...lifts]
   const free=(d:number,u:number,dx:number,dz:number)=>
     ![...openings,...posts].some(v=>d>=v.a-dz&&d<=v.z+dz&&u>=v.l-dx&&u<=v.r+dx)
   for(const q of down)hallHeader(q,f,y,true)
   for(const q of up)hallHeader(q,f,y,false)
   slab(area,cuts,(a,z,l,r)=>{
-    b.sweep(lex?tile:'cement',a,z,[[l,f],[r,f]],lex?0xc4b8a5:0xa79f91,lex?3.6576:1.829)
+    const finish=airport||parsons?ceramic(b,airport?'granite':'square'):lex?tile:'cement'
+    b.sweep(finish,a,z,[[l,f],[r,f]],airport?0xb4b0a5:parsons?0xb59c7e:lex?0xc4b8a5:0xa79f91,lex?3.6576:1.829)
     b.sweep('cement',a,z,[[l,f-.136],[r,f-.136]],0x79746d)
   })
   slab(area,roof,(a,z,l,r)=>{
-    b.sweep('cement',a,z,[[l,y],[r,y]],0xb8afa2,2.43)
+    const roof=airport||parsons?archerMaterial(b,airport?'panel':'slat'):'cement'
+    b.sweep(roof,a,z,[[l,y],[r,y]],airport?0xaaa9a8:0xb8afa2,parsons?1.2192:2.4384)
   })
   for(const k of [-1,1]){
     const edge=k<0?l:r
@@ -80,12 +85,17 @@ export function serviceHall(ctx:BayContext,rise:number,height:number,area:Rect,a
       return rect(d-p.width/2,d+p.width/2,edge-.08,edge+.08)
     })
     slab(rect(a,z,edge-.01,edge+.01),breaks,(from,to)=>{
-      b.sweep(tile,from,to,[[edge,f,.68],[edge,f+1.61,1.197],[edge,y,.71]],wall,1.829)
+      b.sweep(tile,from,to,[[edge,f,.68],[edge,f+1.61,1.197],[edge,y,.71]],wall,airport||parsons?1.2192:1.829)
+      if(airport||parsons){
+        b.box('base',center(from,to),edge,f+.091,.097,.182,to-from,base)
+        return
+      }
       for(const [h,t,shade] of [[.096,.192,base],[2.298,.131,paint],[2.43,.029,paint]]){
         b.sweep('paint',from,to,[[edge-k*.016,f+h-t*.5],[edge-k*.016,f+h+t*.5]],shade)
       }
     })
     const d=k<0?a:z
+    if(k===ctx.north*openEnd)continue
     if(id==='G06'){
       glassScreen(ctx,d,x,w,f,height)
       continue
@@ -102,7 +112,7 @@ export function serviceHall(ctx:BayContext,rise:number,height:number,area:Rect,a
   }
   // Light channels occupy the flat ceiling strips between the metal
   // beams. Stop the run before any up stair or escalator enclosure.
-  for(let d=a+.565;d<z-.219;d+=1.524){
+  if(!airport&&!parsons)for(let d=a+.565;d<z-.219;d+=1.524){
     slab(rect(d-.102,d+.102,l,r),roof,(p,q,u,v)=>{
       if(v-u<.081)return
       b.box('cement',center(p,q),center(u,v),y-.057,v-u,.127,q-p,0x9f978b)
@@ -113,6 +123,15 @@ export function serviceHall(ctx:BayContext,rise:number,height:number,area:Rect,a
   for(const u of lights){
     slab(rect(a,z,u-.161,u+.161),roof,(p,q,l,r)=>{
       if(r-l<.291)return
+      if(airport){
+        // Recessed fixtures in the black suspended panels.
+        for(let d=p+1.833;d<q-.637;d+=3.6576){
+          b.box('column',d,u,y-.046,.657,.092,1.241,0x514f4c)
+          b.box('lamp',d,u,y-.097,.586,.02,1.18,0xf0f2fb)
+          if(free(d,u,.44,.81))b.face('reflection',d,u,f+.008,.761,2.16,0,0xe5e9e6,-PI/2)
+        }
+        return
+      }
       b.sweep('steel',p,q,[[l,y],[l,y-.181],[r,y-.181],[r,y]],0x67655e)
       for(let d=p+.015;d<q-.098;d+=1.524){
         const length=Math.min(1.465,q-d-.039)
@@ -130,7 +149,15 @@ export function serviceHall(ctx:BayContext,rise:number,height:number,area:Rect,a
         for(const sideX of [3.924,8.443]){
           const u=x+side*sideX
           if(!free(d,u,.605,.544)||u<l+.658||u>r-.658)continue
-          pier(ctx,d,u,f,y,paint)
+          if(airport||parsons){
+            const turned=archerMaterial(b,'turned')
+            b.box('steel',d,u,center(f,y),.373,height,.373,0x95948e)
+            for(const k of [-1,1]){
+              b.face(turned,d+k*.188,u,center(f,y),.368,height-.1,k>0?PI:0)
+              b.face(turned,d,u+k*.188,center(f,y),.368,height-.1,k*PI/2)
+            }
+            b.box('base',d,u,f+.052,.391,.104,.391,0x6e6c6a)
+          }else pier(ctx,d,u,f,y,paint)
           posts.push(rect(d-.163,d+.163,u-.156,u+.156))
         }
         if(fourth&&i%6===0){

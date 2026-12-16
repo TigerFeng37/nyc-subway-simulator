@@ -45,8 +45,9 @@ test('construction cohorts preserve undated sites and the measured distribution 
       assert.equal(a[i+7],0)
     }
   }
-  assert.deepEqual(counts,[54395,93032,18364,18204,20883,1960])
-  assert.equal(inferred,1209)
+  // Includes 1,496 close street blocks on Archer, Queens Blvd and 42 St.
+  assert.deepEqual(counts,[54516,93896,18589,18361,20995,1977])
+  assert.equal(inferred,1218)
 })
 
 test('unknown year uses an equally tall nearby building of the same use when available',()=>{

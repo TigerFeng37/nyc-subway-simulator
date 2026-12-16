@@ -12,17 +12,18 @@ import {bulletsOf,destination,regularRoutes,routeNorth,tripEnd} from './scene/ny
 
 export type Change={link:Connection,dir:Dir}
 export type Option=Change&{route:Service,destination:string}
+export type Departure={id:string;route:Service;dir:Dir}
 export type PlatformChoice={
   where:'track'|'across'|'stairs'
   trains:Option[]
-  // The original train is held while walking. It is only a return
-  // action when the passenger is now at a different boarding edge.
+  // Reference service for the standalone station viewer.
   returnTo?:Service
 }
 type Edge={right:boolean,routes:string[],north:boolean,unloading:string[]}
 type Choices={left?:PlatformChoice,right?:PlatformChoice,stairs?:PlatformChoice}
 const cache=new WeakMap<Deck,Choices>()
 const alternateCache=new WeakMap<Deck,Choices>()
+const departures=new WeakMap<Deck,Choices>()
 
 function boardingEdges(course:Course,st:Platform,deck:Deck){
   const id=st.nyc!.id,plan=deck.panels.plan
@@ -61,7 +62,16 @@ function option(id:string,route:Service,north:boolean):Option{
   return {route,link:`to-${id}`,dir,destination:destination(id,routeLabel(route),heading,route)}
 }
 
-function choices(course:Course,st:Platform,deck:Deck,otherLevel:boolean){
+export function trainDestination({id,route,dir}:Departure){
+  return destination(id,routeLabel(route),routeNorth(id,route,dir<0),route)
+}
+
+export function edgeDeparture(edge:PlatformChoice|undefined,active:string,dir:Dir):Departure|undefined{
+  const option=edge?.trains.find(t=>'NYC'+t.route===active&&t.dir===dir)??edge?.trains[0]
+  if(option)return {id:option.link.slice(3),route:option.route,dir:option.dir}
+}
+
+function choices(course:Course,st:Platform,deck:Deck,otherLevel:boolean,all=false){
   const id=st.nyc!.id
   const active=course.line.code.slice(3) as Service
   const edges=boardingEdges(course,st,deck)
@@ -72,9 +82,10 @@ function choices(course:Course,st:Platform,deck:Deck,otherLevel:boolean){
   for(const edge of edges){
     const trains:Option[]=[]
     for(const stop of ids)for(const route of callsByStation[stop]){
-      if(route===active&&!deck.opposite&&!otherLevel||!serves(id,edges,edge,route))continue
+      if(!all&&route===active&&!deck.opposite&&!otherLevel||
+        !serves(id,edges,edge,route))continue
       const v=option(stop,route,edge.north)
-      if(route===active&&v.dir===course.dir)continue
+      if(!all&&route===active&&v.dir===course.dir)continue
       trains.push(v)
     }
     if(trains.length){
@@ -82,8 +93,8 @@ function choices(course:Course,st:Platform,deck:Deck,otherLevel:boolean){
       // platform. Describe the track they are standing beside.
       const original=!otherLevel&&!deck.opposite&&Math.abs(edge.right?deck.right:deck.left)<st.edge+.1
       result[edge.right?'right':'left']={
-        where:original||otherLevel?'track':'across',trains,
-        returnTo:original?undefined:active
+        where:all||original||otherLevel?'track':'across',trains,
+        returnTo:all||original?undefined:active
       }
     }
   }
@@ -96,6 +107,16 @@ function choices(course:Course,st:Platform,deck:Deck,otherLevel:boolean){
     if(trains.length)result.stairs={where:'stairs',trains}
   }
   return result
+}
+
+// Waiting is possible even at a one-service stop, and for the return
+// direction of the same line across a shared island.
+export function platformDepartures(course:Course,st:Platform,deck:Deck,x:number){
+  let at=departures.get(deck)
+  if(!at){at=choices(course,st,deck,true,true);departures.set(deck,at)}
+  const left=x-deck.left,right=deck.right-x
+  if(Math.min(left,right)>1.85)return
+  return left<right?at.left:at.right
 }
 
 export function platformChoice(course:Course,st:Platform,decks:Deck[],openings:Opening[],

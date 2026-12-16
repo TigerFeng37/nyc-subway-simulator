@@ -4,11 +4,16 @@
 import type {Course,Platform} from './course.ts'
 import {mix} from './lines.ts'
 import {citySpans} from './nyc-land.ts'
+import {forestSwitch,boulevardPitch} from './nyc-queens-points.ts'
 import {tubeSections} from './nyc-tubes.ts'
+import {jacksonCrossover} from './nyc-willets-points.ts'
+import {parkchester} from './nyc-pelham-rail.ts'
 
 export const trackPitch=3.86
+// Distance south of the Prospect Park island midpoint to the Q turnouts.
+export const brightonLocal=[387,452] as const
 export type Crossover={
-  start:number;end:number;a:number;z:number
+  start:number;end:number;a:number;z:number;pitch?:number
   before:Platform;after:Platform;first:number;last:number;returnIn:number;returnOut:number
 }
 type Crossings={areas:Crossover[];inbound:Map<Platform,Crossover>;outbound:Map<Platform,Crossover>}
@@ -35,10 +40,31 @@ function layout(c:Course){
     // interstations. The crossing still straddles the scenery boundary on
     // either side, so it must be selected by interval, never by station.
     const near=before.nyc!.id,far=after.nyc!.id
-    const towards=['D26','G08','R41','A09','M11','608','D03']
-    const delta=Math.min((end-start)/2,247)
-    const mid=towards.includes(near)?start+delta:towards.includes(far)?end-delta:(start+end)*.5
-    const area={before,after,start,end,a:mid-41.5,z:mid+41.5,first,last,returnIn,returnOut}
+    const towards=['G08','R41','A09','M11','608','D03']
+    // Take the middle pair before the dive to Bergen lower. The generic
+    // midpoint would put the crossover inside the closed platforms.
+    const bergen=c.line.code==='NYCFX'&&(near==='A41'||far==='A41')
+    const delta=Math.min((end-start)/2,bergen?205:247)
+    const park=near==='D26'?before:far==='D26'?after:undefined
+    const mid=park?park.d+c.dir*(brightonLocal[0]+brightonLocal[1])/2:bergen?(near==='A41'?start+delta:end-delta):
+      towards.includes(near)?start+delta:towards.includes(far)?end-delta:(start+end)*.5
+    const half=park?(brightonLocal[1]-brightonLocal[0])/2:41.5
+    const area:Crossover={before,after,start,end,a:mid-half,z:mid+half,first,last,returnIn,returnOut}
+    if(near==='G08'&&far==='F07'||near==='F07'&&far==='G08'){
+      const st=near==='G08'?before:after
+      const lo=st.d-c.dir*forestSwitch.a,hi=st.d-c.dir*forestSwitch.z
+      area.a=Math.min(lo,hi);area.z=Math.max(lo,hi)
+      area.pitch=boulevardPitch
+    }
+    if(c.line.code==='NYC7X'&&(near==='710'||far==='710')){
+      Object.assign(area,jacksonCrossover(near==='710'?before.d:after.d,c.dir))
+    }
+    if(c.line.code==='NYC6X'&&(near==='608'||far==='608')){
+      const d=near==='608'?before.d:after.d
+      const {near:a,far:z}=c.dir<0?parkchester.outbound:parkchester.inbound
+      area.a=d+(c.dir<0?a:-z)
+      area.z=d+(c.dir<0?z:-a)
+    }
     known.areas.push(area)
     known.inbound.set(after,area)
     known.outbound.set(before,area)
@@ -54,16 +80,16 @@ export function crossApproach(c:Course,st:Platform,branch:number){
   return cross&&branch>cross.start&&branch<cross.end?cross:undefined
 }
 // A shallow easement leads to a straight diagonal through the frog.
-export function pointProgress(area:Crossover,d:number){
+export function pointProgress(area:Pick<Crossover,'a'|'z'>,d:number){
   const t=Math.min(1,Math.max(0,(d-area.a)/(area.z-area.a)))
   const r=.23
   return t<r?.5*t*t/(r*(1-r)):t>1-r?1-.5*(1-t)**2/(r*(1-r)):(t-.5*r)/(1-r)
 }
 export function crossingOffset(area:Crossover,d:number,i:number){
-  return trackPitch*(mix(area.first,area.last,pointProgress(area,d))-i)
+  return (area.pitch??trackPitch)*(mix(area.first,area.last,pointProgress(area,d))-i)
 }
 export function crossingReturn(area:Crossover,d:number){
-  return trackPitch*mix(area.first-area.returnIn,area.last-area.returnOut,pointProgress(area,d))
+  return (area.pitch??trackPitch)*mix(area.first-area.returnIn,area.last-area.returnOut,pointProgress(area,d))
 }
 export function crossingTracks(area:Crossover,d:number){
   const {before,after,start,end,a,z,first,last}=area
@@ -71,7 +97,7 @@ export function crossingTracks(area:Crossover,d:number){
     const entering=d<a
     const {rails}=(entering?before:after).nyc!.decks!
     const t=Math.min(1,Math.max(0,entering?(d-start)/Math.min(a-start,196):(end-d)/Math.min(end-z,196)))
-    return rails.map((x,i)=>mix(x,trackPitch*((entering?first:last)-i),t*t*(3-2*t)))
+    return rails.map((x,i)=>mix(x,(area.pitch??trackPitch)*((entering?first:last)-i),t*t*(3-2*t)))
   }
   return before.nyc!.decks!.rails.map((_,i)=>crossingOffset(area,d,i))
 }

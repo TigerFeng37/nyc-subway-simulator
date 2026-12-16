@@ -3,18 +3,20 @@
 // increases toward Woodlawn, v toward the east side of River Avenue.
 import type {BayContext,Rect} from './nyc-bay.ts'
 import {atlasGround} from '../nyc-atlas.ts'
+import {riverShaft} from '../nyc-mixed-stations.ts'
 import {accessBay,wayfinding} from './union-stairs.ts'
 import {connector} from './union-gallery-signs.ts'
 import {registerLanding} from './union-gallery-layout.ts'
-import {gateArrow,towardExit,plate} from './union-signs.ts'
+import {gateArrow,towardExit} from './union-signs.ts'
 import {concourse,concourseStair,routeHeader,hallWalk,enclosedHall,paidGate,stationBooth,type Hall} from './outdoor-concourse.ts'
 import {type Axis,member} from './outdoor-frame.ts'
 import {across,center,directions} from './outdoor-members.ts'
 import {entryBoard,streetLift,streetStair} from './outdoor-vestibule.ts'
+import {landscape} from './river-art.ts'
 import {yankeeStadium} from './outdoor-stadium.ts'
 
 const dark=0x1d2628,green=0x21564d,teal=0x295e5c,steel=0x455552,stone=0xafa797
-const chrome=0xaaa99e,ivory=0xe1dac7,black=0x1a201e,glass=0x86a2a7,drop=4.662
+const ivory=0xe1dac7,black=0x1a201e,glass=0x86a2a7,drop=4.662
 const title='161 Street–|Yankee Stadium'
 const main:Hall={start:-27.737,end:2.137,left:-10.288,right:9.826,
   door:[[-1,-22.226,5.724],[1,-21.542,5.843],[1,-6.741,4.117]],
@@ -23,6 +25,10 @@ const event:Hall={...main,start:-83.209,end:-51.504,left:-11.429,
   door:[[-1,-59.556,5.974],[-1,-75.988,5.974]],base:steel}
 const stepWidth=2.116
 export const riverDrop=drop,jeromeRise=8.262,esFoot=11.146,esHead=-4.742,esCentre=11.533
+export const woodlawnLift={d:riverShaft.d,x:riverShaft.x,code:'EL132'}
+export const brooklynLift={d:-6.664,x:-8.725,code:'EL133'}
+export const well=({d,x}:typeof woodlawnLift):[number,number,number,number]=>
+  [d-1.273,d+1.273,x-1.271,x+1.271]
 const piers=[-82.797,-71.199,-64.067,-52.398,-27.534,-19.762,-10.69,1.462]
 
 export function yankeeAccess(ctx:BayContext){
@@ -37,11 +43,11 @@ export function yankeeAccess(ctx:BayContext){
   const stadium=towardExit(b,'Yankee Stadium')
   for(const [u,s] of [[-77.317,-1],[-57.322,1]])
     concourseStair(ctx,drop,u,s,x(side),stepWidth,stadium,low,green)
-  const u=east?-1.324:-6.664,v=east?8.182:-8.725
-  const code=east?'EL132':'EL133'
-  openings.push({...rect(u-1.273,u+1.273,v-1.271,v+1.271),opening:'both'})
-  const a=along(u,v)
-  streetLift(a,0,0,0,drop,code,low,east?'Mezzanine & B D':'To mezzanine',-1)
+  const car=east?woodlawnLift:brooklynLift
+  openings.push({...rect(...well(car)),opening:'both'})
+  const a=along(car.d,car.x)
+  const lobby=wayfinding(b,east?'Woodlawn 4 & B D':'Manhattan 4','',car.code)
+  streetLift(a,0,0,0,drop,car.code,lobby,east?'Mezzanine & B D':'To mezzanine',-1,true)
   // Green enclosure and louvred machine penthouse above the standing seam.
   for(const k of directions){
     a.box('column',0,k*1.255,drop+3.387,.123,1.201,2.552,green)
@@ -247,44 +253,6 @@ export function yankeeEscalators(ctx:BayContext){
   return built
 }
 
-// An original geometric study of the IRT tile recess. The skewed stone
-// returns, overhead strip and reflecting surfaces are physical elements.
-function recess(a:Axis){
-  const {box,at,b,sign}=a
-  const art=plate(b,'outdoor-414-gallery',1904,352,(p,w,h)=>{
-    p.fillStyle='#ece9d9';p.fillRect(0,0,w,h)
-    for(let i=0;i<99;i++)for(let j=0;j<18;j++){
-      const x=i*(w/99),y=j*(h/18),u=x/w,f=y/h
-      const t=.061*Math.sin(.617*i+4.321*j)+.045*Math.sin(17*i-71*j)
-      const sea=f<.31+.071*Math.sin(5*u)
-      const tile=sea?`hsl(${135+75*u} 29% ${30+t*142}%)`:
-        `hsl(${38+9*u} 60% ${55+22*u+t*102}%)`
-      p.fillStyle=f>.876?'#e8e3d4':tile
-      p.fillRect(x,y,w/99-1,h/18-1)
-    }
-    p.strokeStyle='#e5ddc6';p.lineWidth=4
-    for(let j=0;j<7;j++){
-      p.beginPath();p.moveTo(0,h*(.34+j*.056));p.lineTo(w,h*(.34+j*.079));p.stroke()
-    }
-    for(let i=-8;i<=18;i++){
-      p.beginPath();p.moveTo(w/2+(i-5)*94,h*.34);p.lineTo(w/2+(i-5)*204,h*.86);p.stroke()
-    }
-    p.fillStyle='#23282a';p.fillRect(0,h*.879,w,9)
-  })
-  box('paint',0,0,1.334,10.594,2.621,.167,ivory)
-  sign(art,.104,0,1.326,10.336,1.918,1)
-  for(const s of directions){
-    const v=s*5.258
-    box('paint',.191,v,1.356,.184,2.59,.367,dark)
-    box('column',.307,v,1.362,.045,2.603,.058,green)
-  }
-  member(b,'paint',at(.211,-5.154,2.489),at(.211,5.154,1.75),.31,.39,ivory)
-  member(b,'steel',at(.223,-5.144,2.278),at(.223,5.144,1.539),.359,.043,chrome)
-  box('paint',.175,0,.238,10.547,.319,.289,stone)
-  box('column',.218,0,.419,10.552,.058,.277,green)
-  for(const s of directions)box('lamp',.389,s*2.403,2.502,3.187,.062,.128,0xf8f6e0)
-}
-
 function posts(ctx:BayContext){
   const {along,at,x,h}=concourse(ctx,drop),{b}=ctx
   const low=atlasGround('414')-h
@@ -326,14 +294,14 @@ export function yankeeRooms(ctx:BayContext){
 
 export function yankeeHouse(ctx:BayContext){
   const {rect,along,out}=concourse(ctx,drop)
-  enclosedHall(ctx,drop,main)
+  enclosedHall(ctx,drop,main,[rect(...well(woodlawnLift))])
   enclosedHall(ctx,drop,event)
   const flights=ctx.openings.filter(q=>q.rise===drop)
   const {rooms,blocks}=yankeeRooms(ctx)
   posts(ctx)
   hallWalk(ctx,drop,rooms,blocks,[{...rect(-8.342,-5.153,10.023,12.872),station:'to-D11'}],flights)
   stationBooth(out(-25.892,-8.986,-1),0,0,green)
-  recess(along(-27.413,0))
+  landscape(along(-27.413,0))
   egress(ctx)
   eventStairs(ctx)
   yankeeEscalators(ctx)

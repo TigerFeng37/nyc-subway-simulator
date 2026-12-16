@@ -1,14 +1,38 @@
-import type { Line } from './lines.ts'
+import { clamp, type Line } from './lines.ts'
 import type { Simulation, EventName } from './simulation.ts'
 import { spanAt } from './nyc-land.ts'
 
 type Listener = 'cab' | 'passenger' | 'window' | 'exterior' | 'front' | 'platform'
 type Perspective = { ear?:number; walked?:number; separation?:number; announcements?:boolean }
 type Bank = { index:{rate:number; regions:Record<string,[number,number]>}; pcm:ArrayBuffer }
-type Command = ReturnType<typeof acousticFrame> | ReturnType<typeof acousticEvent> | { type:'pa'; bank:Bank } | { type:'dispose' }
+type Command = ReturnType<typeof acousticFrame> | ReturnType<typeof acousticEvent> |
+  { type:'vehicle'; vehicle:ReturnType<typeof soundVehicle> } | { type:'pa'; bank:Bank } | { type:'dispose' }
 type Fallback = {
   receive:(command:Command)=>void
   render:(left:Float32Array, right:Float32Array, offset:number, size:number)=>void
+}
+
+// Sample both trucks of each car. At a platform the loudest pair changes
+// as the train passes. Opposite bends in a crossover cancel pan, not sound.
+function wheelContact(sim:Simulation, ear:number) {
+  const { course, position } = sim
+  const { lengthOfCar:length, halfTrain:half } = course
+  const { count = 1, truckSpacing = length * .68 } = course.line.train
+  // Separation from the whole train is already applied by the mixer.
+  const listener = clamp(ear, position-half, position+half)
+  let weight = 0, signed = 0, energy = 0
+  for (let i = 0; i < count; i++) {
+    const centre = position + half - length * (i+.5)
+    for (let side = -1; side <= 1; side += 2) {
+      const truck = centre + side * truckSpacing * .5
+      const near = 1 / (1 + ((truck-listener) / 9) ** 2)
+      const bend = clamp(course.curvature(truck), -.016, .016)
+      weight += near
+      signed += near * bend
+      energy += near * bend * bend
+    }
+  }
+  return {curve:signed / weight, wheelCurve:Math.sqrt(energy / weight)}
 }
 
 // The simulation tracks the centre of the whole formation. Position acoustic
@@ -24,14 +48,13 @@ export function acousticFrame(sim:Simulation, camera:Listener, paused:boolean, v
   const room=sim.cityHall?.room(ear)
   const clearance = room?.clearance ?? Math.abs(ear - nearest.d) - nearest.half
   const station = Math.max(0, Math.min(1, (25 - clearance) / 36))
-  const curve = (course.curvature(centre - 5) + 2 * course.curvature(centre) + course.curvature(centre + 5)) * .25
-  const drive = sim.phase === 'driving' && sim.mode === 'drive'
+  const drive = sim.mode === 'drive' && (sim.phase === 'driving' || sim.phase === 'closed')
   const traction = sim.autoBraking ? 0 : Math.max(0, drive ? sim.notch / 5 : sim.accel * 3.6 / course.line.accel)
   const braking = Math.max(0, drive ? -sim.notch / 8 : -sim.accel * 3.6 / course.line.brake)
   return {
     type:'frame' as const, at:sim.elapsed, speed:sim.speed, position:centre, camera,
     half:course.halfTrain, earOffset:ear - sim.position, passing,
-    rate, paused, volume, station, clearance, tunnel:Number(course.tunnel(ear)), curve,
+    rate, paused, volume, station, clearance, tunnel:Number(course.tunnel(ear)), ...wheelContact(sim, ear),
     bridge:Number(!!course.line.nyc && !!spanAt(course,ear)),
     walked:perspective.walked ?? 0, separation:perspective.separation ?? 0,
     phase:sim.phase, dwell:sim.dwell, closeIn:sim.autoCloseIn, approaching:sim.approaching,
@@ -44,7 +67,7 @@ export function acousticFrame(sim:Simulation, camera:Listener, paused:boolean, v
 
 export function acousticEvent(name:EventName, sim:Simulation) {
   return { type:'event' as const, name, at:sim.elapsed, side:sim.current.side,
-    movingEdge:sim.current.nyc?.id==='635'&&sim.course.dir>0 }
+    manual:sim.mode==='drive', movingEdge:sim.current.nyc?.id==='635'&&sim.course.dir>0 }
 }
 
 // Model keys such as E and G can also be route names. Route identity
@@ -77,6 +100,7 @@ export class RailAudio {
   private pending?:Promise<void>
   private latest?:ReturnType<typeof acousticFrame>
   private cues:Command[]=[]
+  private loadSpeech?:()=>void
 
   constructor(context:AudioContext | undefined, line:Line, resource:(path:string)=>string = path=>path) {
     this.ctx = context
@@ -84,6 +108,15 @@ export class RailAudio {
     this.resource = resource
   }
   get ready() { return !!this.connected }
+  prepareTrain(train:Line['train']){
+    if(this.loadSpeech&&propulsion(train.series,Number(train.number))!=='cam')this.loadSpeech()
+  }
+  changeLine(line:Line){
+    this.line=line
+    const vehicle=soundVehicle(line)
+    this.post?.({type:'vehicle',vehicle})
+    if(vehicle.route&&vehicle.motor!=='cam')this.loadSpeech?.()
+  }
   init():Promise<void> {
     return this.pending ??= this.start().catch(error => {
       if (!this.abort.signal.aborted) console.warn('Could not initialize train audio', error)
@@ -117,13 +150,15 @@ export class RailAudio {
     // press made during startup. Slow speech downloads never block effects.
     let pendingSpeech:Bank | undefined
     const installSpeech = (bank:Bank) => this.post!({type:'pa',bank}, [bank.pcm])
-    if (vehicle.route && vehicle.motor !== 'cam') {
+    this.loadSpeech=()=>{
+      this.loadSpeech=undefined
       void optional(paPath).then(bank => {
         if (!bank || signal.aborted) return
         if (this.post) installSpeech(bank)
         else pendingSpeech = bank
       })
     }
+    if (vehicle.route && vehicle.motor !== 'cam') this.loadSpeech()
     const [field, city] = await Promise.all([
       bank('/audio/field','/audio/regions'), vehicle.route ? optional('/audio/nyc') : undefined,
     ])
@@ -141,7 +176,8 @@ export class RailAudio {
         if (signal.aborted) return
         const node = new AudioWorkletNode(ctx, 'nyc-rail', {
           numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[2],
-          processorOptions:vehicle,
+          // A transfer can finish while the shared banks are downloading.
+          processorOptions:soundVehicle(this.line),
         })
         node.port.postMessage({ type:'bank', ...banks }, city ? [field.pcm,city.pcm] : [field.pcm])
         this.connected = node
@@ -159,7 +195,7 @@ export class RailAudio {
       const absolute = new URL(moduleUrl, location.href).href
       const { RailMixer } = await import(/* @vite-ignore */ absolute)
       if (signal.aborted) return
-      const engine:Fallback = new RailMixer(ctx.sampleRate, {...vehicle,...banks})
+      const engine:Fallback = new RailMixer(ctx.sampleRate, {...soundVehicle(this.line),...banks})
       const node = ctx.createScriptProcessor(2048, 0, 2)
       node.onaudioprocess = event => {
         const left = event.outputBuffer.getChannelData(0), right = event.outputBuffer.getChannelData(1)

@@ -4,9 +4,10 @@
 import type {BayContext,Opening} from './nyc-bay.ts'
 import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,MeshStandardMaterial} from 'three'
 import {outdoorLevelRise} from '../nyc-atlas.ts'
-import {type Batch} from './geometry.ts'
+import {PI,type Batch} from './geometry.ts'
 import {accessBay} from './union-stairs.ts'
-import {controlEntry,stairPanel,towardTransfer} from './union-signs.ts'
+import {drawBullet} from '../nyc-brand.ts'
+import {controlEntry,stairPanel,towardTransfer,plate,label} from './union-signs.ts'
 import {registerFlight,registerLevel} from './atlas-levels.ts'
 import {flushPanel} from './nyc-sign-placement.ts'
 import {concourse,concourseStair,enclosedHall,paidGate,stationBooth} from './outdoor-concourse.ts'
@@ -93,13 +94,67 @@ export function aquariumAccess(ctx:BayContext){
   if(h)ctx.blocks.push(rect(75.742,76.014,7.335,10.112))
 }
 
+// Looking out from the sea side, the intermediate rails swing clear
+// of the platform edge. The angled windscreen bays keep the horizon
+// visible from the upper deck. Their outer crests meet the folded
+// screen below instead of hiding it behind another frosted wall.
+function seaWindows(ctx:BayContext,a:number,z:number,x:number,s:number,low:boolean){
+  const {b,f,north,deck}=ctx
+  const n=Math.ceil((z-a)/2.157),step=(z-a)/n
+  const glass='aquarium-sea-window'
+  if(!b.kit.has(glass))b.kit.set(glass,new MeshStandardMaterial({
+    roughness:.213,metalness:.082,side:DoubleSide,transparent:true,opacity:.311,depthWrite:false,vertexColors:true
+  }))
+  b.ownSign(glass)
+  b.sweep('column',a,z,[[x,f-.341],[x,f+.167]],teal,.927)
+  const at=(i:number,k:number)=>{
+    const d=a+i*step,u=(d-deck.d)*north
+    const tide=.5+.5*Math.cos((u+47.63)*.1965)
+    const strong=Math.max(0,1-Math.abs(u+55.62)/33)
+    const height=low?1.344:3.027+.132*tide
+    const out=[.018,.18+.343*tide+strong*.583,.042+.44*strong][k]
+    const y=k===0?.139:k===1?low?.644:1.153+.246*tide:height
+    return b.coord(d,x-s*out,f+y)
+  }
+  const pos:number[]=[],tint:number[]=[]
+  for(let i=0;i<=n;i++){
+    if(i>0&&i<n)for(const k of [0,1]){
+      const p=at(i,k)
+      b.rod('column',p,at(i,k+1),.057,teal,.098)
+      b.rod('steel',p,b.coord(a+step*i,x,p.y-b.coord(a+step*i,x,0).y),.032,silver)
+    }
+    if(i===n)continue
+    for(const k of [0,1]){
+      const p=at(i,k),q=at(i+1,k),r=at(i+1,k+1),t=at(i,k+1)
+      b.rod('column',p,q,.063,teal,.081)
+      if(k===1)b.rod('column',t,r,.064,teal,.078)
+      const forward=(i+k)%2
+      const ink=new Color(k?0x95c1aa:0x599780)
+      b.rod('column',forward?p:t,forward?r:q,k?.029:.042,teal,.067)
+      for(const [j,v] of (forward?[p,q,r,p,r,t]:[p,q,t,q,r,t]).entries()){
+        if(j===3)ink.multiplyScalar(.762)
+        pos.push(v.x,v.y,v.z)
+        tint.push(ink.r,ink.g,ink.b)
+      }
+    }
+  }
+  const geometry=new BufferGeometry()
+  geometry.setAttribute('position',new Float32BufferAttribute(pos,3))
+  geometry.setAttribute('color',new Float32BufferAttribute(tint,3))
+  geometry.computeVertexNormals()
+  b.ownMesh(geometry,b.kit.material(glass))
+  b.pipe('steel',a,z,x,f+1.097,.043,silver)
+  for(let d=a;d<z;d+=step)b.box('column',d,x,f+.585,.102,1.071,.114,teal)
+}
+
 function screen(ctx:BayContext,a:number,z:number,x:number,s:number,low:boolean){
   const {b,f}=ctx
+  if(ctx.deck.uptown)return seaWindows(ctx,a,z,x,s,low)
   const height=low?1.393:3.188
   // Frosted sea-green panels with a lower diagonal truss and continuous
   // sill. The upper windbreak falls away at the open end of the canopy.
   b.sweep('column',a,z,[[x,f-.528],[x,f+.093]],teal,1.19)
-  b.sweep(exteriorSkin(b,'glass-block'),a,z,[[x,f+.077],[x,f+height]],0xa9b292,4.146)
+  b.sweep(exteriorSkin(b,'glass-block'),a,z,[[x,f+.077],[x,f+1.231]],0xa9b292,4.146)
   b.sweep('glass',a,z,[[x+s*.027,f+.079],[x+s*.027,f+height]],0xc5d8ad)
   for(const h of [.108,1.22,height])girder(b,a,z,x,f+h,.097,.086,teal)
   const n=Math.max(1,Math.ceil((z-a)/1.866)),step=(z-a)/n
@@ -170,10 +225,70 @@ function outsideStair(b:Batch,a:ReturnType<typeof axis>,width:number,rise:number
   }
 }
 
+function junction(ctx:BayContext,westEnd:boolean){
+  const {b}=ctx
+  const {along,out}=concourse(ctx,westEnd?west:east)
+  const board=(k:number)=>{
+    const direction=k>0?'Manhattan':'Coney Island'
+    return plate(b,'aquarium-landing-'+k,1130,239,(c,w,h)=>{
+      c.fillStyle='#121819';c.fillRect(0,0,w,h)
+      c.fillStyle='#fff';c.fillRect(0,4,w,4)
+      drawBullet(c,'F',67,65,45);drawBullet(c,'Q',67,176,45)
+      label(c,direction,136,66,68,430,'#fff','left',600)
+      label(c,direction,136,177,68,430,'#fff','left',600)
+      label(c,'Lower level',621,66,61,475,'#fff','left',500)
+      label(c,'Upper level',621,177,61,475,'#fff','left',500)
+    })
+  }
+  if(westEnd){
+    for(const s of directions){
+      const a=out(-77.065,3.113*s,s)
+      a.box('paint',0,0,2.316,2.964,.576,.117,dark)
+      a.sign(board(s),-.076,0,2.317,2.852,.533,-1)
+      a.sign(board(-s),.076,0,2.317,2.852,.533,1)
+      for(const v of [-1.058,1.058])a.box('steel',0,v,2.59,.055,.267,.042,teal)
+    }
+    // A striped tile return and a framed subway diagram opposite
+    // the turnstiles break up the solid end of the stair enclosure.
+    const q=along(-84.414,-.813,1)
+    q.box('column',0,0,1.438,2.146,1.718,.104,teal)
+    const map=plate(b,'west-eight-route-diagram',762,552,(c,w,h)=>{
+      c.fillStyle='#e4e7de';c.fillRect(0,0,w,h)
+      c.fillStyle='#101516';c.fillRect(0,0,w,74)
+      label(c,'West 8 St–NY Aquarium',22,38,48,w-44,'#fff','left',640)
+      c.fillStyle='#9acdd3';c.fillRect(0,417,w,h-417)
+      for(let j=0;j<16;j++){
+        c.fillStyle='#d1d5c9';c.fillRect(34+j*47,83,29,299)
+      }
+      for(const s of directions){
+        c.lineWidth=14;c.strokeStyle=s>0?'#ffd135':'#f07121'
+        c.beginPath();c.moveTo(93,240+13*s);c.lineTo(413,240+13*s)
+        c.lineTo(s>0?701:488,s>0?253:105);c.stroke()
+        drawBullet(c,s>0?'Q':'F',s>0?698:491,s>0?253:120,32)
+      }
+      for(const x of [93,392]){
+        c.fillStyle='#17212a';c.fillRect(x-13,213,26,55)
+        c.fillStyle='#fff';c.fillRect(x-9,217,18,47)
+      }
+      label(c,'Stillwell Av',21,300,31,248,'#102229','left',550)
+      label(c,'W 8 St',330,300,31,211,'#102229','left',650)
+      label(c,'Atlantic Ocean',w/2,477,36,w-50,'#336c8e','center',630)
+    })
+    q.sign(map,.067,0,1.441,2.028,1.615,1)
+  }else{
+    const a=along(109.44,7.678,1)
+    a.box('paint',0,0,2.308,3.683,.573,.109,dark)
+    a.sign(board(1),.063,0,2.307,3.527,.523,1)
+    a.sign(controlEntry(b,'FQ','West 5 St & Brighton Av'),-.063,0,2.307,3.522,.531,-1)
+    for(const x of [-1.453,1.453])a.box('steel',0,x,2.598,.057,.227,.054,silver)
+  }
+}
+
 function westHall(ctx:BayContext){
   const {b}=ctx,{point,out,along,h}=concourse(ctx,west)
   enclosedHall(ctx,west,{start:-84.6,end:-63.327,left:-8.438,right:11.88,
     door:[[1,-74.161,7.819]],color:teal,pane:pale,base:cream})
+  junction(ctx,true)
   stationBooth(along(-80.955,5.36),0,0,teal)
   paidGate(out(-74.196,7.919),7.702,5,'West 8 St','FQ',stairPanel(b,ctx.deck.panels,-74,true,''))
   const a=out(-74.328,11.86)
@@ -200,6 +315,7 @@ function eastHall(ctx:BayContext){
     b.box('column',center(room.a,room.z),x(8.739),f+3.11,3.152,.256,7.456,teal)
     return
   }
+  junction(ctx,false)
   const hall={start:88.118,end:113.781,left:3.408,right:10.567,
     door:[[1,109.269,4.937]] as [number,number,number][],color:teal,pane:pale,base:cream}
   const escalator=rect(land,land+motor,7.898,9.638)
@@ -268,7 +384,7 @@ function wave(ctx:BayContext){
   }))
   b.ownSign(pane)
   const at=(i:number,k:number)=>{
-    const t=i/n,w=Math.sin(2*Math.PI*t),u=-84.626+t*59.476
+    const t=i/n,w=Math.sin(2*PI*t),u=-84.626+t*59.476
     return point(u,10.327+.832*w+Math.sin(k*Math.PI/2)*1.661,
       f-2.912+2.379*w+1.828*k+.51*Math.sin(10.11*t+k*.421))
   }

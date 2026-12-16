@@ -128,7 +128,7 @@ function pendant(ctx:BayContext,d:number,x:number,h:number,c:number,k:number,alo
 export function streetLamp(ctx:BayContext,d:number,x:number,style:Finish){
   const {b,id,f,deck}=ctx
   const line=atlasStops[id].line
-  const traditional=atlasStops[id].division==='IRT'&&line!=='Flushing'&&line!=='Dyre Av'||
+  const traditional=id==='D40'||atlasStops[id].division==='IRT'&&line!=='Flushing'&&line!=='Dyre Av'||
     ['Rockaway','6th Av - Culver','Livonia','Jamaica'].includes(line)&&!['J19','J20','J21','J22','J23','J24'].includes(id)
   const nickel=['101','103','104','106','107','108','109','116','205','206','207','208','209','210','212','213','214','215','216'].includes(id)
   const c=id==='H04'?style.metal:nickel?0xb7bdb7:traditional?green:style.roof==='glass'||line==='Flushing'?ink:galv

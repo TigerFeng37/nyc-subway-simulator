@@ -14,9 +14,11 @@ Both islands are 184 m long and 5.32 m wide in the model. The rail centers lie 1
 * Ride a 7 toward Hudson Yards. Leaving the lower level, look through the steelwork toward Silvercup Studios. The Queens-bound 7 track remains overhead around the southward bend toward Court Square.
 * Ride an N or W toward Manhattan. The lower BMT track bends across the old approach and rejoins its companion on the ramp into the 60 Street tunnel. On the opposite trip the Astoria-bound train climbs onto the upper island.
 * Start on the upper level facing east. Both upper roads pass through a double crossover. Continuing east, the N/W turns north toward 39 Av. The Flushing line continues toward Sunnyside. The lower roads have no connection between the two divisions.
-* To change trains on foot, use the stairs to change direction and cross the island to change division. The service selector at an edge uses that edge's routes and destinations. See [paid mezzanine, stairs and lifts](Queensboro-Access.md).
+* To change trains on foot, use EL479 or the stairs to change direction and cross the island to change division. The service selector at an edge uses that edge's routes and destinations. See [paid mezzanine, stairs, bridges and lifts](Queensboro-Access.md).
 
 ## Track model
+
+[Andrew Lynch’s full track map](https://www.vanshnookenraggen.com/_index/docs/NYC_full_trackmap.pdf) confirms the upper scissors east of the two islands, separate Manhattan-bound roads below and the BMT crossover west of the station. The disused north half appears as framing only.
 
 The local longitudinal coordinate increases toward Queens, with zero at the station mark. [The alignment module](../../src/nyc-plaza.ts) integrates the bearings of each line at one-metre spacing. Both line choices use the same four running roads, with independent horizontal offsets and heights. The player and the train moving in the opposite direction follow the active line. The two other consists follow the neighboring line around its own bends. Arc length places the trucks of each car on the correct road. An N or W cannot run through the transfer crossover onto the 7. The turnout rails and [wayside indications](../../src/scene/plaza-wayside.ts) are visual details. The signals do not implement interlocking or enforce speed.
 
@@ -37,4 +39,4 @@ The spans, gradients, switch leads, girder depths and equipment positions are fi
 
 ## Regression checks
 
-Run `node --test tests/nyc-plaza.test.mjs tests/nyc-sign-plaza.test.mjs` with the project's Node version. Eight route and direction combinations check the same physical islands, both return tracks, independent arrivals and continuous grades. The mesh test casts rays against the actual running railheads, roof clearance and swept car corners on both sides of the junction. The walking checks cover the stairs, route choices and mezzanine.
+Run `ATLAS_RAYS=1 node --test tests/nyc-plaza*.test.mjs tests/nyc-sign-plaza.test.mjs` with the project's Node version. Eight route and direction combinations check the same physical islands, both return tracks, independent arrivals and continuous grades. The mesh tests cast rays against the running railheads, roof clearance and swept car corners on both sides of the junction. The walking checks follow the elevator to both islands, cross both bridges, ride to the street and return on foot.

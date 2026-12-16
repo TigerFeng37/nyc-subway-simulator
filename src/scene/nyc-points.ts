@@ -1,7 +1,9 @@
 // Turnout details drawn in rail coordinates so the fasteners, long ties
 // and check rails have the same orientation as a car's wheelsets.
 import type {Batch} from './geometry.ts'
-import {crossingOffset,crossingReturn,type Crossover} from '../nyc-crossovers.ts'
+import {mix} from '../lines.ts'
+import type {StationPoint} from '../nyc-station-points.ts'
+import {crossingOffset,crossingReturn,pointProgress,type Crossover} from '../nyc-crossovers.ts'
 
 type Shift=(d:number)=>number
 export function turnoutGear(b:Batch,start:number,end:number,lo:number,hi:number,
@@ -61,4 +63,16 @@ export function crossingDetail(b:Batch,start:number,end:number,area:Crossover,dr
   }
   cross(area.first,area.last,()=>0)
   cross(area.returnIn,area.returnOut,d=>crossingReturn(area,d))
+}
+
+export function stationPointDetail(b:Batch,start:number,end:number,q:StationPoint,
+                                   positions:(d:number)=>number[],draw:(shift:Shift)=>void,sleepers=true){
+  const connect=(i:number,j:number,ties:boolean)=>{
+    const from=(d:number)=>positions(d)[i],to=(d:number)=>positions(d)[j]
+    const shift=(d:number)=>mix(from(d),to(d),pointProgress(q,d))
+    draw(shift)
+    turnoutGear(b,start,end,q.a,q.z,from,to,shift,true,true,ties)
+  }
+  connect(q.i,q.j,sleepers)
+  if(!q.single)connect(q.j,q.i,false)
 }

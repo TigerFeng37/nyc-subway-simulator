@@ -24,7 +24,7 @@ export function oldSide(ctx:BayContext,q:Remnant){
   const upper=north>0?z:a,lower=north>0?a:z
   const end=upper-north*fraction*(z-a),low=Math.min(end,upper),high=Math.max(end,upper)
   const rear=far-k*.17,front=near+k*.64,edge=near-k*.289
-  const eave=f+3.26,ridge=eave+.455
+  const eave=f+(id==='101'||id==='601'?3.517:3.26),ridge=eave+.455
   // Lattice joists and open knee braces carry the outside platform above
   // the transverse bent. The gap permits a clear view down to the avenue.
   for(const x of [near+k*.24,far-k*.27]){

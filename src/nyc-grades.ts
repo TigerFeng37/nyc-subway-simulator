@@ -11,6 +11,8 @@ import {tubePlans} from './nyc-tubes.ts'
 import {junctionRise} from './nyc-broadway-junction.ts'
 import {bridgeCrest} from './nyc-east-river.ts'
 import {expressDrop} from './nyc-trackwork.ts'
+import {battery} from './nyc-disused.ts'
+import {manor} from './nyc-queens-branch.ts'
 import type {Site} from './union.ts'
 
 export const bridges:Record<string,[number,number,number]>={
@@ -77,6 +79,13 @@ function network(sites:Record<string,Site>,patterns:Marks,corridor:(r:Service)=>
         if(bridge){
           const man=id==='Q01'||id==='D22'
           pin(bridge[2],bridgeCrest(man),0,man?'Manhattan':'Williamsburg')
+        }
+        // Hold the old level through the loop junction, then dive under
+        // the Battery in the separate approach to the 2009 terminal.
+        if(link==='139/142')pin((battery.toe+battery.split)/2,altitude-.69,(battery.split-battery.toe)/2)
+        if(link==='J14/J15'){
+          pin(manor.crossing,manor.over,13.44,'Brooklyn Manor')
+          pin(381,22.79,2,'Brooklyn Manor west')
         }
         if(link==='H03/H04')pin(1834,7.83,66)
         if(link==='H04/H06'||link==='H04/H12')pin(1450,7.83,66,'South Channel')

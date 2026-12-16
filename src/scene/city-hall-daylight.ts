@@ -197,6 +197,7 @@ export class CityHallDaylight{
   readonly crown=new Vector3()
   readonly slope=new Vector2()
   private panes=new Map<MeshStandardMaterial,number>()
+  private restore:(()=>void)[]=[]
   constructor(loop:CityHallLoop,kit:Surfaces,train:Train,rooms:Rooms){
     this.middle=loop.bay(hall.stairs)
     const mid=loop.frame(this.middle)
@@ -215,7 +216,8 @@ export class CityHallDaylight{
     const bind=(m:Material,kind:string,windows?:Vector4[])=>{
       if(!(m instanceof MeshStandardMaterial)||used.has(m))return
       used.add(m)
-      const before=m.onBeforeCompile,key=m.customProgramCacheKey()
+      const before=m.onBeforeCompile,original=m.customProgramCacheKey,key=m.customProgramCacheKey()
+      this.restore.push(()=>{m.onBeforeCompile=before;m.customProgramCacheKey=original;m.needsUpdate=true})
       m.customProgramCacheKey=()=>key+'-hall-'+kind+this.cars.length+'-'+(windows?.length??0)
       m.onBeforeCompile=function(shader,renderer){
         before.call(this,shader,renderer)
@@ -241,6 +243,12 @@ export class CityHallDaylight{
       const body=mesh.parent?.name==='body'&&mesh.material.name!=='glass'
       bind(mesh.material,'TRAIN',body?(train.layout[i].cab?cab:coach):undefined)
     })
+  }
+  // Car materials are shared across services. Drop the loop's projected
+  // glass and car uniforms before the stock returns to ordinary service.
+  dispose(){
+    for(const reset of this.restore)reset()
+    this.restore.length=0
   }
   update(sun:Sun,train:Train,first:number){
     const {x,z,shaft,wash}=hallSun(sun)

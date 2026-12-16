@@ -19,6 +19,7 @@ import {coneySite,coneyAnchor} from '../nyc-coney.ts'
 import {coneyYard} from './outdoor-coney.ts'
 import {inConeyPark,inConeyYard} from './outdoor-coney-data.ts'
 import {yardInset} from './sunnyside-ground.ts'
+import {irtYard,type YardFootprint} from '../nyc-irt-yards.ts'
 import {smithVista,onCourtStreet} from './smith-vista.ts'
 import {citiField,inCitiField} from './willets-citi.ts'
 import {tennisCenter,inTennisCenter} from './willets-tennis.ts'
@@ -27,6 +28,7 @@ import {worldsFair,fairBuilding} from './willets-fair.ts'
 import {willets} from './willets.ts'
 import {vanWyck,inVanWyck} from './willets-van-wyck.ts'
 import {coronaPaving,coronaBuilding} from './willets-ground.ts'
+import {woodsideCanopy} from '../nyc-woodside.ts'
 import {yankeePlaza,inYankeePlaza} from './yankee-plaza.ts'
 import {arverneEast,arverneBuilding,arvernePlanting} from './arverne-east.ts'
 import {manhattanville,inManhattanville} from './manhattanville-vista.ts'
@@ -41,6 +43,7 @@ export const landmarkRange=1650
 export class StationViews{
   private sites:Site[]=[]
   private yard=false
+  private irt?:YardFootprint
   private coney=false
   private willets=false
   private bronx=false
@@ -52,6 +55,7 @@ export class StationViews{
   private kit:Surfaces
   constructor(scene:T.Scene,c:Course,kit:Surfaces){
     this.scene=scene;this.c=c;this.kit=kit
+    this.irt=irtYard(c)
     for(const span of citySpans(c)){
       if(span.kind!=='manhattan'&&span.kind!=='williamsburg')continue
       const d=(span.shore+span.farShore)/2,origin=riverOrigin(c,d,waterLevel(span.kind))
@@ -108,17 +112,19 @@ export class StationViews{
     }
   }
   inYard(x:number,z:number){
+    if(this.irt?.inside(x,z))return true
     if(this.manhattan&&parkGround(x,z))return true
     if(this.williamsburg&&inDominoPlanting(x,z))return true
     if(this.arverne&&arvernePlanting(x,z))return true
     if(this.bronx&&inYankeePlaza(x,z))return true
-    if(this.willets&&(inCitiField(x,z)||inTennisCenter(x,z)||coronaPaving(x,z)||inVanWyck(x,z)))return true
+    if(this.willets&&(inCitiField(x,z)||inTennisCenter(x,z)||coronaPaving(x,z)||inVanWyck(x,z)||woodsideCanopy(x,z)))return true
     return this.yard&&yardInset(x,z)>-1||this.coney&&(inConeyYard(x,z)||inConeyPark(x,z)||inAquariumLot(x,z))
   }
   owner(x:number,z:number){
     for(const site of this.sites)if(site.covers?.(x,z))return site.d
   }
   replaces(x:number,z:number,d?:number){
+    if(this.irt?.inside(x,z))return true
     const at=this.owner(x,z)
     return at!==undefined&&(d===undefined||Math.abs(d-at)<=landmarkRange)
   }

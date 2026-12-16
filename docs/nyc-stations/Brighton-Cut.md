@@ -1,0 +1,32 @@
+# Parkside Avenue to Newkirk Plaza
+
+This part of the Brighton line keeps four tracks through all five stations. B trains use the inner pair. At Church Avenue and Newkirk Plaza, cross the island to change between B and Q in the same direction. Walk upstairs to reverse direction. At the three local stops, use the Q to explore the side platforms. The alignment follows Andrew Lynch (vanshnookenraggen), [New York City full track map, October 2026](https://www.vanshnookenraggen.com/_index/docs/NYC_full_trackmap.pdf).
+
+## Parkside Avenue
+
+Enter through the paired red doors of the [station house](https://commons.wikimedia.org/wiki/File:NYC_Subway_Parkside_Ave_Station.jpg). The semicircular green awnings and cream parapet face Parkside Avenue. Inside, the pressed-leaf reliefs share the colour and shape studies from Prospect Park. Both stations belong to Susan Tunick’s [Brighton Clay Re-Leaf](https://culturenow.org/site/bf7643fa-88c1-4136-a3da-c1647160a018).
+
+Two opposing stairs serve each platform. Follow the maroon tile borders and cast columns from the [covered section](https://commons.wikimedia.org/wiki/File:Parkside_Avenue_-_Tunnel_Section,_southbound_platform.jpg) toward the [daylight end](https://commons.wikimedia.org/wiki/File:BMT_Parkside_Avenue_southbound_platform.jpg). Four shallow concrete arches carry the road over the tracks. The short side passage at the south end of the Coney Island platform leads out to Woodruff and Ocean Avenues. Its full-height gate permits exit only. See [station layout](https://en.wikipedia.org/wiki/Parkside_Avenue_station#Station_layout), [station photos](https://www.subwaynut.com/bmt/parksideq/p2.php), [house footprint](https://www.openstreetmap.org/way/309154407), [west](https://www.openstreetmap.org/way/415698845) and [east platform](https://www.openstreetmap.org/way/415701437) and [exit](https://www.openstreetmap.org/node/7575531026).
+
+## Church Avenue
+
+The [Church Avenue entrance](https://commons.wikimedia.org/wiki/File:Church_Av_BMT_st_jeh.JPG) and [Caton Avenue entrance](https://commons.wikimedia.org/wiki/File:Church_Av_entrance_vc.jpg) occupy opposite ends of the [islands](https://commons.wikimedia.org/wiki/File:BMT_Church_Avenue_southbound_platform.jpg). The west end of the Caton house includes the shop in this [January 2026 photograph](https://commons.wikimedia.org/wiki/File:Snow_Clearing_at_Caton_Ave_Church_B_Q_Subway_Stop_Jan_2026_Brooklyn.jpg). The two footprints follow [Church](https://www.openstreetmap.org/way/241822177) and [Caton](https://www.openstreetmap.org/way/241822675).
+
+The new East 18th Street entrance provides a third route across the tracks. Each side of the glass bridge has a stair and working elevator. EL791 serves Manhattan trains and EL792 serves Brighton Beach and Coney Island trains. The floor uses the mean of their recorded rises, 193.1875 inches. The [November 2025 opening announcement](https://www.publicnow.com/view/6AC659EFF32200D5CF70000362ABB4BD5A5D4C1D), [contractor’s photographs](https://www.fortecc.com/post/church-avenue-station-now-in-service) and [MTA asset inventory](https://data.ny.gov/d/94fv-bak7) informed the new entrance, bridge, equipment and glass enclosure.
+
+## Beverley Road and Cortelyou Road
+
+The glazed projecting bays look south over the tracks. Vines and leaves in the bay and stair glazing interpret Patsy Norvell’s *Garden Stops*, documented in [MTA Art en Route, page 35](https://www.schnieperarchitekten.ch/app/uploads/2020/04/P_0000_pat_www.schnieper_archi.04.70-mta_art-en-route.pdf#page=35). Each house has three turnstiles and a single descent on each side. Use the crosswalk in the paid area to change direction.
+
+* Beverley uses light vertical boarding, green steel and a nearly square crossing. See the [rear of the house](https://commons.wikimedia.org/wiki/File:Beverley_BMT_sta_house_from_platform_jeh.jpg), [south end](https://commons.wikimedia.org/wiki/File:Beverley_Rd_BMT_south_jeh.jpg), [house footprint](https://www.openstreetmap.org/way/241841109) and [road bridge](https://www.openstreetmap.org/way/108179439).
+* Cortelyou uses white plaster, teal steel and a more sharply skewed crossing. See the [rear of the house](https://commons.wikimedia.org/wiki/File:Cortelyou_Road_-_Brighton_Line_Stationhouse.jpg), [tiled bay](https://commons.wikimedia.org/wiki/File:Cortelyou_Road_-_Coney_Island_Bound_Platform.jpg), [house](https://www.openstreetmap.org/way/241847409), [signal building](https://www.openstreetmap.org/way/241841113), [Cortelyou](https://www.openstreetmap.org/way/108179454) and [Dorchester](https://www.openstreetmap.org/way/108179451) road bridges.
+
+## Newkirk Plaza
+
+The station sits in a pedestrian shopping plaza over the railway between Newkirk and Foster Avenues. Both commercial walks connect through the unpaid end of the station. Look for the working clock above the doors, the split triangles of David Wilson’s [Transit Skylight](https://culturenow.org/site/10d9f67a-ea20-4372-a9b5-78a912e79da8) inside and the winding lights inspired by Leni Schwendinger’s [Urban Braids](https://www.lslp.net/projects/urban-braids) outdoors. References include the [plaza history](https://forgotten-ny.com/2013/03/newkirk-plaza-midwood-park/), [station photograph](https://commons.wikimedia.org/wiki/File:Newkirk_Plaza_Station_View_001.jpg), [station layout](https://en.wikipedia.org/wiki/Newkirk_Plaza_station#Station_layout), [station footprint](https://www.openstreetmap.org/way/249788638) and [commercial frontage](https://www.openstreetmap.org/way/608314014).
+
+## Fit and checks
+
+The game keeps the existing stop markers and train lengths. OpenStreetMap shapes (© OpenStreetMap contributors) informed house positions and bridge angles. The [MTA amenities inventory](https://data.ny.gov/d/6yjv-fk7g) guided fare equipment. Interior distances, finishes, shop signs, service spaces and the exact placement of the new Church Avenue entrance are estimates. Several apartment footprints at the north curve of Parkside have been set back to clear the simulated retaining wall. Staff rooms, restrooms and shop interiors remain scenery. The game draws its own materials, tiles and decorative patterns. No reference images or track map artwork ship with the model.
+
+Run `ATLAS_RAYS=1 node --test tests/nyc-brighton-cut.test.mjs` for the stairs, elevators, one-way passage, routes between platforms, train clearances and Lookout positions. Run `ATLAS_RAYS=1 node --test --test-name-pattern='D(2[789]|3[01]) dir' tests/nyc-hub-pedestrians.test.mjs` for the pedestrian paths.

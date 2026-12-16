@@ -12,6 +12,8 @@ import {landingCut} from './hub-paid.ts'
 import {installLift} from './hub-lift.ts'
 
 const shafts=new WeakSet<Opening>()
+// For custom hubs that build their two landings in separate batches.
+export function poweredWell(o:Opening){shafts.add(o)}
 
 // Call once in a permanently visible part. The second landing faces
 // the opposite way to the platform. The moving car belongs to neither
@@ -63,7 +65,7 @@ export function wells(ctx:BayContext,line:Line,to:number,roof:number,
   function lift(offset:number,dir:number,code:string,side=0,width=2.34,len=2.37,operating=false){
     bank.elevator(offset,dir,code,side,width,len,undefined,operating)
     const o=enter(undefined,code)
-    if(operating)shafts.add(o)
+    if(operating)poweredWell(o)
     if(down)o.opening='down'
     accessBay(b,axis.d,mid,t,t+roof,north,labels,site.post,false,deck.uptown,false,true)
       .elevator(offset,-dir,code,side,width,len,title+' '+routes,operating)

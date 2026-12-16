@@ -1,6 +1,7 @@
 // Stillwell has four islands, with the two outside pairs entering over
 // the creek and the inside pairs turning over Surf Avenue. Survey space is
 // east and south, in metres. See docs/nyc-stations/Coney-Island.md.
+import {bayLimit} from './nyc-west-end.ts'
 import {clamp,mix,smoothstep} from './lines.ts'
 import {elevation,type Course,type Frame,type Platform,type Track} from './course.ts'
 import {atlasGround,outdoorLevelRise,streetElevation} from './nyc-atlas.ts'
@@ -22,7 +23,7 @@ export function coneySite(c:Course){
       const k=fromCreek(line)?-c.dir:c.dir
       const aquarium=c.scenery.find(q=>q.nyc?.id==='D42')
       const ocean=line==='Q'?c.scenery.find(q=>q.nyc?.id==='D41'):undefined
-      cache.set(c,{st,line,k,east:k>0,aquarium,ocean,end:aquarium?Math.abs(aquarium.d-st.d)-aquarium.half:max[line]})
+      cache.set(c,{st,line,k,east:k>0,aquarium,ocean,end:aquarium?Math.abs(aquarium.d-st.d)-aquarium.half:line==='D'?bayLimit:max[line]})
     }else cache.set(c,undefined)
   }
   return cache.get(c)
@@ -154,7 +155,6 @@ export function coneyOffsets(c:Course,p:Coney,d:number,branch:number){
   if((p.st.d-branch)*c.dir<=p.st.half+3)return p.st.nyc!.decks!.rails
   const t=coneyT(p.line,p.east,(p.st.d-d)*c.dir)
   const w=coneySpacing(p.line,t)
-  if(p.line==='D'&&t>1058)return [0,-w/2,-w]
   if(p.line==='N'&&t>1566)return [0,-w/3,-2*w/3,-w]
   return [0,-w]
 }

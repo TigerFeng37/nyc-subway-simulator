@@ -18,6 +18,11 @@ test('adjacent routes follow a continuous rail with independent stops and pass-t
   let count=0,calls=0,passes=0,bridges=0
   for(const route of routes)for(const dir of [1,-1]){
     const c=course(route,dir),runs=parallelRuns(c)
+    if(route==='7'){
+      const express=runs.filter(p=>p.route==='7X')
+      const marks=['701','702','706','707','708','709']
+      assert.deepEqual(express.map(p=>p.marks.map(m=>m.id)),[dir>0?marks:marks.reverse()])
+    }
     for(const run of runs){
       const tag=route+' '+dir+' beside '+run.route
       const track=new AdjacentTrack(c,run),clock=new AdjacentSchedule(track)
@@ -66,7 +71,9 @@ test('adjacent routes follow a continuous rail with independent stops and pass-t
       count++
     }
   }
-  assert.ok(count>=332&&calls>=1032&&passes>=404&&places.size>=153&&bridges>=8,
+  // Through-running across the Corona yard leads replaces two separate
+  // express segments with a single continuous one in each direction.
+  assert.ok(count>=330&&calls>=1032&&passes>=404&&places.size>=153&&bridges>=8,
     JSON.stringify({count,calls,passes,places:places.size,bridges}))
 })
 

@@ -8,6 +8,8 @@ import {serviceClocks} from '../src/scene/hub-model.ts'
 import {section} from '../src/union.ts'
 import {forkRail} from '../src/nyc-canarsie-fork.ts'
 import {truckChord} from '../src/course.ts'
+import {atlasRoutes} from '../src/nyc-atlas.ts'
+import {nearestDoor,platformAt} from '../src/scene/boarding.ts'
 
 function model(spec,dispose=()=>{}){
   const cab=new Group()
@@ -25,7 +27,7 @@ function entered(hub,line){
   assert.ok(line.drawn&&line.batch.group.visible)
 }
 
-for(const [id,route,dir] of [['725','7',1],['R16','N',-1],['723','7',-1],['631','6',1],
+for(const [id,route,dir] of [['635','6',1],['725','7',1],['R16','N',-1],['723','7',-1],['631','6',1],
   ['235','4',-1],['D24','B',1],['A38','C',1],['M22','J',-1],
   ['A51','A',1],['L22','L',-1]]){
   test('walking from '+id+' reaches correctly handed trains and clocks on each linked platform',async t=>{
@@ -88,6 +90,25 @@ for(const [id,route,dir] of [['725','7',1],['R16','N',-1],['723','7',-1],['631',
         const x=plan.rails[m.index],side=m.side*k
         const platform=plan.decks.find(b=>Math.abs((side>0?b.left:b.right)-x-side*st.edge)<.02)
         assert.ok(platform)
+        // A walk through a transfer hall keeps the original station's
+        // coordinate system. Check the actual passenger eye at a door
+        // of the connecting service, including its rotation and level.
+        const route=atlasRoutes[run.route]
+        const index=route.indexOf(m.id)
+        if(index>=0&&route[index+run.dir]){
+          let accessible=false
+          for(const [i,layout] of cars.layout.entries()){
+            const z=(m.side<0?layout.left:layout.right)[1]
+            // The shuttle runs on a short local path with its own zero.
+            const d=platform.d+((cars.cars.length/2-i-.5)*cars.length-z)*k
+            const eye=local(state.main.axis,position(line.axis,d,x+side*(st.edge+1)))
+            const p=hub.view(eye.d,eye.x,eye.height)
+            const at=platformAt(nyc.station,eye)
+            if(!p||!at?.edge?.trains.some(t=>t.route===run.route&&t.dir===run.dir))continue
+            if(nearestDoor(new Vector3(p.x,p.y,p.z),train.call)?.car===i){accessible=true;break}
+          }
+          assert.ok(accessible,'No boarding position for '+run.route+' at '+m.id+' dir '+run.dir)
+        }
         for(const [i,car] of cars.cars.entries()){
           assert.equal(car.parent,batch.group)
           assert.ok(car.visible)

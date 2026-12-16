@@ -8,44 +8,51 @@ import {crossing,landing,roof} from './downtown-access.ts'
 import {wayfinding} from './union-stairs.ts'
 import {fareControl} from './fare-control.ts'
 import {label,plate} from './union-signs.ts'
-import {eighth,local,mezz,parkV} from './wtc-plan.ts'
+import {broadwayLobby as broadway} from './park-place-hall.ts'
+import {porcelain} from './bmt-ceramic.ts'
+import {eighth,local,mezz} from './wtc-plan.ts'
 
 function west(state:Layout,b:Batch){
   const line=state.lines.get('228')!
   crossing(state,b,line,avenue(0),86.778,-18.821,1,mezz,{
     title:'Chambers St & World Trade Center',routes:'ACE',returnName:'Park Place',returnRoutes:'23',exit:true})
-  const q=box(street(0),-51.045,-8.145,-98.633,-77.404)
-  // Only the platform stairwells extend near the IND running tunnel.
-  // The east wall stops to the west of the through tracks.
-  q.z=-15.172
+  const mouth=-18.821
+  const q=box(street(0),-48.916,-15.172,-86.612,-80.897)
+  const leg=box(avenue(0),86.612,97.889,mouth-1.346,mouth+1.346)
   landing(state,b,q)
-  for(const k of [1,-1,2,-2])side(state,b,q,k,roof,[],0x697c7c)
+  landing(state,b,leg)
+  // The northern leg turns at the end of a short tiled gallery.
+  // Only the stair shaft fits above this landing at the IND end.
+  side(state,b,q,-1,roof,[[leg.l,leg.r]],0x9d8966)
+  for(const k of [1,2,-2])side(state,b,q,k,roof,[],0x9d8966)
+  for(const k of [-1,1,2])side(state,b,leg,k,roof,[],0x9d8966)
+  state.rooms.push(box(leg.axis,86.19,87.05,leg.l,leg.r))
   run(state,b,q.axis,()=>{
-    for(const x of [-78.245,-85.155,-91.232,-97.72])strip(b,q.a,q.z,x,roof)
-    blade(b,-33.848,-88.912,roof,2.96,wayfinding(b,'Chambers St & WTC','ACE'),wayfinding(b,'Park Place','23', '',true))
+    for(const x of [-81.45,-85.43])strip(b,q.a,q.z,x,roof)
+    blade(b,-28.827,-85.216,roof,2.169,wayfinding(b,'Chambers St & WTC','ACE'),wayfinding(b,'Park Place','23','',true))
+    for(let d=-47.195;d<q.z;d+=3.048){
+      b.box('paint',d,-83.702,roof-.075,5.487,.13,.193,0xb9b8b1)
+      b.box('lamp',d,-83.137,roof-.182,2.144,.063,.162,0xfffced)
+    }
+    for(const u of [-41.332,-21.991])for(const k of [-1,1]){
+      const edge=-82.938+k*.909
+      b.box(porcelain(b),u,edge,.529,.128,1.058,11.927,0xeceae4)
+      b.box('steel',u,edge,1.086,.138,.047,11.962,0xb1ada9)
+    }
   })
-}
-
-function broadway(state:Layout,b:Batch){
-  const line=state.lines.get('228')!
-  for(const k of [-1,1])crossing(state,b,line,street(0),105.924,-parkV+k*2.24,1,mezz,{
-    street:'Broadway & Park Place',returnName:'Park Place',returnRoutes:'23',width:2.286})
-  const q=box(street(0),88.188,117.531,-parkV-4.511,-parkV+4.511)
-  const upper=box(street(mezz),16.852,122.947,-parkV-4.957,-parkV+4.957)
-  landing(state,b,q)
-  landing(state,b,upper)
-  for(const k of [1,-1,2,-2])side(state,b,q,k,roof,[],0x444d71)
-  for(const k of [1,-1,-2])side(state,b,upper,k,roof,[],0x444d71)
-  run(state,b,upper.axis,()=>{
-    for(const side of [-1,1])strip(b,upper.a,upper.z,-parkV+side*3.805,roof)
-    for(const d of [42.461,81.033])blade(b,d,-parkV,roof,3.587,
-      wayfinding(b,'Exit Park Pl & Broadway'),wayfinding(b,'Downtown & Brooklyn','23','',true))
+  run(state,b,leg.axis,()=>{
+    for(const s of [-1,1]){
+      const x=mouth+s*1.253
+      b.box(porcelain(b),91.902,x,mezz+.51,.136,1.022,10.269,0xe9e6de)
+      b.box('steel',91.902,x,mezz+1.035,.144,.058,10.269,0xb4afa6)
+      b.box('glass',91.902,x,mezz+1.951,.032,1.822,10.246,0xa6b3bb)
+      for(let i=0;i<=5;i++)b.box('steel',86.778+2.048*i,x,mezz+1.932,.074,1.839,.076,0x484a47)
+      b.box('column',91.902,x,mezz+2.862,.086,.084,10.269,0x424341)
+      b.box(porcelain(b),97.021,x,mezz+roof/2,.358,roof,.393,0xe8e6dd)
+      b.box('paint',97.021,x,mezz+2.416,.371,.327,.413,0x3c546e)
+      for(const k of [-1,1])b.box('paint',97.021,x,mezz+2.416+k*.126,.384,.031,.421,0xc8a56e)
+    }
   })
-  run(state,b,avenue(mezz),()=>{
-    fareControl({...line.ctx[0],b,f:0,y:roof},{a:parkV-4.957,z:parkV+4.957,
-      x:upper.z,s:-1,upper:true,lanes:4,highExit:true,street:'Broadway & Park Pl'})
-  })
-  run(state,b,q.axis,()=>{for(const k of [-1,1])strip(b,q.a,q.z,-parkV+k*4.021,roof)})
 }
 
 function floorMedallion(b:Batch){

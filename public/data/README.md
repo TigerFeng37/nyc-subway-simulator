@@ -49,5 +49,6 @@ The following machine-readable JSON files are available under [ODbL 1.0](https:/
 | [nyc-map-platforms.json](nyc-map-platforms.json) | Platform rings for the map. |
 | [nyc-streets.json](nyc-streets.json) | Cross streets and traffic controls, also using [NYC Street Centerline](https://data.cityofnewyork.us/d/inkn-q76z) under the [City's terms](https://www.nyc.gov/home/terms-of-use.page). |
 | [nyc-sunnyside.json](nyc-sunnyside.json) | Simplified track axes for Sunnyside Yard. |
+| [nyc-canarsie-yard.json](nyc-canarsie-yard.json) | Canarsie Yard tracks, including the diagonal through the former AY site. New York extract dated 2026-12-12. Each row gives the principal way ID followed by pairs of local decimetres, first toward Rockaway Parkway, then east of the terminal axis. The survey joins connected segments and trims the common approach at the points. |
 | [nyc-coney.json](nyc-coney.json) | Coney Island track axes including yard and shop leads. |
 | [nyc-coney-coast.json](nyc-coney-coast.json) | Park and shore geometry, also using [NYC Planimetric Hydrography](https://data.cityofnewyork.us/d/pjs3-c3z5) under the [City's terms](https://www.nyc.gov/home/terms-of-use.page). |

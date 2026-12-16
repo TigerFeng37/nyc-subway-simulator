@@ -1,10 +1,9 @@
 // Shared by the AudioWorklet, compatibility playback and offline audition.
 // Stereo field recordings, credits and reproduction notes: public/licenses/audio.md.
 import { Announcements } from './pa.js'
+import { Traction, TAU, sin, unit, ramp, smooth } from './traction.js'
 
-// Sound-design parameters by fleet: effective rolling diameter, gear ratio,
-// electrical cycles/rev, two inverter bands, transition speed, mechanical
-// level, door chime pitch. These approximate timbre, not inverter schematics.
+// The older, non-NYC test courses still carry the original two-band presets.
 const STOCK = {
   G: [.82, 7.79, 3, 515, 1070, 4.2, 1.04, 1.00],
   M: [.82, 7.79, 3, 661, 1320, 5.2, .92, 1.06],
@@ -20,28 +19,88 @@ const STOCK = {
   S: [.86, 7.07, 2, 490,  760, 5.0, 1.14, 1.15],
   E: [.61, 0, 0,  625, 1210, 3.8, 1.09, 1.22],
 }
-// NYC: 34-inch tread per the model rig. Ratios, order levels and transition
-// speeds are timbre fits. DC cam cars have no inverter or automated voice.
-const NYC = {
-  R46:     [.8636, 4.74, 3, 0, 0, 0, 1.05, 1],
-  R62:     [.8636, 5.06, 3, 0, 0, 0,  .93, 1],
-  R62A:    [.8636, 5.06, 3, 0, 0, 0, 1.02, 1],
-  R68:     [.8636, 4.90, 3, 0, 0, 0, 1.10, 1],
-  R68A:    [.8636, 4.90, 3, 0, 0, 0, 1.04, 1],
-  onix:    [.8636, 6.58, 2, 380, 1290, 4.8,  .93, 1],
-  adtranz: [.8636, 6.42, 2, 460, 1000, 2.2, 1.09, 1],
-  siemens: [.8636, 6.31, 2, 400,  800, 6.6, 1.05, 1],
-  mitrac:  [.8636, 6.74, 2, 525, 1050, 4.7, 1.03, 1],
-  optonix: [.8636, 6.66, 2, 740, 1460, 5.4,  .89, 1],
+function legacyStock(code) {
+  const [diameter,gear,cycles,lowBand,highBand,transition,body,chime] = STOCK[code] ?? STOCK.G
+  return {diameter,gear,cycles,lowBand,highBand,transition,body,chime,mesh:1}
 }
-const TAU = 2 * Math.PI
-const wave = new Float32Array(16384)
-for (let i = 0; i < wave.length; i++) wave[i] = Math.sin(TAU * i / wave.length)
-const sin = phase => wave[(phase * 16384) & 16383]
-const unit = x => x <= 0 ? 0 : x >= 1 ? 1 : x
-const ramp = (a, b, x) => { const t = unit((x-a)/(b-a)); return t*t*(3-2*t) }
-const smooth = (a, b, t) => a + (b-a)*t
 const saturate = x => Math.abs(x) < .7 ? x : Math.sign(x) * (.7 + .23 * (1 - Math.exp((.7 - Math.abs(x)) / .23)))
+
+// Short, dry master-controller impacts. The pawl hits, the casting rings
+// down at fixed pitches and the spring seats a few milliseconds later.
+// Build once at the field bank rate, outside the real-time render loop.
+function detent(index) {
+  const rate = 24000, frames = Math.round(rate * .081)
+  const samples = new Int16Array(frames * 2)
+  const pitch = 1 + .055 * sin(index * .39)
+  const rebound = .007 + .0031 * index
+  const hardness = .72 + .56 * (index % 3) / 2
+  const decay = 98 + 9 * (index % 4)
+  let seed = (index+1)*15731, previous = 0
+  const tap = (time, tone, noise) => {
+    if (time < 0) return 0
+    const x = time * pitch * tone
+    const body = .39*sin(159*x) + .27*sin(278*x+.07) + .16*sin(437*x)
+    const metal = .14*sin(819*x) + .13*sin(1610*x+.12) + .08*sin(3133*x)
+    const edge = .57*noise - .19*previous
+    return (body*Math.exp(-time*decay) + hardness*(metal*Math.exp(-time*243)
+      + edge*Math.exp(-time*430))) * ramp(0,.00024,time)
+  }
+  for (let i = 0; i < frames; i++) {
+    const t = i / rate - .009
+    seed = Math.imul(1664525, seed) + 1013904223 | 0
+    const noise = seed / 2147483648
+    const lead = (.12 + .2*(index%2))*tap(t+.008-.0009*index,1.57,noise)
+    const seat = (.19 + .056*index)*tap(t-rebound,1.16,noise)
+    const impact = lead + tap(t,1,noise) + seat
+    samples[2*i] = samples[2*i+1] = Math.round(27000*saturate(impact))
+    previous = noise
+  }
+  return {start:0,frames,samples}
+}
+const clicks = Array.from({length:6}, (_,i) => detent(i))
+
+// Wheel modes from the City Hall and South Ferry loops. A little random
+// excitation through a narrow resonance gives a ragged edge to the sound.
+// Different modes catch and release as the contact patch travels along
+// the rail. Their frequencies depend very little on running speed.
+class WheelRing {
+  constructor(rate, hz, width, level, phase) {
+    this.omega = TAU * hz / rate
+    this.radius = Math.exp(-Math.PI * width / rate)
+    this.level = level
+    this.phase = phase
+    this.seed = hz * 2371
+    this.y1 = this.y2 = this.gain = 0
+  }
+  mix(left, right, offset, size, position, time, force, pan) {
+    if (!force && !this.gain) return
+    const p = this.phase
+    const slip = sin(position*(.044+.03*p)+p) + .66*sin(position*.132+time*.27+3*p)
+      + .42*sin(time*3.27+p) + .24*sin(time*8.36+2*p)
+    const gain = force * this.level * (.12 + .88*ramp(-.73,.95,slip))
+    const step = (gain - this.gain) / size
+    const drift = .005*sin(time*.91+p) + .004*sin(position*.097+p) + .002*sin(time*6.3+3*p)
+    const angle = this.omega * (1+drift)
+    const a = 2*this.radius*Math.cos(angle), b = this.radius*this.radius
+    // Normalize for sample rate and bandwidth with uniform noise in [-1,1].
+    const input = Math.sqrt(6*(1-b)) * Math.sin(angle)
+    const l = Math.sqrt(1-pan), r = Math.sqrt(1+pan)
+    let x = this.y1, y = this.y2, seed = this.seed, level = this.gain
+    for (let i=offset, end=offset+size; i<end; i++) {
+      seed = Math.imul(1664525, seed) + 1013904223 | 0
+      const next = a*x - b*y + input * (seed/2147483648)
+      y = x
+      x = next
+      const sound = x * (level += step)
+      left[i] += sound * l
+      right[i] += sound * r
+    }
+    this.y1 = gain ? x : 0
+    this.y2 = gain ? y : 0
+    this.seed = seed
+    this.gain = gain
+  }
+}
 
 // No resampling or decoding a whole city of announcements on the render thread.
 function readBank({index, pcm:wav}, speech = false) {
@@ -164,12 +223,7 @@ class Space {
 export class RailMixer {
   constructor(sampleRate, options) {
     this.rate = sampleRate
-    this.code = options.code === 'Mb' ? 'M' : options.code
-    this.route = options.route
-    this.motor = options.motor
-    this.dc = this.motor === 'cam'
-    this.stock = this.route ? NYC[this.dc ? options.series : this.motor] ?? NYC.R62 : STOCK[this.code] ?? STOCK.G
-    this.linear = !this.route && this.code === 'E'
+    this.vehicle(options)
     this.space = new Space(sampleRate)
     this.started = this.disposed = false
     this.seed = 3569 + this.code.charCodeAt(0) * 17881
@@ -183,18 +237,45 @@ export class RailMixer {
     this.crossSpeed = this.crossLevel = 0
     this.doppler = 1
     this.impact = this.ringing = this.metal = 0
+    this.squeal = 0
+    this.rings = [
+      new WheelRing(sampleRate, 1145, 17, .006, .79),
+      new WheelRing(sampleRate, 2010, 12, .012, .16),
+      new WheelRing(sampleRate, 2934, 23, .010, .57),
+      new WheelRing(sampleRate, 4030, 42, .004, .94),
+      new WheelRing(sampleRate, 4960, 38, .0026, .39),
+    ]
     this.bass = this.floor = this.contact = this.flutter = 0
     this.wheel = this.phase = this.secondary = this.inverter = this.hf = this.mesh = 0
     this.fan = this.auxiliary = this.whistle = this.lastNote = 0
     this.voices = Array.from({ length:32 }, () => new Sample())
     this.loop = {}
-    this.lastValve = this.lastClick = -10
+    this.lastValve = -10
+    this.lastClick = -1
+    if (options.pcm) this.bank(options)
+  }
+  vehicle(options) {
+    this.code = options.code === 'Mb' ? 'M' : options.code
+    this.route = options.route
+    this.motor = options.motor
+    this.dc = this.motor === 'cam'
+    this.drive = this.route ? new Traction(this.rate, options.series, this.motor) : undefined
+    this.stock = this.drive
+      ? { ...this.drive.stock, diameter:.8636, cycles:this.dc ? 3 : 2, chime:1 }
+      : legacyStock(this.code)
+    this.linear = !this.route && this.code === 'E'
     this.length = options.length || 20
     const b = options.truckSpacing ? options.truckSpacing / 2 : this.length * .34
     const w = this.route ? 41*.0254 : this.linear ? .94 : 1.055
     // Two wheelsets at each bogie, plus the closest bogie of the following car.
     this.axles = [b+w, b-w, -b+w, -b-w, -this.length+b+w, -this.length+b-w]
-    if (options.pcm) this.bank(options)
+  }
+  announcements() {
+    this.pa = undefined
+    if (this.route && !this.dc && this.speech) {
+      this.pa = new Announcements(this.rate,this.route,this.speech.index,this.speech.samples)
+      this.pa.frame(this.goal)
+    }
   }
 
   random() {
@@ -218,6 +299,7 @@ export class RailMixer {
       try { install(city) } catch (error) { console.warn('Using base rail effects',error) }
     }
     this.ratio = index.rate / this.rate
+    for (let i=0; i<clicks.length; i++) this.regions['detent'+i] = clicks[i]
     for (const key of ['vent','platform','roll','rail','roar','draft','pass','flange','friction','street']) {
       if (!this.regions[key]) continue
       const voice = this.loop[key] = new Sample()
@@ -238,17 +320,26 @@ export class RailMixer {
     if (this.disposed) return
     if (msg.type === 'dispose') {
       this.disposed = true
-      this.regions = this.pa = this.loop = this.voices = null
+      this.regions = this.pa = this.speech = this.loop = this.voices = null
       return
     }
     if (msg.type === 'bank') { this.bank(msg); return }
+    if (msg.type === 'vehicle') {
+      this.vehicle(msg.vehicle)
+      this.power = this.brake = this.steer = this.squeal = 0
+      this.impact = this.ringing = 0
+      this.lastValve = -10
+      this.goal = undefined
+      this.started = false
+      for (const voice of this.voices) voice.frames = 0
+      this.announcements()
+      return
+    }
     if (msg.type === 'pa') {
-      if (this.route && !this.dc) {
-        try {
-          this.pa = new Announcements(this.rate,this.route,msg.bank.index,readBank(msg.bank,true))
-          this.pa.frame(this.goal)
-        } catch (error) { console.warn('Train announcements unavailable',error) }
-      }
+      try {
+        this.speech = {index:msg.bank.index, samples:readBank(msg.bank,true)}
+        this.announcements()
+      } catch (error) { console.warn('Train announcements unavailable',error) }
       return
     }
     if (msg.type === 'event') { this.event(msg); return }
@@ -307,23 +398,36 @@ export class RailMixer {
           (floor ? 1 : .85)+this.random()*.064, this.foot%2 ? -.16 : .16)
       }
     }
-    if (this.dc && msg.power > .1 && (previous.power <= .1 ||
-      Math.floor(msg.speed/1.8) !== Math.floor(previous.speed/1.8) && msg.speed < 13)) {
-      this.play('relay',.18,.78+.12*this.random(),-.24)
-      this.play('switch',.13,.83+.09*this.random(),.18,msg.at+.06)
+    if (this.dc && msg.power > .1 && !previous.paused && (previous.power <= .1 ||
+      this.drive?.crossedStep(previous.speed,msg.speed))) {
+      // The automatic contactors are under the car, behind the handle click.
+      this.play('switch',.087+.018*this.random(),.84+.09*this.random(),.18,msg.at+.067)
     }
-    if (msg.drive && msg.notch !== previous.notch && msg.camera === 'cab' && msg.at - this.lastClick > .055) {
-      this.lastClick = msg.at
-      this.play('relay', .21, .86+this.random()*.06, -.48)
+    // A quick input can follow the door lock before the next frame.
+    if (msg.drive && (previous.drive || previous.phase === 'closing') && !previous.paused &&
+        msg.camera === 'cab' && msg.notch !== previous.notch) {
+      const stop = msg.notch === 0 || msg.notch === 5 || msg.notch === -9
+      this.cabClick(stop ? .54 : .39,(msg.notch < previous.notch ? .93 : 1.04) - (stop ? .09 : 0),-.21,msg.at)
     }
-    if (msg.brake > .29 && previous.brake <= .29 && msg.speed > 2 && msg.at-this.lastValve > 3) {
+    if (msg.notch !== -9 && msg.brake > .29 && previous.brake <= .29 && msg.speed > 2 && msg.at-this.lastValve > 3) {
       this.lastValve = msg.at
       this.play('breathe', .23, .85 + this.random()*.08, .27)
     }
   }
-  event({ name, at, side, movingEdge }) {
-    const pan = side * .47, tone = this.stock[7]
+  cabClick(level,pitch,pan,at) {
+    // Advance by 1..5 so two successive impacts never use the same take.
+    const skip = 1 + Math.floor((.5+.5*this.random()) * (clicks.length-1))
+    this.lastClick = (this.lastClick + skip) % clicks.length
+    const speed = pitch + .055*this.random()
+    this.play('detent'+this.lastClick,level*(1+.12*this.random()),speed,pan,at)
+  }
+  event({ name, at, side, movingEdge, manual }) {
+    const pan = side * .47, tone = this.stock.chime
     const scatter = this.random() * .027
+    if (manual && this.goal?.camera === 'cab' && !this.goal.paused && (name === 'close' || name === 'unlock')) {
+      // A lighter, shorter button press at the console precedes the doors.
+      this.cabClick(.21,name === 'close' ? 1.44 : 1.29,pan*.55,at)
+    }
     switch (name) {
       case 'close':
         if(movingEdge)this.play('thump', .45, .71, pan, at+3.38)
@@ -357,7 +461,8 @@ export class RailMixer {
         break
       case 'lock':
         this.play('latch', .33, 1.12+scatter, pan, at)
-        this.play('relay', .16, 1.01, -.23, at+.13)
+        if (this.route) this.play('switch', .09, 1.13-scatter, -.23, at+.13)
+        else this.play('relay', .16, 1.01, -.23, at+.13)
         break
       case 'unlock':
         if(movingEdge)this.play('thump', .58, .78, pan, at+.76)
@@ -368,17 +473,24 @@ export class RailMixer {
         this.play('open', .21, 1.06-scatter, -pan*.6, at+2.014)
         break
       case 'opened':
-        this.play('relay', .1, .87, pan, at)
+        if (this.route) this.play('switch', .073, .94+scatter, pan, at)
+        else this.play('relay', .1, .87, pan, at)
         break
-      case 'depart':
-        this.pa?.depart(this.goal)
-        this.play('latch', .28, .88, .29, at)
-        if (this.random() > -.18) this.play('release', .22, 1.1+scatter, -.28, at+.043, 1.6)
-        else this.play('valve', .192, .84+scatter, -.24, at+.06, .94)
+      case 'depart': {
+        // Events can arrive between a vehicle transfer and its first
+        // frame. Announcements.frame handles joining a moving train.
+        if (this.goal) this.pa?.depart(this.goal)
+        // Air and the contactor are under the car. Leave room up front for
+        // the first handle click and the short opening inverter sequence.
+        const air = this.route ? .61 - .25*this.cab + .23*this.outside : 1
+        this.play('latch', .28*air, .88+scatter, .29, at+.025)
+        if (this.random() > -.18) this.play('release', .22*air, 1.1+scatter, -.28, at+.043, 1.35)
+        else this.play('valve', .192*air, .84+scatter, -.24, at+.06, .94)
         break
+      }
       case 'approach':
-        this.pa?.approach(this.goal)
-        this.play('relay', .16, .87, .21, at)
+        if (this.goal) this.pa?.approach(this.goal)
+        if (!this.route) this.play('relay', .16, .87, .21, at)
         break
       case 'arrival':
         this.play('open', .22, .72, .1, at)
@@ -387,8 +499,8 @@ export class RailMixer {
         break
       case 'brake':
       case 'miss':
-        this.play('thump', .4, .81, -.08, at)
-        this.play('valve', .52, 1.05, -.19, at+.04)
+        this.play('thump', .4-.14*this.cab, .81+scatter, -.08, at)
+        this.play('valve', .52-.1*this.cab, 1.05-scatter, -.19, at+.04)
         break
     }
   }
@@ -435,21 +547,26 @@ export class RailMixer {
     const rail = movement * (.07 + run*.43) * (.81 + .25*tube + .46*this.bridge) * (1-.44*outside)
     const roar = tube * (.11 + .46*fast) * movement * (this.linear ? 1.17 : 1)
     const draft = movement * (.12 + .88*run) * (.044 + .15*window + .07*tube + .48*outside + .17*this.front + .02*cab)
-    const flange = unit(Math.abs(steer) * 212) * ramp(3, 10, speed)
+    const flange = ramp(.0014,.006,Math.abs(steer)) * ramp(.55, 5, speed)
     // Let the descending regenerative sound lead. Only bring up sustained pad
     // friction for the low-speed portion of the stop.
-    const braking = unit(brake*1.5) * ramp(.05, .83, speed) * (1 - ramp(2.3, 8.35, speed))
+    const braking = unit(brake*1.5) * ramp(.05, .83, speed) * (1 - ramp(1.86, 6.2, speed))
     const pressure = .83 + .17 * sin(.44*this.liveTime)**2
-    const friction = (braking * pressure * .22 + flange * .071) * (.86 + .33*outside + .18*window)
+    const friction = braking * pressure * .22 * (.86 + .33*outside + .18*window)
     field.vent.mix(left, right, offset, size, t, ratio, cabin*(.193 + .021*lfo), .997, -.04)
     field.roll.mix(left, right, offset, size, t, ratio, slow*rough, .7 + run*.52, .09)
     field.rail.mix(left, right, offset, size, t, ratio, rail*rough, .67 + run*.46, -.19)
     field.roar.mix(left, right, offset, size, t, ratio, roar*rough, pace*.986, .16)
     field.draft.mix(left, right, offset, size, t, ratio, draft*rough*(1+.5*this.bridge), .8 + run*.37, side*.29*window)
-    field.flange.mix(left, right, offset, size, t, ratio, flange * (this.linear ? .53 : .31),
+    field.flange.mix(left, right, offset, size, t, ratio, flange * (this.linear ? .53 : .17),
       .86 + .15*run, -.4 * clampCurve(steer))
     field.friction.mix(left, right, offset, size, t, ratio, friction, .79 + .16*run + .017*lfo,
       -.34 * clampCurve(steer))
+    const force = this.squeal * (.88 + .42*outside + .19*window - .14*cab)
+    const pan = -.42 * clampCurve(steer)
+    for (const ring of this.rings) {
+      ring.mix(left,right,offset,size,this.position,this.liveTime,force,pan+.24*(ring.phase-.5))
+    }
     // Train-mounted sources retreat from the platform. Street, crowd,
     // passing trains and the player's own shoes stay with the listener.
     if (this.proximity < .9999) {
@@ -487,12 +604,13 @@ export class RailMixer {
 
   traction(left, right, offset, size, dt) {
     const { speed, power, brake, outside, cab, opening, tunnel } = this
-    const [diameter, gear, cycles, lowBand, highBand, transition, gain] = this.stock
+    const {diameter, gear, cycles, body} = this.stock
     const fs = this.rate, inv = 1 / fs
     const progress = unit(speed/22)
     const moving = ramp(.2, 4, speed)
-    const regeneration = unit(brake*1.2) * ramp(.9, 3, speed)
-    const torque = power + (this.dc ? .48 : .75) * regeneration
+    const handover = this.motor === 'adtranz' ? ramp(1.47,2.14,speed) : ramp(this.dc ? 1.05 : 1.48,2.65,speed)
+    const regeneration = unit(brake*1.2) * handover
+    const torque = power + (this.dc ? .7 : .75) * regeneration
     const wheelHz = speed / (Math.PI * diameter)
     const rotor = wheelHz * gear
     const drift = (power - regeneration) * (cycles === 2 ? 2.25 : 0)
@@ -501,38 +619,21 @@ export class RailMixer {
     const motorHz = this.linear ? speed*6.8 + 3.7*torque : Math.max(0, rotor*cycles + drift)
     const motorStep = motorHz * inv
     const meshStep = rotor * 14 * inv
-    // Carrier sweeps are independent of the rotation orders. Keep oscillator
-    // phases running through changes of band and during a coast.
-    let low = lowBand, high = highBand, excitation = 1
-    switch (this.motor) {
-      case 'cam': excitation = 0; break
-      case 'onix':
-        if (speed > 1.9) low = 665
-        if (speed > 7.5) high = speed < 10.1 ? 1430 : 1235
-        break
-      case 'adtranz':
-        // Montrose L departure: rising, interrupted, ~1 kHz plateau, drop.
-        low += 430*ramp(0,1.96,speed)
-        excitation -= .89*(1-ramp(.025,.19,Math.abs(speed-1.17)))
-        if (speed > 6.9) high = 635 + 29*(speed-6.9)
-        break
-      case 'siemens': high += 24*Math.max(0,speed-transition); break
-      case 'mitrac': low += speed*87; high -= 27*Math.max(0,speed-transition); break
-      case 'optonix': low += speed*38; high += 88*ramp(5,10,speed); break
-      default:
-        low *= 1 + speed * (this.code === 'A' ? .073 : .012)
-        high *= 1 + speed * .0104
+    let lowStep = 0, highStep = 0, swap = 0, magnetic = 0
+    if (!this.drive) {
+      const {lowBand,highBand,transition} = this.stock
+      lowStep = lowBand * (1 + speed * (this.code === 'A' ? .073 : .012)) * inv
+      highStep = highBand * (1 + speed * .0104) * inv
+      swap = ramp(transition-.29, transition+.29, speed)
+      magnetic = (cycles === 2 ? .024 : .018) * torque * (1-ramp(8.8,13.8,speed)) * body
     }
-    const lowStep = low * inv, highStep = high * inv
-    const swap = ramp(transition-.29, transition+.29, speed)
-    const asynchronous = 1 - ramp(8.8, 13.8, speed)
-    const housing = (.033 * torque + .004 * moving) * gain * ramp(9, 32, motorHz)
-    const magnetic = (.018 + .006*(cycles === 2 ? 1 : 0)) * torque * asynchronous * gain * excitation
-    const mesh = this.linear ? 0 : (.009 + (this.dc ? .026 : .015)*torque) * moving * (.74 + .26*outside)
+    const housing = ((this.drive ? .021 : .033) * torque + .004 * moving) * body * ramp(9, 32, motorHz)
+    const mesh = this.linear ? 0 : (.007 + (this.dc ? .019 : .011)*torque) * moving
+      * (.74 + .26*outside) * this.stock.mesh
     const bass = moving * (.31 + .83*progress) * (.88 + .21*tunnel + .31*this.bridge)
     const hum = .0048 * (1-.58*outside)
     const seal = 4 * opening * (1 - opening)
-    const friction = ramp(.15, 1.15, speed)*(1-ramp(2,6,speed))*unit(brake)
+    const friction = ramp(.15, 1.15, speed)*(1-ramp(2,5,speed))*unit(brake)*(1-.58*handover)
     const doorStep = (264 + 133*seal) * inv
     const lockStep = (1655 + 46*speed + 23*sin(this.liveTime*.87)) * inv
     const airborne = progress*progress * (.006 + outside*.016)
@@ -544,6 +645,7 @@ export class RailMixer {
     const phaseDelta = (motorStep - this.lastNote) / size
     const wheels = wheelHz * inv
     const converter = (.95 + .29*outside - .1*cab - .3*this.front)
+    this.drive?.mix(left,right,offset,size,speed,rotor,motorHz,power,regeneration,converter)
     for (let i = offset, end = offset + size; i < end; i++) {
       const noise = this.random()
       const other = this.random()
@@ -575,8 +677,8 @@ export class RailMixer {
       const p = this.phase + .024 * this.flutter
       const poles = (sin(p*2) + .53*sin(p*4 + .14) + .4*sin(p*6) + .19*sin(this.secondary*6))
       const far = sin(this.secondary*2) + .55*sin(this.secondary*4)
-      const pwm = smooth(sin(this.inverter), sin(this.hf), swap)
-      const inverter = magnetic * pwm * (.82 + .79*sin(3*p) + .26*sin(6*p))
+      const inverter = magnetic && magnetic * smooth(sin(this.inverter), sin(this.hf), swap)
+        * (.82 + .79*sin(3*p) + .26*sin(6*p))
       const gearSound = mesh * (sin(this.mesh + rotorWobble) + .32*sin(2*this.mesh - rotorWobble)) * (1 + .2*sin(this.wheel*4))
       const brush = this.dc ? .038 * torque * moving * (this.contact-this.floor) * (1 + .6*sin(this.mesh*2)) : 0
       const motor = converter * (housing*poles + inverter + gearSound + brush)
@@ -618,6 +720,13 @@ export class RailMixer {
     this.proximity = smooth(this.proximity, 1/(1+.085*(g.separation ?? 0)), slow)
     this.station = smooth(this.station, g.station, slow)
     this.steer = smooth(this.steer, g.curve, slow)
+    // The wheels can squeal at walking pace even with the controller in
+    // neutral. Hold a brief release as the last truck clears the bend.
+    const curve = Math.max(g.wheelCurve ?? 0, Math.abs(g.curve))
+    const pressure = ramp(.0031,.0088,curve) * (.8 + .2*ramp(.009,.015,curve))
+    const target = pressure * ramp(.32,2.45,this.speed)
+    this.squeal = smooth(this.squeal,target,1-Math.exp(-dt*(target>this.squeal ? 11 : 5)))
+    if (!target && this.squeal < .0001) this.squeal = 0
     this.outside = smooth(this.outside, +(g.camera === 'front' || g.camera === 'exterior' || g.camera === 'platform'), slow)
     this.front = smooth(this.front, +(g.camera === 'front'), slow)
     this.cab = smooth(this.cab, +(g.camera === 'cab'), slow)

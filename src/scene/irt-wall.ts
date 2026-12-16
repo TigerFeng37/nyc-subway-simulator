@@ -117,6 +117,24 @@ function pilaster(ctx:BayContext,d:number,x:number,s:number,v:number,core:boolea
   }
 }
 
+// Small openings in the tiled infill are the remaining trackside
+// evidence of the original local platforms at Brooklyn Bridge.
+function bridgeVent(ctx:BayContext,d:number,x:number,s:number,ears:boolean){
+  const {b,f}=ctx,trim=0x873b2c
+  b.box('rubber',d,x+s*.069,f+.735,.093,1.497,.854,0x24221f)
+  b.box('steel',d,x+s*.113,f+.732,.034,1.418,.749,0x696455)
+  for(let i=0;i<22;i++)
+    b.box('column',d,x+s*.149,f+.047+i*.064,.071,.025,.728,0x908b75,0,0,-s*.512)
+  b.box('paint',d,x+s*.097,f+1.51,.043,.081,ears?1.223:.938,trim)
+  for(const k of [-1,1]){
+    b.box('paint',d+k*.431,x+s*.099,f+.751,.052,1.54,.092,trim)
+    if(!ears)continue
+    const u=d+k*.545
+    b.box('paint',u,x+s*.096,f+1.572,.081,.317,.303,trim)
+    b.box('tile',u,x+s*.142,f+1.594,.017,.136,.134,ivory)
+  }
+}
+
 export function irtWall(ctx:BayContext,x:number,s:number,a:number,z:number){
   const {id,deck,b,f,y,north}=ctx
   if(id==='629'||id==='630')return eastWall(ctx,x,s,a,z)
@@ -146,10 +164,17 @@ export function irtWall(ctx:BayContext,x:number,s:number,a:number,z:number){
   b.sweep('paint',a,z,[[x+s*.021,high+.051],[x+s*.021,high+.078]],trim,1,.72)
   if(bridge||station42){
     for(const v of [.283,.424,2.258])b.sweep('paint',a,z,[[x+s*.036,f+v],[x+s*.036,f+v+.077]],border,1,.711)
-    // Remnants of the disused outer platform with a dark fascia below.
     if(bridge){
-      b.sweep('liner',a,z,[[x+s*.451,-.41,.257],[x+s*.451,f-.138,.291],[x+s*.5,f-.136],[x+s*.5,f],[x,f]],0x7c7466,1.31,.864)
-      for(const v of [.356,.662,.736])b.sweep('rubber',a,z,[[x+s*.54,v],[x+s*.54,v+.053]],0x26241f,1,.71)
+      // The 1990s work cut back the old platform lips flush with the
+      // new wall. The dark plinth steps at the old end of the room.
+      const foot=deck.d-north*11.43,cut=Math.max(a,Math.min(z,foot))
+      for(const [lo,hi] of [[a,cut],[cut,z]]){
+        if(hi<=lo)continue
+        const deep=((lo+hi)/2-foot)*north<0
+        const dx=x+s*(deep?.092:.031)
+        b.sweep('liner',lo,hi,[[dx,-.41,.257],[dx,f-.131,.43],[dx,f],[x,f]],deep?0x473e37:0x716454,1.31,.864)
+        b.sweep('paint',lo,hi,[[dx+s*.007,f],[dx+s*.007,f+.065]],border,1,.711)
+      }
     }
   }
   // The original bays are laid out from a fixed survey centre so a
@@ -167,6 +192,10 @@ export function irtWall(ctx:BayContext,x:number,s:number,a:number,z:number){
     const free=Math.min(u-a,z-u)
     if((marble||id==='636')&&n===-3&&free>2.04){
       shop(ctx,u,x,s);continue
+    }
+    if(bridge&&n<0&&n>=-16&&(j===1||j===4||j===8)){
+      bridgeVent(ctx,u,x,s,j!==8)
+      continue
     }
     if(j===0||j===3||j===6||id==='637'&&core&&j===1){
       const w=bridge||station42?2.988:id==='633'&&core?1.974:marble?1.754:2.14

@@ -56,12 +56,12 @@ export function stairs(line:Line,ctx:BayContext,offset:number,dir:number,to:numb
 }
 
 export function lift(line:Line,ctx:BayContext,offset:number,dir:number,to:number,code:string,
-  up:string,back:string,side=0,width=2.29,length=2.473){
+  up:string,back:string,side=0,width=2.29,length=2.473,operating=false){
   const {b,deck,f,y,north,labels}=ctx
   const x=(deck.left+deck.right)/2,from=line.axis.h
   const bank=(at:number,ceiling:number,face:number,title:string)=>{
     const a=accessBay(b,deck.d,x,at,ceiling,north,labels,0x414140,false,deck.uptown,false,true)
-    a.elevator(offset,face,code,side,width,length,title)
+    a.elevator(offset,face,code,side,width,length,title,operating)
     return a.openings[0]
   }
   const h=f+to-from

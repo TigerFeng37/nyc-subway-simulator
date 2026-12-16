@@ -73,15 +73,15 @@ function sutphin(ctx:BayContext,top:Rect[]){
   for(const [start,end,h] of areas){
     const tall=h>y
     slab({a:start,z:end,l,r},top,(u,v,i,j)=>{
-      b.sweep('column',u,v,[[i,h],[j,h]],tall?0x71614b:0x574d41,2.36,1.214)
+      b.sweep('column',u,v,[[i,h],[j,h]],tall?0x8a877b:0x615f55,2.36,1.214)
       for(let d=a+Math.ceil((u-a)/.162)*.162;d<v-.011;d+=.162){
-        b.box('column',d,center(i,j),h-.079,j-i,.132,.101,tall?0xb8a688:0x9b8e7e)
+        b.box('column',d,center(i,j),h-.079,j-i,.132,.101,tall?0xe9e5d9:0xd7d1c2)
       }
     })
     if(tall){
       for(const s of [-1,1]){
         const edge=s>0?r:l
-        b.sweep('cement',start,end,[[edge,y,.974],[edge,h,.417]],0x968369,2.4384)
+        b.sweep('cement',start,end,[[edge,y,.974],[edge,h,.417]],0xaca696,2.4384)
         for(let d=start+.373;d<end;d+=1.232){
           b.box('steel',d,edge-s*.024,center(y,h),.061,h-y,.047,bronze)
         }
@@ -115,7 +115,7 @@ export function archerLights(ctx:BayContext){
   const {b,deck:{a,z,left:l,right:r,level},y,id,f,openings}=ctx
   const centerStation=id==='G05',x=center(l,r)
   const word=centerStation?'Jamaica Center':'Sutphin Blvd'
-  const desc=centerStation?'Parsons/Archer':'Archer Av|JFK Airport'
+  const desc=centerStation?'York College':'Archer Av|JFK Airport'
   const name=plate(b,'nyc-archer-fascia-'+id,2048,218,(p,w,h)=>{
     p.fillStyle='#131415';p.fillRect(0,0,w,h)
     p.fillStyle='#fcf9ee';p.fillRect(0,6,w,5)

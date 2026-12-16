@@ -3,17 +3,21 @@
 // game traffic and has no paid path to the Concourse Line.
 import {bronx} from '../nyc-mixed-stations.ts'
 import {type Batch,HALF} from './geometry.ts'
-import {type Layout,type Line,position} from './hub-plan.ts'
+import {type Layout,type Line,position,roomFrame} from './hub-plan.ts'
 import type {Crossing} from './paid-station.ts'
 import type {BayContext} from './nyc-bay.ts'
 import {mixed,track,panel} from './mixed-station.ts'
-import {cuts,wells} from './paid-wells.ts'
+import {cuts,wells,stationLifts} from './paid-wells.ts'
+import {installLift} from './hub-lift.ts'
+import {axis} from './outdoor-frame.ts'
+import {brokenTablet} from './river-slide.ts'
 import {girders,lobby} from './paid-halls.ts'
 import {box,run,at} from './hub-room.ts'
 import {linkHall} from './hub-paid.ts'
 import {gateArrow,plate,transferFace} from './union-signs.ts'
 import {wayfinding,accessBay} from './union-stairs.ts'
-import {yankeeAccess,yankeeEscalators,yankeeRooms,riverDrop,jeromeRise,esFoot,esCentre} from './outdoor-yankee.ts'
+import {yankeeAccess,yankeeEscalators,yankeeRooms,riverDrop,jeromeRise,esFoot,esCentre,
+  woodlawnLift,brooklynLift,well} from './outdoor-yankee.ts'
 
 const irt=track(bronx,'414','4'),ind=track(bronx,'D11','D')
 const high=irt.grid.h-riverDrop,low=high-jeromeRise,ceil=2.676
@@ -33,7 +37,7 @@ function stairs(ctx:BayContext,line:Line){
   const title=up?'Bedford Park & Norwood':'Manhattan & Brooklyn'
   const main=wells(ctx,line,low,ceil,title,'BD','to-414')
   for(const [d,k] of [[-64.07,1],[-40.614,-1],[-10.32,-1],[4.213,1]])main.stairs(d,k,2.165)
-  main.lift(-20.283,1,up?'EL135':'EL134',0,2.273,2.354)
+  main.ride(-20.283,1,up?'EL135':'EL134',0,2.273,2.354)
   const part=wells(ctx,line,low,ceil,title,'BD',undefined,'Walton Av')
   part.stairs(62.123,-1,2.143)
   part.stairs(82.523,1,2.143)
@@ -68,6 +72,20 @@ function mezzanines(state:Layout,b:Batch){
         p.fillRect(i*w/12,j*h/12,w/12-1.5,h/12-1.4)
       }
     })
+    const split=-51.742
+    brokenTablet(axis(b,b.coord(split,west.r,0),b.coord(split,west.r-1,0)),tiles)
+    state.blocks.push(box(q,split-4.159,split+4.159,west.r-.274,west.r))
+    // The repainted concrete coffers between the two western stair
+    // banks run across the tracks. Holes resume at the next bent.
+    for(let i=9;i<19;i++){
+      const d=west.a+4.816+1.524*i
+      b.box('paint',d+.762,0,ceil-.014,25.68,.035,1.462,0xe8dfd2)
+      if(i%4)b.box('paint',d,0,ceil-.081,25.633,.152,.167,0xd8d1c6)
+      for(const x of [-8.966,8.966]){
+        b.box('steel',d+.331,x,ceil-.197,4.257,.093,.277,0x8f8b82)
+        b.box('lamp',d+.331,x,ceil-.253,4.142,.037,.18,0xfff9e8)
+      }
+    }
     for(const s of [-1,1]){
       // The outboard side of each entrance has a solid tiled return.
       // Leave the steel rails on the side facing the ticket gates.
@@ -121,14 +139,16 @@ function escalators(state:Layout,b:Batch){
   lobby(state,b,line,machine,ceil,{lights:[15.759],band:green,
     open:[{k:2,d:14.808,w:2.838}]})
   state.blocks.push(box(q,5.391,8.178,13.368,15.648))
-  lobby(state,b,line,returnLeg,ceil,{lights:[3.83,6.366,9.063],band:amber,breaks:[1.529],
+  const shaft=box(q,...well(woodlawnLift))
+  lobby(state,b,line,returnLeg,ceil,{above:[shaft],lights:[3.83,6.366,9.063],band:amber,breaks:[1.529],
     open:[{k:-2,d:4.876,w:3.436},{k:2,d:mid,w:9.703-l}]})
   linkHall(state,b,[at(concourse,-29.5,-12.911),at(concourse,-25.98,-12.911),
     at(q,-3.821,6.594),at(q,-3.821,l)],low,ceil,undefined,undefined,amber)
   run(state,b,q,()=>{
-    accessBay(b,-1.324,8.182,0,ceil,1,ctx.labels,green,false,true,false,true)
-      .elevator(0,1,'EL132',0,2.537,2.506,'4 mezzanine & Woodlawn')
-    state.blocks.push(box(q,-2.614,-.044,6.894,9.464))
+    const {d,x,code}=woodlawnLift
+    accessBay(b,d,x,0,ceil,1,ctx.labels,green,false,true,false,true)
+      .elevator(0,-1,code,0,2.537,2.49,'4 mezzanine & Woodlawn',true)
+    state.blocks.push(shaft)
     panel(b,1.529,5.421,ceil,3.315,wayfinding(b,'Woodlawn & Manhattan','4'),wayfinding(b,'Bedford Pk & Manhattan','BD'))
     panel(b,esFoot+.581,esCentre,ceil,3.123,wayfinding(b,'E 161 St & River Av'),
       wayfinding(b,'Woodlawn & Manhattan','4'))
@@ -142,11 +162,44 @@ function escalators(state:Layout,b:Batch){
     {axis:jerome,a:-78.641,z:-55.274,lanes:[-1.892],spacing:7.931}]
 }
 
+// EL132 serves the B/D passage, IRT control and northbound 4. The
+// passage and the platform both open north, the fare floor opens south.
+// EL133 begins at the IRT fare floor on the other side of River Avenue.
+function cars(state:Layout,b:Batch){
+  stationLifts(state,b)
+  for(const car of [woodlawnLift,brooklynLift]){
+    const {d,x,code}=car,east=car===woodlawnLift,k=east?-1:1
+    const p=position(east?river:jerome,d-k*1.245,x)
+    const axis=roomFrame(p.u,p.v,p.h,Math.atan2(jerome.s*k,jerome.c*k))
+    installLift(state,b,{code,axis,rise:irt.grid.h-p.h,depth:2.49,width:2.137,door:1.182,
+      through:!east,startUp:state.main.id==='414',intermediate:east?[{height:jeromeRise,through:true}]:[],
+      labels:east?['B D mezzanine','4 mezzanine','Woodlawn 4']:undefined})
+  }
+  // Glazed shaft between the underground landing and the bottom of the
+  // elevated IRT fare floor. The platform tower belongs to yankeeAccess.
+  run(state,b,river,()=>{
+    const {d,x}=woodlawnLift
+    const h=jeromeRise-ceil,y=ceil+h/2
+    for(const k of [-1,1]){
+      b.box('glass',d,x+k*1.222,y,.091,h,2.488,0x748988)
+      b.box('glass',d+k*1.244,x,y,2.458,h,.085,0x748988)
+      for(const s of [-1,1])b.box('column',d+k*1.232,x+s*1.176,y,.192,h,.185,green)
+      for(let j=0;j<=4;j++){
+        const u=ceil+j*h/4
+        b.box('column',d,x+k*1.231,u,.132,.119,2.522,green)
+        b.box('column',d+k*1.254,x,u,2.523,.119,.11,green)
+      }
+    }
+  })
+  return []
+}
+
 export const riverAvenue:Crossing={
   tracks:{'414':irt,D11:ind},access:stairs,...mixed(bronx,['414']),
   parts:[
     {name:'Walton Avenue and 161 Street',make:mezzanines,show:p=>p.h<10.367},
-    {name:'River Avenue escalators',make:escalators,show:p=>p.h>3.189&&p.h<17.368}
+    {name:'River Avenue escalators',make:escalators,show:p=>p.h>3.189&&p.h<17.368},
+    {name:'River Avenue elevators',make:cars}
   ]
 }
 

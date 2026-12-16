@@ -13,23 +13,24 @@ import {fifthRoof,fifthLift,fifthCrown} from './atlas-fifth.ts'
 import {lowerHall,railDuct} from './atlas-sas-gallery.ts'
 import {concourse} from './atlas-sas-hall.ts'
 import {centerWall,lightRails} from './atlas-linear.ts'
-import {arch,ceilingSpans} from './bmt-arch.ts'
+import {arch,ceilingSpans,montroseInfill} from './bmt-arch.ts'
 import {isOld} from './atlas-tiles.ts'
 import type {BayContext} from './nyc-bay.ts'
+import {houston,indShell,shellRoof,crossingHeight} from './second-system.ts'
 
 const bay=4.572
 const iron=0x343637
 const rise:Record<string,number>={
-  '111':4.925,'112':4.29,'222':1.52,'228':.97,'302':.934,'723':2.819,'725':flushingCrown,'726':.811,
-  A05:1.563,A06:3.693,A40:.868,A48:1.71,F18:.746,B06:3.59,B04:1.124,M21:2.984,
+  '111':4.925,'112':4.29,'222':1.52,'302':.934,'723':2.819,'725':flushingCrown,'726':.811,
+  A05:1.563,A06:3.693,A40:.868,F18:.746,B06:3.59,B04:1.124,M21:2.984,
   Q03:.42,Q04:.42,Q05:.42,B08:lexingtonRise,F12:fifthCrown,
   // The 53 St column signs use vaultHeight. Read their roof dimension
   // only when building a station, after both modules have initialized.
   get F11(){return fiftyThirdRise}
 }
-export function vaultRise(id:string){return rise[id]??0}
+export function vaultRise(id:string){return id==='F14'?houston.height:indShell(id)?.height??rise[id]??0}
 
-const flat=new Set(['M21','B04','Q03','Q04','Q05','726','725','228','B08'])
+const flat=new Set(['M21','B04','Q03','Q04','Q05','726','725','B08','F14','F16','A48'])
 const tube=new Set(['A05','A40','F18'])
 const westSide=fortGeorge
 const ring=new TorusGeometry(1,.056,6,32)
@@ -39,7 +40,7 @@ const samples=(id:string)=>flat.has(id)?2:tube.has(id)?40:28
 const limitOf=(plan:Bounds)=>Math.min(47.3,(plan.z-plan.a)*.411)
 function crown(id:string,plan:Bounds,d:number){
   const offset=Math.abs(d-(plan.a+plan.z)*.5)
-  return westSide(id)&&offset>limitOf(plan)+.001||id==='A48'&&offset<14?0:vaultRise(id)
+  return westSide(id)&&offset>limitOf(plan)+.001?0:vaultRise(id)
 }
 function unit(id:string,i:number,n:number){
   const u=i/n*2-1
@@ -55,7 +56,8 @@ function factor(id:string,{left,right}:Bounds,x:number){
   const i=Math.min(Math.floor(pos),n-1)
   return unit(id,i,n)*(1-pos+i)+unit(id,i+1,n)*(pos-i)
 }
-export function vaultHeight(id:string,plan:Bounds,d:number,x:number){
+export function vaultHeight(id:string,plan:Bounds,d:number,x:number,north=-1){
+  if(id==='F14'||indShell(id))return crossingHeight(id,plan,d,x,north)
   if(id==='F11')return indLift(plan,x)
   if(id==='F12')return fifthLift(plan,x)
   const h=crown(id,plan,d)
@@ -80,10 +82,25 @@ function roof(ctx:BayContext){
   const irt=westSide(id)
   const height=vaultRise(id),mid=(left+right)*.5,center=(a+z)*.5
   // The northern IRT bores give way to low additions at both ends.
-  // The Utica shell instead drops through the abandoned station crossing.
-  const limit=limitOf(ctx.plan)
-  const sections=irt?[a,center-limit,center+limit,z]:id==='A48'?[a,center-14,center+14,z]:[a,z]
-  const lift=(d:number)=>crown(id,ctx.plan,d)
+  const limit=limitOf(ctx.plan),shell=indShell(id)
+  const reserve=id==='F14'?houston:shell
+  const changes=reserve?[reserve.south,reserve.north].map(u=>center+ctx.north*u):[]
+  const sections=irt?[a,center-limit,center+limit,z]:
+    [a,...changes.filter(d=>d>a&&d<z),z].sort((x,y)=>x-y)
+  // The skewed crossing fits between the stair groups. On a shorter
+  // section, or where a shaft cuts the reserve, keep the slab clipped to
+  // the actual holes, using the individual track and island heights.
+  const whole=shell&&sections.length===4&&!holes.some(h=>h.a<sections[2]&&h.z>sections[1])
+  const custom=(d:number)=>whole&&d>=sections[1]&&d<=sections[2]
+  if(whole)shellRoof(ctx,shell)
+  else if(shell){
+    for(const u of [shell.start,...shell.parts.map(p=>p.limit)]){
+      const d=center+ctx.north*u
+      if(d>a&&d<z)sections.push(d)
+    }
+    sections.sort((x,y)=>x-y)
+  }
+  const lift=(d:number)=>reserve?crossingHeight(id,ctx.plan,d,mid,ctx.north):crown(id,ctx.plan,d)
   const span=right-left
   const flatTop=flat.has(id)
   const count=samples(id)
@@ -106,7 +123,7 @@ function roof(ctx:BayContext){
   const color=irt?0xe5dfcf:id==='726'?0xd3c9b9:id==='B06'?0xc2c5c2:0xafaa97
   for(let i=1;i<cuts.length;i++){
     const lo=cuts[i-1],hi=cuts[i]
-    if(hi-lo<.001)continue
+    if(hi-lo<.001||custom((lo+hi)/2))continue
     const h=lift((lo+hi)/2)
     spans(lo,hi,(l,r)=>{
       b.sweep(id==='B06'?'steel':'cement',lo,hi,arc(l,r,h),h?color:0x79756f,
@@ -127,6 +144,7 @@ function roof(ctx:BayContext){
   // Return walls over the lower tunnel portals. A small overlap up into the
   // shell closes the triangular slivers at the spring of a curved arch.
   for(const d of sections){
+    if(custom(d))continue
     const h=Math.max(d>a?lift(d-.004):0,d<z?lift(d+.004):0)
     if(!h)continue
     spans(d-.089,d+.089,(l,r)=>{
@@ -141,6 +159,7 @@ function roof(ctx:BayContext){
   }
   const interval=irt?bay*2:id==='726'?1.524:bay
   for(let i=0,d=a+.65;d<z;d+=interval,i++){
+    if(custom(d))continue
     const h=lift(d)
     spans(d-.119,d+.119,(l,r)=>{
       const width=r-l,x=(l+r)*.5
@@ -253,14 +272,14 @@ export function ceilingDetails(ctx:BayContext){
   const h=vaultRise(id)
   if(!h){
     const stop=atlasStops[id]
-    if(!isOld(stop)&&stop.line!=='Canarsie'&&stop.line!=='Nassau')return
+    if(id!=='128'&&!isOld(stop)&&stop.line!=='Canarsie'&&stop.line!=='Nassau')return
     for(let d=a;d<z;d+=1.524){
       const end=Math.min(d+1.524,z)
       ceilingSpans(ctx,d,end,(l,r)=>{
-        if(r-l<.01)return
+        if(r-l<.01||id==='L13'&&montroseInfill(ctx,d,end,l,r))return
         const x=(l+r)*.5,w=r-l
-        b.place(arch,'cement',(d+end)/2,x,y-.047,w,.102,end-d,0xc2bca7)
-        b.box('column',d,x,y-.186,w,.114,.078,0x8c887f)
+        b.place(arch,'cement',(d+end)/2,x,y-.047,w,.102,end-d,id==='128'?0xe3e0d8:0xc2bca7)
+        b.box('column',d,x,y-.186,w,.114,.078,id==='128'?0xbcbab3:0x8c887f)
       })
     }
     return
@@ -271,10 +290,10 @@ export function ceilingDetails(ctx:BayContext){
   for(const s of island?[-1,1]:[inward]){
     const edge=s>0?left:right
     for(let d=a+1.11;d<z;d+=bay){
-      if(!crown(id,ctx.plan,d))continue
+      if(!vaultHeight(id,ctx.plan,d,mid,ctx.north))continue
       for(const x of [edge+s*site.inset,edge+s*.57]){
         if(openings.some(q=>q.opening!=='down'&&q.a<d+.19&&q.z>d-.19&&x>q.l-.12&&x<q.r+.12))continue
-        const tall=vaultHeight(id,ctx.plan,d,x)+.319
+        const tall=vaultHeight(id,ctx.plan,d,x,ctx.north)+.319
         b.pole('column',d,x,y-.317+tall*.5,irt?.019:.037,tall,irt?0x584a37:0x6b6660)
       }
       if(id==='A48'&&s>0&&openings.every(q=>q.a>d+.38||q.z<d-.38||q.l>mid+.38||q.r<mid-.38)){
@@ -286,5 +305,5 @@ export function ceilingDetails(ctx:BayContext){
   }
 }
 
-export const omitCenterPosts=(id:string)=>['B04','R32','R33','R34','R35','721','111','112','A06'].includes(id)
-export const omitInnerConduits=(id:string)=>['111','112','Q03','Q04','Q05','726','B06'].includes(id)
+export const omitCenterPosts=(id:string)=>['A42','B04','R32','R33','R34','R35','721','111','112','A06'].includes(id)
+export const omitInnerConduits=(id:string)=>['111','112','Q03','Q04','Q05','726','B06','F25','F26'].includes(id)

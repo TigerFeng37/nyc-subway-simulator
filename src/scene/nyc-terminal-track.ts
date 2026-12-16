@@ -28,7 +28,7 @@ function runningRails(b:Batch,a:number,z:number,x:(d:number)=>number,dy=0,step=.
   }
 }
 
-export function turnout(ctx:BayContext,q:Terminal,cross:Crossing){
+export function turnout(ctx:BayContext,q:Pick<Terminal,'st'>,cross:Crossing){
   const {b}=ctx,{a,z,i,j,single}=cross
   const axis=(d:number)=>trackOffsets(b.course,d,q.st,(a+z)*.5)
   const offset=(d:number,back:boolean)=>{

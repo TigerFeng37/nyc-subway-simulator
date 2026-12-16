@@ -21,8 +21,11 @@ test('outdoor records distinguish exposed tracks from covered stops and preserve
   const method=kind=>outside.filter(id=>outdoorRailSource(id)===kind).sort()
   assert.deepEqual(method('interpolated'),['504','L29','S04'])
   assert.deepEqual(method('approach'),['S31'])
-  assert.deepEqual(method('published'),['F22'])
-  assert.equal(method('lidar').length,208)
+  assert.deepEqual(method('published'),['211','601','608','F22'])
+  assert.equal(method('lidar').length,205)
+  near(outdoorRailRise('211')+1.097,5.08+3.518,'ES122 and ES123 at Pelham Parkway')
+  near(outdoorRailRise('601')+1.097,(178+176)*.0254,'EL121 street and EL122 platform cars')
+  near(outdoorRailRise('608')+1.097,338.75*.0254,'EL521 and EL522 through cars')
   for(const id of outside){
     assert.ok(Number.isFinite(streetElevation(id)+atlasGround(id)),id)
     const rise=outdoorRailRise(id)

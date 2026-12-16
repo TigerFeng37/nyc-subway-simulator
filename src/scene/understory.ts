@@ -56,7 +56,7 @@ export function wildPlants(kit:Surfaces,map:T.Texture,time:T.Uniform<number>){
   kit.set('cityWild',mat)
 }
 
-function plant(b:Batch,d:number,x:number,y:number,h:number,kind:number,rng:()=>number){
+export function plant(b:Batch,d:number,x:number,y:number,h:number,kind:number,rng:()=>number){
   const width=h*(.78+.53*rng())
   b.place(shapes[kind],'cityWild',d,x,y,width,h,width,tint(tones[kind],.68+.47*rng()),6.28*rng())
 }

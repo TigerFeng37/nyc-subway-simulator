@@ -265,6 +265,41 @@ test('the browser never fetches speech for SMEE, even when the setting is on',as
   assert.deepEqual(calls.sort(),['/audio/field.wav','/audio/nyc.json','/audio/nyc.wav','/audio/regions.json'])
 })
 
+test('a transfer switches propulsion and PA without downloading or decoding a second bank',async t=>{
+  const {context,posts,calls}=mockAudioBrowser(t)
+  const local=trip('6').course.line,express=trip('4').course.line,other=trip('5').course.line
+  const audio=new RailAudio(context,local)
+  await audio.init()
+  audio.prepareTrain(express.train)
+  audio.changeLine(express)
+  await new Promise(resolve=>setImmediate(resolve))
+  audio.changeLine(local)
+  audio.changeLine(other)
+  assert.equal(calls.filter(path=>path.endsWith('pa.wav')).length,1)
+  assert.equal(calls.length,new Set(calls).size)
+  assert.equal(posts.filter(m=>m.type==='bank').length,1)
+  assert.equal(posts.filter(m=>m.type==='pa').length,1)
+  const mix=mixer(local,hz)
+  const bank=mix.regions
+  let samples
+  for(const msg of posts.slice(1)){
+    mix.receive(msg)
+    if(msg.type==='vehicle'){
+      assert.equal(mix.motor,msg.vehicle.motor)
+      assert.equal(mix.route,msg.vehicle.route)
+      if(msg.vehicle.motor==='cam')assert.equal(mix.pa,undefined)
+    }
+    if(mix.pa){
+      samples??=mix.pa.samples
+      assert.equal(mix.pa.samples,samples)
+    }
+  }
+  assert.equal(mix.regions,bank)
+  assert.equal(mix.pa.route,other.code)
+  assert.ok(rms(render(mix,acousticFrame(trip('5'),'passenger',false,1,1),.2))>0)
+  audio.dispose()
+})
+
 test('a close pressed while the worklet starts uses the already downloaded original call',async t=>{
   const {context,posts}=mockAudioBrowser(t)
   const sim=trip('L')

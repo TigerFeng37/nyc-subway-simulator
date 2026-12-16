@@ -1,7 +1,7 @@
 import {HALF,PI} from './geometry.ts'
 import {trackChevrons} from './irt-surfaces.ts'
 import {plate,label} from './union-signs.ts'
-import {helpPoint,litterBin} from './nyc-furniture.ts'
+import {litterBin} from './nyc-furniture.ts'
 import {postPlaque} from './shuttle-signs.ts'
 import {charcoal,grandBand,grille,iron,lightRun,panel,pavement,rib,screen,steel,wall} from './shuttle-finish.ts'
 import {pitch,type Hall} from './shuttle-plan.ts'
@@ -230,7 +230,4 @@ export function columns(h:Hall){
     litterBin(b,d(u),x(v),f)
     h.box(u,v,.565)
   }
-  const v=grand?-2.78:0
-  helpPoint(b,d(2.286),x(v),f,h.dir)
-  h.box(2.286,v,.363)
 }

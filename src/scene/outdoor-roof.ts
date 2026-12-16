@@ -1,5 +1,10 @@
 import type {BayContext,Opening} from './nyc-bay.ts'
 import {aquariumCeiling} from './outdoor-aquarium.ts'
+import {flushingEl} from './corona-plan.ts'
+import {botanicRoof} from './botanic-platform.ts'
+import {prospectRoof} from './prospect-park.ts'
+import {cutStops} from '../nyc-brighton-cut.ts'
+import {hDoorCenter} from '../nyc-avenue-h.ts'
 import {type ProfilePoint,tint} from './geometry.ts'
 import {finish,hasCenterPosts,slope,roofSections,portion,ink,galv,type Finish} from './outdoor-profile.ts'
 import {bay,center,directions,knee,clear,spans,support,girder,across,streetLamp} from './outdoor-members.ts'
@@ -9,6 +14,9 @@ import {plazaCanopy} from './outdoor-plaza-steel.ts'
 import {beachHaunch} from './outdoor-rockaway.ts'
 import {howardCanopy} from './outdoor-howard-platform.ts'
 import {exteriorSkin} from './outdoor-surfaces.ts'
+import {myrtleCanopy} from './myrtle-upper.ts'
+import {southTunnel} from '../nyc-dyre.ts'
+import {parkwayCaps} from './dyre-platforms.ts'
 
 type Section={a:number;z:number}
 function pattern(ctx:BayContext,style:Finish,l:number,r:number):ProfilePoint[]{
@@ -172,6 +180,9 @@ function columns(ctx:BayContext,style:Finish,a:number,z:number,holes:Opening[]){
   for(let i=start,d=deck.d+i*bay;d<z-.341;i++,d+=bay){
     tie(ctx,d,style,holes)
     for(const x of locations){
+      // The glazed stair enclosure carries the last four bays here.
+      if(id==='A65'&&(d-deck.d)*ctx.north< -81)continue
+      if(id==='503'&&ctx.openings.some(o=>o.a-1.633<d&&o.z+1.633>d&&o.l<r&&o.r>l))continue
       if(!clear(ctx,d,x))continue
       const t=y-.19
       if(style.cantilever){
@@ -182,9 +193,10 @@ function columns(ctx:BayContext,style:Finish,a:number,z:number,holes:Opening[]){
       }
       if(id==='S31'&&i%2!==0)continue
       support(ctx,d,x,i+100,t,style,id==='S31')
+      if(id==='504')parkwayCaps(ctx,d,x,t)
       if(id==='H15'){beachHaunch(b,d,x,t-.099,tieColor);continue}
       if(style.roof==='tunnel')continue
-      const curved=style.concrete||style.roof==='barrel'||['101','108','116','D34','D37','F35','F36','615'].includes(id)
+      const curved=style.concrete||style.roof==='barrel'||['101','108','116','D34','D37','F29','F30','F35','F36','F39','615'].includes(id)
       const c=style.concrete?0xbaac8d:tieColor
       for(const k of directions){
         const dist=k>0?r-x:x-l,len=Math.min(dist-.13,centerLine?2.17:1.43)
@@ -204,8 +216,9 @@ function roofAcross(ctx:BayContext,a:number,z:number,style:Finish){
   const upper=ctx.openings.filter(h=>h.opening!=='down')
   const l=plan.left-.69,r=plan.right+.69
   const top=Math.max(y+.622,style.ground+.18)
-  const base=style.roof==='tunnel'?y+.178:y+.78
-  const slab=style.roof==='tunnel'?top:Math.max(base+.52,top)
+  const esplanade=id==='503'||id==='504'||id==='505'
+  const base=esplanade?style.ground-(id==='504'?1.816:.555):style.roof==='tunnel'?y+.178:y+.78
+  const slab=esplanade?style.ground-.024:style.roof==='tunnel'?top:Math.max(base+.52,top)
   const c=id==='S31'?0x423f37:0x756f64
   spans(a,z,l,r,upper,(a,z,l,r)=>{
     b.sweep('cement',a,z,[[l,slab],[l,base],[r,base],[r,slab],[l,slab]],c,2.438,1.726)
@@ -222,6 +235,9 @@ function roofAcross(ctx:BayContext,a:number,z:number,style:Finish){
 // A covered rail cutting and a canopy covering only the boarding space
 // have quite different silhouettes. Several stations contain both.
 export function platformShelter(ctx:BayContext){
+  if(ctx.id==='702'||ctx.id==='719'||flushingEl(ctx.id)||cutStops[ctx.id])return
+  if(ctx.id==='S04')return botanicRoof(ctx)
+  if(ctx.id==='D26'||ctx.id==='S03')return prospectRoof(ctx)
   if(ctx.id==='D42'&&ctx.deck.level===1)return aquariumCeiling(ctx)
   if(ctx.id==='H03')return howardCanopy(ctx)
   if(plaza(ctx.id)&&ctx.deck.level===1)return plazaLower(ctx)
@@ -231,7 +247,8 @@ export function platformShelter(ctx:BayContext){
     if(!q.ascent||q.z-q.a<3.04)return q
     return q.ascent>0?{...q,z:q.z+2.385}:{...q,a:q.a-2.385}
   })
-  const runs=roofSections(ctx)
+  const roofs=roofSections(ctx)
+  const runs=id==='M11'?myrtleCanopy(ctx,roofs[0]):roofs
   for(const run of runs){
     const {a,z}=run
     if(style.roof==='tunnel')roofAcross(ctx,a,z,style)
@@ -242,8 +259,8 @@ export function platformShelter(ctx:BayContext){
     }else if(style.roof!=='shed')columns(ctx,style,a,z,holes)
   }
   const covered:Record<string,number[][]>={
-    '503':[[0,19]],'505':[[0,27]],D27:[[41,100]],D28:[[0,19],[78,100]],D31:[[0,20],[80,100]],
-    N04:[[0,11],[91,100]],B12:[[0,15]],'719':[[56,100]]
+    '503':[[0,31.5]],'505':[[0,50-100*southTunnel/(deck.z-deck.a)]],
+    B12:[[0,15]]
   }
   for(const [a,z] of covered[id]??[]){
     const segment=portion(ctx,a,z)
@@ -254,7 +271,10 @@ export function platformShelter(ctx:BayContext){
   const step=bay*2
   const start=Math.ceil((deck.a+1.88-deck.d)/step)
   for(let d=deck.d+step*start;d<deck.z-1.88;d+=step){
-    if(runs.some(q=>d>=q.a-1.37&&d<=q.z+1.37)||!clear(ctx,d,lamp,.54,.41))continue
-    streetLamp(ctx,d,lamp,style)
+    if(roofs.some(q=>d>=q.a-1.37&&d<=q.z+1.37)||!clear(ctx,d,lamp,.54,.41))continue
+    if(id==='109'&&deck.uptown&&Math.abs((d-(ctx.plan.a+ctx.plan.z)/2)*ctx.north+76.54)<2.487)continue
+    if(id==='D32'&&Math.abs((d-(ctx.plan.a+ctx.plan.z)/2)*ctx.north-hDoorCenter(deck.uptown))<2.438)continue
+    if(ctx.id==='D43'&&Math.abs((d-deck.d)*ctx.north-51.5)<10.51)continue
+    if(ctx.id!=='D41')streetLamp(ctx,d,lamp,style)
   }
 }

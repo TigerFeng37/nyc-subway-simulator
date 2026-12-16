@@ -120,7 +120,7 @@ for(const [i,[id,service]] of cases.entries())test(id+' on '+service+' feeds onl
       // the uptown side receives a train, even with both doors open.
       if(north||site==='718'||site==='R09')calls[incoming]=trains
       for(const key of new Set([clock,clockReverse])){
-        const panel=model.group.children.find(m=>m.material.name===key)
+        const panel=model.group.children.find(m=>m.material?.name===key)
         assert.ok(panel?.count>0,key+' has no mounted face')
         if(site==='629')assert.equal(panel.count,4,'two double-sided cabinets on '+key)
         const image=panel.material.map.image,labels=[]

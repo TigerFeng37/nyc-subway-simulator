@@ -6,6 +6,33 @@ import {accessibility,arrow,bullets,center,dot,exitModule,field,lines,panel,text
 
 export const atPlaza=(id:string)=>id==='718'||id==='R09'
 
+// The narrow landing plates sit between the transom and EL479's
+// equipment number. They list the other two stops from this level.
+export function plazaLanding(title:string){
+  return panel((p,w)=>{
+    accessibility(p,5.911,center,5.114)
+    if(title==='To Manhattan trains & exit'){
+      textLine(p,'To Manhattan',12.683,top,w-31.427,4.081)
+      bullets(p,'NW7',w-9.262,top+2.583,2.583)
+      textLine(p,'& Mezzanine',12.683,top+5.573,w-13.411,4.081)
+      return
+    }
+    const lobby=title==='To both platforms'
+    textLine(p,lobby?'To Manhattan':'To Main Street',12.683,top,w-32.101,3)
+    bullets(p,lobby?'NW7':'7',w-9.869,top+1.515,1.686)
+    textLine(p,lobby?'Astoria Ditmars':'Astoria Ditmars Blvd',12.683,top+3.86,w-28.133,3)
+    bullets(p,'NW',w-8.052,top+5.378,1.686)
+    textLine(p,lobby?'& Main Street':'& Mezzanine',12.683,top+7.721,w-25.231,3)
+    if(lobby)drawBullet(p,'7',w-9.869,top+9.231,1.686)
+  })
+}
+
+export const linkSubway=panel((p,w)=>{
+  textLine(p,'Queensboro Plaza Subway Station',.814,3.822,w-45.38,6.673)
+  bullets(p,'NW7',w-26.628,center,4.715,10.541)
+  accessibility(p,w-5.536,center,4.37)
+})
+
 export const plazaPole=panel((p,w,h)=>{
   lines(p,['Queens-','boro','Plaza'],.42,w-.84,2.88)
   for(const x of [.28,w-.28])for(const y of [.68,h-.52])dot(p,x,y,.113,'#9b9a98')

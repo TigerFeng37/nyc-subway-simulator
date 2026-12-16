@@ -9,7 +9,7 @@ Choose a station on the New York map, then ride, drive or get out on the platfor
 - [Passengers and boarding](docs/nyc-stations/Commuters.md)
 - [Fleet, model references and rebuild instructions](scripts/train/nyc/README.md)
 - [Measured dimensions and approximations](scripts/train/nyc/DIMENSIONS.md)
-- **Settings → Train announcements** controls speech on equipped New York cars. Try the 6 from Union Square with an R62A for chimes only, then an R142 for the automated PA. See [train sounds and previews](scripts/audio/README.md).
+- **Settings → Train announcements** controls speech on equipped New York cars. Try the 6 from Union Square with an R62A for chimes only, then an R142 for the automated PA. Listen for the difference in motor pitch as you leave, or ride through Old City Hall for the wheel squeal. See [train sounds and previews](scripts/audio/README.md).
 - **Settings → Outdoor lighting** selects the current New York time, dawn, solar noon, dusk or night. The chosen starting light advances with simulation time. Try the A across Jamaica Bay for open views of the sky and water.
 - On the **7** between 82 St–Jackson Heights and 74 St–Broadway, look down from **Exterior** for Roosevelt Avenue street signs, hydrants and parking rules. Streetlights come on at dusk. Traffic signals and pedestrian indicators follow simulation time. One-way arrows follow city street data. Mapped signals and stops take priority, with estimates for missing controls, signal timing and parking rules.
 - **Settings → Ambient occlusion** adds soft contact shadows under seats, at column bases and around cab controls. **Auto** skips it on Low and at the lowest adaptive resolution. **On** and **Off** override this independently of graphics quality.
@@ -51,21 +51,27 @@ Run `node scripts/light-study/build.mjs` after installing dependencies. Open `ar
 
 ## First ride
 
-1. Search for **Queensboro Plaza**. Choose **7** toward Manhattan and select **Ride**. Press **6** to step onto the lower island. The N and W use the other edge. Take a staircase up for Flushing and Astoria.
+1. Search for **Queensboro Plaza**. Choose **7** toward Manhattan and select **Ride**. You start on the lower island. The N and W use the other edge. Take a staircase up for Flushing and Astoria.
 2. To drive, use **C** or start with **Drive**. Close the doors with **Space**. When they lock, use **↑** for power, **N** to coast and **↓** to brake.
-3. Try **14 St–Union Sq** on the 6. Look up from the curved platform between the two overpasses. Take the stairs to the gallery, then walk across to the other island.
+3. Try **14 St–Union Sq** on the downtown 6. Cross the island to the express edge, walk up to an open door and press **E** to board that car. Get off at the next stop or step back out while the doors are still open. Trains keep moving while you explore. You can wait in real time or skip to the next approach.
 4. Search for **Old City Hall** and select **Ride**, or stay aboard a downtown **6** at Brooklyn Bridge and choose **Ride through Old City Hall**. The [loop guide](docs/nyc-stations/Old-City-Hall.md) shows where to see the dome and how to catch the skylight patterns on the moving train.
+5. Ride the Manhattan-bound **Q** from DeKalb Av. In Interior or Window, tap the **Myrtle Av** camera button or press **O** to see the moving colors through the slits. The [guide to closed platforms and unfinished lines](docs/nyc-stations/Disused-Infrastructure.md) has more rides, including Worth St on the **6** and Bergen St on the express **F**.
 
 | Control | Action |
 | --- | --- |
 | **1–6** or **V** | Cab, Interior, Window, Exterior, Front and Platform views |
+| **O** by a closed platform or the Steinway loop | Look out from your car when the camera button appears. In Platform, cycle views at Myrtle Av–Broadway, 9 Av or City Hall on Broadway. |
 | **O** on the Old City Hall loop | Swap sides in Window or cycle the station cameras in Platform |
 | **W A S D** | Walk on the platform or in the passenger area while standing |
 | **Shift** | Walk faster on the platform |
-| **E** / **X** | Take a marked transfer or select other trains at a platform edge |
+| **E** | Board at an open door, get off, request or cancel the next exit, or take a marked transfer |
+| **Space** on foot | Skip ahead to the next train at your platform edge |
+| **X** | Choose a service to wait for at this edge, or a connecting platform at a stair |
 | **Drag** / **wheel** / **R** | Look around, zoom or reset the view |
 | **G** / **L** | Map or route profile |
 | **P** / **H** | Pause or toggle the HUD |
+
+On a touchscreen, use the walking pad and tap **Board**, **Get off here** or **Wait for next**. Transfers keep the same trip clock, mileage, renderer and loaded train models. New models and scenery stream in as you reach them.
 
 ## Run locally
 
@@ -92,11 +98,11 @@ On a Mac with Xcode and the npm dependencies installed, run `npm run ios`. Choos
 
 ## Cloudflare Pages
 
-Run `npm ci` and `npm run build:pages` with Node.js 24. The upload directory is **`dist/pages`**. It contains the playable site, a bundled Pages Worker for link previews and `/api/health`, and the static asset rules. See [Cloudflare Pages deployment](docs/cloudflare-pages.md) for local checks and upload options.
+Run `npm ci` and `npm run build:pages` with Node.js 24. The upload directory is **`dist/pages`**. It contains the playable site, a bundled Pages Worker for link previews and `/api/health`, and the static asset rules. Run `npm run deploy` to build and publish with Wrangler (`wrangler.jsonc` holds the project settings). See [Cloudflare Pages deployment](docs/cloudflare-pages.md) for local checks and upload options.
 
 ## Offline station viewer
 
-Run `node scripts/union-study/build.mjs` to generate `artifacts/NYC-Subway-Simulator.html`. Open it locally in a WebGL 2 browser. **All lines** finds any station. **Approach** shows the last part of a run and **Ride** advances one stop. The viewer uses the same station models as the full simulator and omits the driving controls and audio. The [coverage notes](docs/nyc-stations/Citywide.md) include checks and known approximations.
+Run `node scripts/union-study/build.mjs` to generate `artifacts/NYC-Subway-Simulator.html`. Open it locally in a WebGL 2 browser. **All lines** finds any station. **Approach** shows the last part of a run and **Ride** advances one stop. Press **M** or select **Sound** to hear the train. The viewer uses the same stations and audio as the full simulator. Use the full simulator for manual driving. The [coverage notes](docs/nyc-stations/Citywide.md) include checks and known approximations.
 
 ## What the map shows
 

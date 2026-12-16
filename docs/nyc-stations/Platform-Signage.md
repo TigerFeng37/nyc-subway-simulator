@@ -57,7 +57,9 @@ The [platform plan](../../src/scene/nyc-sign-atlas.ts) assigns each service to i
 
 [Platform furniture](../../src/scene/nyc-furniture.ts) stays on one tangent through a curve. Most stops have heavy timber benches with solid ends, bolted planks and worn dividers. Lexington at 28 St uses a lighter laminated seat with steel loop arms. The cylindrical litter baskets have a recessed liner, a rolled lip, a short hanging chain and two curved decals.
 
-The freestanding Help Point uses the prototype's 19.6 cm width and a stainless pedestal. Its blue lens, sloped recess, hearing loop symbol, speaker grille, printed Braille patterns and red and green buttons are visual details. There is no call function. The 2.15 m installed height and the locations and number of fixtures are estimates. Furniture is placed in available bays away from stairs and fare gates.
+[Platform Help Points](../../src/scene/nyc-help-points.ts) mount on the back wall of a side platform or the side of a stair or elevator enclosure on an island. On open platforms, a steel panel attached to an existing stair guard or end fence supports the unit. The controls face the passenger aisle, clear of boarding edges and stair entrances.
+
+The stainless case uses the prototype's 19.6 cm width. Its blue lens, sloped recess, hearing loop symbol, speaker grille, printed Braille patterns and red and green buttons are visual details. There is no call function. The 2.15 m installed height, fixture counts and locations are estimates.
 
 ## Reference photographs and documents
 

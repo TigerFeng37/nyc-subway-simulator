@@ -8,6 +8,7 @@ import {canvasMap} from './materials.ts'
 import {clamp} from '../lines.ts'
 import tracks from '../data/nyc-corona.json' with {type:'json'}
 import {span} from './willets-beams.ts'
+import {inCoronaThroat,yardLeads} from './willets-point-leads.ts'
 
 const r188=getTrainSpec('T')
 const seatMetal=0x858f9d
@@ -135,7 +136,10 @@ export function railTop(x:number,z:number,line:number){
 
 export function coronaStock(b:Batch){
   const steel=atlas(b,false),commuter=atlas(b,true)
+  const leads=tracks.filter(t=>inCoronaThroat(t)&&t.at(-1)!> -19500)
+  yardLeads(b,leads,railTop)
   for(const t of tracks){
+    if(inCoronaThroat(t))continue
     const road=path(t),q=road.points,line=t[0],main=line===1||line===2
     if(main&&line===2&&q[0].z> -1700)continue
     for(let i=1;i<q.length;i++){

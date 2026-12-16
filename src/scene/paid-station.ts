@@ -3,6 +3,7 @@
 import type {Platform} from '../course.ts'
 import type {Dir} from '../lines.ts'
 import type {Service} from '../nyc-services.ts'
+import {physicalNorth} from '../nyc-decks.ts'
 import {section} from '../union.ts'
 import {Batch} from './geometry.ts'
 import type {Station} from './station.ts'
@@ -48,7 +49,7 @@ export function paidAccess(ctx:BayContext){
 function register(plan:Crossing,key:string,st:Platform,batch:Batch,drawn=false){
   const {grid,origin=0}=plan.tracks[key]
   const {rails,a,z}=section(st)
-  const north=-batch.course.dir
+  const north=physicalNorth(batch.course,st.nyc!.id)
   const axis={...grid,s:grid.s*north,c:grid.c*north,
     d:(a+z)/2+north*origin,x:(rails[0]+rails.at(-1)!)/2}
   const rail=plan.tracks[key].curved?followCourse(axis,batch.course,a,z):axis

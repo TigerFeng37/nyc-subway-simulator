@@ -12,7 +12,10 @@ import {serviceInfo} from './nyc-sign-content.ts'
 export type FareHall={
   passage?:boolean
   a:number;z:number;x:number;s:number;street:string;lift?:string;upper?:boolean
-  lanes?:number;highExit?:boolean;levelExit?:boolean;modern?:boolean;openRear?:boolean
+  lanes?:number;highExit?:boolean|'paired';levelExit?:boolean;modern?:boolean;openRear?:boolean
+  // A staffed wide gate can lead to an accessible street landing.
+  wideGate?:(ctx:BayContext,a:number,z:number,x:number,s:number,panel:string)=>void
+  gateBank?:(ctx:BayContext,lo:number,hi:number,hall:number,s:number,panel:string)=>void
 }
 const steel=0xbdbdb6,black=0x181c20,ink=0x292e30,stile=0x444643,gate=0x374544
 const aluminium=0x898d8d,lit=0xe8f5fa
@@ -45,7 +48,7 @@ function decals(b:Batch){
 
 // The paid area opens into a recessed hall. The gates stand a step back
 // from the wall. The stair in the unpaid area disappears behind a riser.
-export function fareControl(ctx:BayContext,{a,z,x:entrance,s,street,lift,upper,lanes,highExit,levelExit,
+export function fareControl(ctx:BayContext,{a,z,x:entrance,s,street,lift,upper,lanes,highExit,levelExit,gateBank,wideGate,
   modern=ctx.id==='634'&&!!lift,openRear=false}:FareHall){
   const {id,b}=ctx
   const raised=id==='630'&&street.startsWith('51')
@@ -114,8 +117,10 @@ export function fareControl(ctx:BayContext,{a,z,x:entrance,s,street,lift,upper,l
   // Escape gate and fixed pickets frame the moving heads. Keep the
   // wider wheelchair lane at the end of the pilot installation on 23 St.
   const pitch=modern?1.023:.872
-  const count=Math.max(2,Math.min(lanes??(modern?6:5),Math.floor((w-2.68)/pitch)))
-  const low=mid-count*pitch/2+(highExit?.024:.24),hi=low+count*pitch
+  // A high-entry gate may be the only paid entrance at a narrow side exit.
+  const count=lanes===0&&highExit?0:Math.max(2,Math.min(lanes??(modern?6:5),Math.floor((w-2.68)/pitch)))
+  const paired=highExit==='paired'&&w>4.06+count*pitch
+  const low=mid-count*pitch/2+(highExit?.024:.24)-(paired?.614:0),hi=low+count*pitch
   const bars=(start:number,end:number,isDoor=false)=>{
     const width=end-start,center=(start+end)/2
     const ht=isDoor?2.053:Math.min(2.377,h-.17)
@@ -135,12 +140,10 @@ export function fareControl(ctx:BayContext,{a,z,x:entrance,s,street,lift,upper,l
     }
   }
   bars(a,low-1.24)
-  bars(low-1.24,low-.114,true)
-  if(highExit&&z-hi>1.274){
-    // A full-height rotor sits beyond the regular tripod lanes. Place
-    // the floor flange and the top drive inside the fixed picket cage.
-    const center=hi+.716
-    bars(center+.577,z)
+  if(wideGate)wideGate(ctx,low-1.24,low-.114,hall,s,panel)
+  else bars(low-1.24,low-.114,true)
+  const rotor=(center:number)=>{
+    // Place the floor flange and top drive inside the fixed picket cage.
     b.pole('steel',center,hall,f+1.11,.057,2.22,aluminium)
     for(const y of [.063,2.204]){
       b.pole('column',center,hall,f+y,.122,.118,gate)
@@ -155,13 +158,21 @@ export function fareControl(ctx:BayContext,{a,z,x:entrance,s,street,lift,upper,l
         b.rod('chrome',b.coord(center,hall,h),b.coord(center+.464*Math.cos(theta),hall+.464*Math.sin(theta),h),.019,steel)
       }
     }
+  }
+  if(highExit&&z-hi>1.274){
+    const center=hi+.716
+    rotor(center)
+    // Some part-time entrances use two adjoining cages.
+    if(paired)rotor(center+1.228)
+    bars(center+.577+(paired?1.228:0),z)
   }else bars(hi+.117,z)
   const reader=(d:number,u:number,v:number)=>{
     b.box('rubber',d,u,f+v,.138,.236,.188,black)
     b.face(panel,d,u+s*.072,f+v,.14,.18,s*HALF)
     b.box('light',d,u+s*.075,f+v+.107,.014,.01,.137,0x69d2b6)
   }
-  for(let i=0;i<=count;i++){
+  if(gateBank)gateBank(ctx,low,hi,hall,s,panel)
+  else for(let i=0;i<=count;i++){
     const d=low+i*pitch
     b.face('shadow',d,hall,f+.007,.908,1.811,0,0xffffff,-HALF)
     b.box('steel',d,hall,f+.08,1.314,.142,.245,aluminium)

@@ -9,7 +9,7 @@ const point=(u,v,h=high)=>({u,v,h})
 const broad=(d,x,h=high)=>position(broadway(h),d,x)
 const irt=(d,x,h=high)=>position(lexington(h),40.3-d,-x)
 const groups={'635':'456',R20:'NQRW',L03:'L'}
-const counts={'635':10,R20:13,L03:10}
+const counts={'635':13,R20:13,L03:10}
 const shafts={'635':[],R20:['EL219','EL220'],L03:['EL218']}
 
 function inspect(data){
@@ -96,7 +96,7 @@ function walk(data){
       if(!o.rise)continue
       const [a,z]=pair(line,q)
       const label=line.id+' '+JSON.stringify(a)
-      const arrival=path(label,[a,z],!o.motor)
+      const arrival=path(label,o.motor<0?[z,a]:[a,z],!o.motor)
       if(q.link)assert.equal(nyc.transfer(arrival.d,arrival.x,arrival.height),q.link)
       const own=q.axis??line.axis
       const d=(o.a+o.z)/2,x=(o.l+o.r)/2+(q.divided?.531:0)
@@ -108,7 +108,7 @@ function walk(data){
       if(q.divided)assert.ok(actual.x>=(o.l+o.r)/2+.271,label+' center divider')
       if(o.motor){
         const next=nyc.walk(p.d,p.x,0,0,p.height,.4)
-        close(Math.hypot(next.d-p.d,next.x-p.x),.43*.4,'ES219 belt')
+        close(Math.hypot(next.d-p.d,next.x-p.x),.43*.4,'escalator belt')
       }
     }
   }

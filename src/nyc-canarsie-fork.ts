@@ -90,3 +90,12 @@ export function forkRail(c:Course,d:number,east:boolean):Frame{
   const x=z.x-a.x,v=z.z-a.z,r=Math.hypot(x,v)
   return {...p,dx:x/r,dz:v/r,yaw:Math.atan2(-x,-v),pitch:Math.atan2(z.y-a.y,r)}
 }
+
+// Space beyond today's easternmost girder. The Snediker spans end over
+// Atlantic Avenue. The other empty beds bend alongside the L to Sutter.
+export function fultonReach(c:Course,d:number,pad:number){
+  const u=forkDistance(c,d)
+  if(u===undefined||u<128-pad||u>844+pad)return 0
+  if(u<378+pad)return u>310-pad?45:30
+  return u<483+pad?13:10
+}

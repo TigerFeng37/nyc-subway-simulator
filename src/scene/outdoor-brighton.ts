@@ -3,18 +3,20 @@
 import type {BayContext} from './nyc-bay.ts'
 import {woodBench,litterBin} from './nyc-furniture.ts'
 import {postPair} from './nyc-sign-placement.ts'
-import {atlasGround} from '../nyc-atlas.ts'
+import {brightonDrop as drop,brightonLanding,brightonEntries,brightonLevel,es346,
+  beltRun,readerLane,streetFloors} from './outdoor-ocean-walk.ts'
 import {drawBullet} from '../nyc-brand.ts'
 import {type Axis,member} from './outdoor-frame.ts'
 import {center,directions,across} from './outdoor-members.ts'
 import {exteriorSkin} from './outdoor-surfaces.ts'
-import {concourse,concourseStair,routeHeader,hallWalk,enclosedHall,paidGate,stationBooth,type Hall} from './outdoor-concourse.ts'
-import {globePost,streetStair,entryBoard} from './outdoor-vestibule.ts'
+import {concourse,concourseStair,routeHeader,hallWalk,enclosedHall,stationBooth,type Hall} from './outdoor-concourse.ts'
+import {globePost,streetStair,entryBoard,gateLine} from './outdoor-vestibule.ts'
 import {accessBay,wayfinding} from './union-stairs.ts'
-import {plate,towardExit} from './union-signs.ts'
+import {officeCap,brightonFoils,headHouse} from './outdoor-brighton-detail.ts'
+import {brightonYard} from './outdoor-brighton-yard.ts'
+import {plate,towardExit,controlEntry} from './union-signs.ts'
 
 const green=0x365953,red=0x94483a,trim=0x57716b,stone=0xafa395,dark=0x1b201e
-const drop=4.659
 const east:Hall={start:52.091,end:94.537,left:-11.224,right:11.224,door:[[1,88.113,3.064],[-1,90.717,7.705]],
   color:green,pane:0xabbbbb,base:0x839388}
 const west:Hall={...east,start:-60.987,end:-38.361,door:[[-1,-53.144,2.911],[1,-54.492,2.777]]}
@@ -22,6 +24,7 @@ const west:Hall={...east,start:-60.987,end:-38.361,door:[[-1,-53.144,2.911],[1,-
 export function brightonAccess(ctx:BayContext){
   const {b,deck}=ctx
   const x=center(deck.left,deck.right)
+  brightonFoils(ctx)
   const title=routeHeader(ctx,'Manhattan','Coney Island',deck.uptown?'BQ':'Q')
   for(const [offset,s] of [[81.517,1],[58.773,-1],[-44.277,1]]){
     const street=offset>0?'Brighton 7 St':'Brighton 5 & 6 Sts'
@@ -74,6 +77,11 @@ function awning(a:Axis,run:number,ground:number,old=false){
     const d=from+(end-from)*(i+.5)/5
     box('lamp',d,0,y(d)+.112,.977,.04,.121,0xffeed2)
   }
+  // Cap the gap between the pitched roof and the flat landing.
+  b.ribbon('paint',green,2,(t,k)=>{
+    const h=k?y(from)+.494*(1-Math.abs(t*2-1)):2.319
+    return [at(from+.011,(2*t-1)*width,h),t,k]
+  })
   const high=y(end)
   box('column',end,0,high+.089,width*2+.18,.284,.473,green)
   for(let j=-6;j<=6;j++)box('steel',end+.256,j*.197,high+.119,.052,.051,.026,trim)
@@ -84,34 +92,43 @@ function awning(a:Axis,run:number,ground:number,old=false){
 
 function stairs(ctx:BayContext){
   const {b,north,labels}=ctx,{along,h,origin,x}=concourse(ctx,drop)
-  const low=atlasGround('D40'),ground=low-h
+  const low=brightonLevel,ground=low-h
   // Seven curb stairways. Only the south pair share the same balcony at
   // Brighton 7 St. The eighth 2024 entrance record is the one-way motor.
-  for(const [u,v,start,end] of [[88.113,13.006,78.46,96.75],[88.853,-13.794,78.48],
-    [-53.144,-14.315,-62.72,-42.41],[-54.492,11.731,-65.45,-43.58]]){
+  for(const {u,v,lo,hi} of brightonEntries){
     const a=along(u,v)
     a.box('cement',0,0,-.136,Math.abs(v)>13.5?4.96:3.594,.286,2.816,stone)
     for(const k of directions){
       a.box('column',0,k*1.145,ground*.5,.242,-ground,.286,green)
       a.box('cement',0,k*1.145,ground+.262,.446,.541,.543,stone)
     }
-    for(const foot of end===undefined?[start]:[start,end]){
+    const edge=-Math.sign(v)*1.156
+    if(hi!==u){
+      for(const y of [.091,1.106,2.332])a.box('column',0,edge,y,.079,.091,2.698,green)
+      for(let j=-9;j<=9;j++)a.box('column',j*.134,edge,.592,.038,1.036,.033,trim)
+      a.box('paint',0,0,2.517,3.181,.177,2.684,green)
+      a.box('lamp',0,.076,2.392,1.481,.072,.178,0xffefd2)
+    }
+    for(const foot of hi===u?[lo]:[lo,hi]){
       const q=along(u,v,Math.sign(foot-u)),run=Math.abs(foot-u)
-      streetStair(q,1.319,run,0,2.177,0,ground,green)
+      streetStair(q,brightonLanding,run,0,2.177,0,ground,green)
       awning(q,run,ground)
     }
   }
-  const bay=accessBay(b,origin,x(-13.389),low,h,north,labels,green,false,false,true,true)
-  const run=(Math.ceil(-ground/.196)+6)*.35,foot=107.36
+  const bay=accessBay(b,origin,x(es346.v),low,h,north,labels,green,false,false,true,true)
+  const run=beltRun(ctx.f),{foot}=es346
   bay.escalator(foot-run*.5,-1,'ES346',-ground,0,1.719)
-  const q=along(foot-run-1.31,-13.389)
-  q.box('cement',-3.586,.389,-.167,4.566,.335,10.298,stone)
+  const q=along(foot-run-1.31,es346.v)
+  // Keep the west end open to the neighbouring outside landing and
+  // the north doors of the waiting room. The comb is one-way only.
+  q.box('cement',-3.33,.232,-.181,4.952,.357,9.914,stone)
+  q.box('paint',-3.623,1.879,1.21,.178,2.472,9.123,green)
+  q.box('paint',-.511,-1.879,1.21,.178,2.472,3.003,green)
+  headHouse(q)
   for(const k of directions){
-    q.box('paint',-3.623,k*1.879,1.21,.178,2.472,9.123,green)
     q.box('cement',run+.276,k*1.07,ground+1.301,.441,2.69,2.581,0x896d5a)
     member(b,'paint',q.at(1.3,k*1.076,.745),q.at(run+1.31,k*1.076,ground+.745),.259,2.511,trim)
   }
-  q.box('paint',-3.716,0,2.384,4.195,.211,9.06,green)
   awning(q,run+1.31,ground,true)
   q.box('paint',run+1.101,0,ground+2.275,1.72,.406,.149,dark)
   q.sign(wayfinding(b,'To mezzanine','','ES346'),run+1.185,0,ground+2.275,1.678,.372,1)
@@ -127,7 +144,8 @@ function offices(ctx:BayContext){
     const y=6.327
     b.box('cement',d,x,y-.306,w,.616,length,0x857d70)
     b.box('paint',d,x,y+1.664,w-.364,3.346,length-.383,0x789188)
-    b.box('paint',d,x,y+3.455,w+.628,.208,length+.679,0x6e7a70)
+    b.box('paint',d,x,y+3.344,w+.628,.149,length+.679,0x6e7a70)
+    officeCap(ctx,d,x,w,length,y,u>50)
     for(const s of directions){
       const edge=d+s*length*.5
       across(b,edge,x-w/2,x+w/2,y-.633,.354,.484,green)
@@ -174,18 +192,36 @@ export function brightonHouse(ctx:BayContext){
       furniture.push(rect(t-.173,t+.173,v-.161,v+.161))
     }
   }
+  const site=concourse(ctx,drop),head=es346.foot-beltRun(ctx.f)
+  streetFloors(b,site,ctx.north,ctx.f)
+  halls.push(rect(84.401,94.122,-10.888,10.888),rect(-60.493,-53.431,-10.828,10.828),
+    rect(-54.257,-52.912,-10.845,-6.262),
+    rect(82.585,84.519,-3.707,-3.121),rect(-53.598,-51.603,-3.707,-3.121),
+    rect(87.493,93.448,-14.963,-10.562),rect(92.941,head,-13.857,-12.961))
+  for(const {u,v} of brightonEntries){
+    halls.push(rect(u-.961,u+.961,Math.min(Math.sign(v)*10.57,v-.716),Math.max(Math.sign(v)*10.57,v+.716)))
+  }
   hallWalk(ctx,drop,halls,furniture)
   for(const [u,s,name] of [[83.516,1,'Brighton 7 St'],[-52.534,-1,'Brighton 5 & 6 Sts']] as const){
     const a=along(u,0,s)
-    paidGate(a,8.05,s>0?6:4,'Brighton Beach','BQ',towardExit(b,name))
+    const exit=towardExit(b,name)
+    gateLine(a,0,-s*.568,6.829,s>0?6:4,controlEntry(b,'BQ'),exit)
+    readerLane(a,s*3.414,'BQ',exit)
     stationBooth(a,-1.309,8.776,green)
     for(const k of directions){
-      for(let j=0;j<52;j++)a.box('column',0,k*(4.07+j*.139),1.128,.036,2.271,.04,green)
-      for(const y of [.117,1.05,2.272])a.box('column',0,k*7.608,y,7.21,.076,.093,green)
+      const start=s>0?4.07:5.723,end=11.177
+      const n=Math.ceil((end-start)/.137)
+      for(let j=0;j<=n;j++)a.box('column',0,k*(start+j*(end-start)/n),1.128,.036,2.271,.04,green)
+      for(const y of [.117,1.05,2.272])a.box('column',0,k*(start+end)/2,y,end-start,.076,.093,green)
     }
     if(s<0)for(const k of directions){
       const x=k*4.892
-      a.box('column',0,x,2.294,1.514,.211,1.583,green)
+      a.box('column',0,x,2.294,1.666,.211,1.583,green)
+      b.rod('steel',a.at(0,x,.019),a.at(0,x,2.224),.067,stone)
+      for(let j=0;j<=9;j++){
+        const t=j*Math.PI/9,l=.71*Math.cos(t),v=x+k*.708*Math.sin(t)
+        b.rod('column',a.at(l,v,.042),a.at(l,v,2.193),.024,trim)
+      }
       for(let j=0;j<12;j++)for(let i=0;i<3;i++){
         const t=i*Math.PI*2/3
         b.rod('steel',a.at(0,x,.112+j*.177),a.at(.622*Math.cos(t),x+.622*Math.sin(t),.112+j*.177),.022,stone)
@@ -194,4 +230,5 @@ export function brightonHouse(ctx:BayContext){
   }
   stairs(ctx)
   offices(ctx)
+  brightonYard(ctx)
 }

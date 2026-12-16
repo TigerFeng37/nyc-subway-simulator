@@ -1,11 +1,12 @@
 // South Ferry after the 2017 reopening. Cream bands and the red hazard
 // stripe across the tracks. The long black service fascia is separate
 // from the higher name plates hung inside the platform lights.
+import {platformHelpPoint} from './nyc-help-points.ts'
 import type {BayContext} from './nyc-bay.ts'
 import type {Line} from './hub-plan.ts'
 import {HALF,PI,type Batch,type ProfilePoint} from './geometry.ts'
 import {drawBullet} from '../nyc-brand.ts'
-import {helpPoint,litterBin} from './nyc-furniture.ts'
+import {litterBin} from './nyc-furniture.ts'
 import {accessibility,arrow,label,plate} from './union-signs.ts'
 import {across,along} from './nyc-sign-placement.ts'
 import {registerSeats} from './commuter-platform.ts'
@@ -226,10 +227,10 @@ export function ferryColumns(ctx:BayContext){
     pier(ctx,d)
   }
   for(const offset of [9.144,27.432,45.72])bench(ctx,at(offset))
-  for(const [offset,point] of [[-3.048,0],[15.24,1],[39.624,0]]){
+  platformHelpPoint(ctx,at(15.24))
+  for(const offset of [-3.048,39.624]){
     const d=at(offset)
-    if(point)helpPoint(b,d,x,f,north)
-    else litterBin(b,d,x,f)
+    litterBin(b,d,x,f)
     blocks.push({a:d-.343,z:d+.343,l:x-.341,r:x+.341})
   }
   for(const offset of [-49.081,3.578,33.528]){

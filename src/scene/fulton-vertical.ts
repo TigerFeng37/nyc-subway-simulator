@@ -3,6 +3,7 @@
 // the fixed stair shares the slope with two powered lanes.
 import type {Batch} from './geometry.ts'
 import {avenue,local,position,type Axis,type Room} from './hub-plan.ts'
+import {installLift} from './hub-lift.ts'
 import {block,box,run} from './hub-room.ts'
 import {accessBay,wayfinding} from './union-stairs.ts'
 import {guard,header,stairRun} from './atlas-stack-stairs.ts'
@@ -63,7 +64,26 @@ function add(state:Plan,b:Batch,line:FLine,q:Link){
   })
 }
 
+// The A/C lifts pass sealed intermediate landings. Their through cars
+// serve just the platform and the named mezzanine, even when the shaft
+// crosses one of the shorter transfer passages on the way up.
+function elevators(state:Plan,b:Batch){
+  for(const id of ['A38','229'] as const){
+    const line=state.lines.get(id)!,grid=line.axis
+    for(const {lift,o,from,to} of line.flights){
+      if(!lift)continue
+      const k=o.ascent!
+      const p=position(grid,k>0?o.a:o.z,(o.l+o.r)/2)
+      const axis={...p,d:0,x:0,c:k*grid.c,s:k*grid.s}
+      const upper=lift==='EL719'?'Broad St-bound J/Z':lift==='EL720'?'Jamaica-bound J/Z':'William St mezzanine'
+      installLift(state,b,{axis,code:lift,width:o.r-o.l-.282,depth:o.z-o.a,door:1.213,
+        rise:to-from,through:true,labels:[id==='229'?'2/3 platform':'A/C platform',upper]})
+    }
+  }
+}
+
 export function vertical(state:Plan,b:Batch){
+  elevators(state,b)
   const broadLine=Array.from(state.lines.values()).find(q=>q.id.startsWith('M22')&&q.axis.h>0)!
   const near=state.lines.get('418')!,east=state.lines.get('229')!
   const eastPassage={upTitle:'Broad St',upRoutes:'JZ',backTitle:'William Street',backRoutes:'AC23'}
@@ -74,7 +94,7 @@ export function vertical(state:Plan,b:Batch){
   const william={upTitle:'William Street',upRoutes:'23',backTitle:'Fulton Center',backRoutes:'ACJZ45'}
   add(state,b,east,{axis:cross(0),from:willBank,dir:1,x:-2.842,to:loft,...william})
   for(const k of [-1,1])add(state,b,east,{axis:cross(0),from:willBank,dir:1,x:3.184+k*.876,
-    to:loft,length:willMotor,motor:k>0?'ES367':'ES368',down:k>0,...william})
+    to:loft,length:willMotor,motor:k<0?'ES367':'ES368',down:k<0,...william})
   const west={upTitle:'Downtown & Brooklyn',upRoutes:'45',backTitle:'Nassau Street',backRoutes:'ACJZ'}
   const uptown={upTitle:'Uptown & The Bronx',upRoutes:'45',backTitle:'Nassau Street',backRoutes:'ACJZ'}
   const rise=stairRun(lex)

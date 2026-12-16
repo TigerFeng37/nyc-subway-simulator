@@ -88,7 +88,7 @@ export function fultonInterchange(station:Station,jobs:(()=>void)[],build:Build)
     eastern.group.visible=id==='229'||id==='A38'||id==='M22'&&!!main.axis.h
     john.group.visible=id==='M22'&&!!main.axis.h
     will.group.visible=id==='229'
-    dey.group.visible=false
+    dey.group.visible=id==='418'
     roof.group.visible=irt.group.visible=center.group.visible=id==='418'
   }
   function visible(p:Point){
@@ -110,7 +110,7 @@ export function fultonInterchange(station:Station,jobs:(()=>void)[],build:Build)
     eastern.group.visible=p.u> -30
     john.group.visible=p.h>broad-1.07&&p.u> -46&&p.u<45
     will.group.visible=p.u>33
-    dey.group.visible=p.u< -69&&p.v< -18&&p.h<6.4
+    dey.group.visible=p.u< -69&&p.v< -18
     roof.group.visible=p.u< -57&&p.h> -2
     irt.group.visible=center.group.visible=p.u< -12
     machines.group.visible=true
@@ -118,8 +118,8 @@ export function fultonInterchange(station:Station,jobs:(()=>void)[],build:Build)
   jobs.push(()=>registerHubAisles(state,[
     {b:western,axis:cross(0),a:-162.471,z:-9.814,lanes:[-2.32,2.32,-3.495,3.495],spacing:14.914},
     {b:eastern,axis:cross(0),a:9.751,z:81.196,lanes:[-2.944,2.944,-4.198,4.198],spacing:14.723},
-    {b:will,axis:cross(loft),a:95.821,z:124.441,lanes:[-1.734,1.734],spacing:10.721},
-    {b:will,axis:william(loft),a:-71.181,z:27.337,lanes:[-2.543,2.543],spacing:18.17},
+    {b:will,axis:cross(loft),a:95.821,z:124.441,lanes:[-3.223,3.223],spacing:10.721},
+    {b:will,axis:william(loft),a:-71.181,z:27.337,lanes:[1.567],spacing:18.17},
     {b:center,axis:cross(0),a:-127.386,z:-75.119,lanes:[9.937,12.664,27.603,31.81,38.117,41.773,59.418],spacing:17.42},
     {b:center,axis:cross(lex),a:-126.392,z:-76.934,lanes:[14.228,22.517,46.122,53.448],spacing:18.738}
   ]),reset)

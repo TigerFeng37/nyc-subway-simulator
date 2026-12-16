@@ -8,6 +8,7 @@ const slots=16
 // destination before displaying a New York trunk line on the service page.
 const terminals:Record<string,string>={
   'JAMAICA CTR-PARSONS/ARCHER':'JAMAICA CENTER',
+  'JAMAICA CTR-YORK COLLEGE':'JAMAICA CENTER',
   'JAMAICA CTR':'JAMAICA CENTER',
   'CONEY ISLAND-STILLWELL AV':'CONEY ISLAND',
   'MIDDLE VILLAGE-METROPOLITAN AV':'METROPOLITAN AV',

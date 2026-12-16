@@ -1,4 +1,5 @@
 import type {BayContext} from './nyc-bay.ts'
+import {endHelpPoint} from './nyc-help-points.ts'
 import {doNotEnter} from './union-signs.ts'
 import {flushPanel} from './nyc-sign-placement.ts'
 import {HALF,tint} from './geometry.ts'
@@ -46,7 +47,7 @@ function equipment(ctx:BayContext,d:number,x:number,dir:number,w:number,style:Fi
 function signEnclosures(ctx:BayContext,style:Finish){
   const {id,deck,f,b}=ctx
   const x=center(deck.left,deck.right)
-  const painted=['J20','J21','J22','J23','J24','F39'].includes(id)
+  const painted=['J20','J21','J22','J23','J24'].includes(id)
   if(!deck.island||!painted&&id!=='M08')return
   const n=Math.floor((deck.z-deck.a)/(2*bay))
   for(let i=2,j=0;i<n-1;i+=3){
@@ -77,7 +78,7 @@ export function platformEnds(ctx:BayContext){
   for(const k of directions){
     if(id==='L22'&&k===-north)continue
     const d=(k>0?deck.z:deck.a)-k*.171
-    const walkway=k===-north?['L29','H15','S09'].includes(id):id==='501'||id==='S31'
+    const walkway=k===-north?['L29','H15','S09','A65'].includes(id):['101','201','501','S31','S01'].includes(id)
     if(walkway){
       const reach=Math.min(2.262,(r-l-1)/2)
       rail(ctx,d,-k,l+.079,m-reach,green,false)
@@ -90,6 +91,11 @@ export function platformEnds(ctx:BayContext){
     rail(ctx,d,-k,l+setback,gate-.611,c,false)
     rail(ctx,d,-k,gate-.581,gate+.581,c,true)
     rail(ctx,d,-k,gate+.611,r-setback,c,false)
+    // These islands have an end entrance and no platform stair enclosure.
+    // The fixed fence either side of the service gate carries the units.
+    if(deck.island&&['101','201','L29','H15'].includes(id)){
+      for(const j of directions)endHelpPoint(ctx,d,m+j*1.241,k)
+    }
     const room=deck.island&&['201','401','213','608','712','B21','F35','F38','R01','601','D35','D39','D40'].includes(id)
     if(k===north&&room&&clear(ctx,d-k*2.13,m,2.45,2.14))equipment(ctx,d-k*2.13,m,-k,2.146,style)
   }

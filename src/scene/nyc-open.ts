@@ -1,6 +1,29 @@
 // Swept approach structures share the platform's actual outside rails.
 // All side walks, cables, parapets and supports move with a diverging rail.
 import type {Course,Frame} from '../course.ts'
+import {leadHeel,westLead} from '../nyc-avenue-x.ts'
+import {brightonSites} from '../nyc-brighton-kings.ts'
+import {neckSpur} from '../nyc-brighton-spur.ts'
+import {brightonSpur} from './brighton-spur.ts'
+import {manor,manorSpace,ozone} from '../nyc-queens-branch.ts'
+import {brooklynManor} from './brooklyn-manor.ts'
+import {bay50Window,westHouse} from '../nyc-west-end.ts'
+import {east180Junction} from '../nyc-bronx-180.ts'
+import {jeromeGap,jeromeJunction} from '../nyc-jerome-yard.ts'
+import {yard as westchesterYard,pwLocation} from '../nyc-westchester-yard.ts'
+import {westchesterDeck} from './pelham-yard.ts'
+import {jackson,jacksonDistance} from '../nyc-white-plains.ts'
+import {raised as wakefieldSpan} from '../nyc-wakefield.ts'
+import {wakefieldDeck} from './wakefield-el.ts'
+import {flyover} from '../nyc-dyre.ts'
+import {unionDeck} from './dyre-junction.ts'
+import {openYardSide} from '../nyc-inwood-yard.ts'
+import {riverShaft} from '../nyc-mixed-stations.ts'
+import {minePortal} from './broadway-el-portal.ts'
+import {huntersBridge,huntersReach} from '../nyc-hunters-point.ts'
+import {huntersCut,huntersPortal} from './hunters-cut.ts'
+import {archStreet,archSupports} from './hunters-railroad.ts'
+import {culverBed} from './culver-cut.ts'
 import {atlasStops} from '../nyc-atlas.ts'
 import {clamp,pointAt} from '../lines.ts'
 import {citySpans,streetHeight,spanAt,stationFront} from '../nyc-land.ts'
@@ -29,6 +52,12 @@ import {yardInset,avenueBridge} from './sunnyside-ground.ts'
 import {boulevardLimits,queensCurb,parking} from './queens-lanes.ts'
 import {tree} from './streetscape.ts'
 import {forkViaduct} from './canarsie-viaduct.ts'
+import {fultonReach} from '../nyc-canarsie-fork.ts'
+import {forkInterval,rockaway,towardsBay} from '../nyc-rockaway-junction.ts'
+import {yardReach} from '../nyc-canarsie-yard.ts'
+import {fultonWeb} from './unlaid-elevated.ts'
+import {formerFranklin} from '../nyc-franklin.ts'
+import {franklinTrackbed} from './franklin-trackbed.ts'
 import {treeClearance} from './nyc-canopy.ts'
 import {shoulderPlants,treePit} from './understory.ts'
 import roads from '../data/nyc-streets.json' with {type:'json'}
@@ -46,11 +75,26 @@ export function roadsAt(c:Course){
   cached.set(c,cachedRoads)
   return cachedRoads
 }
+function onOldBranch(c:Course,d:number,from:number){
+  const q=rockaway(c)
+  if(!q||q.lefferts)return false
+  const v=towardsBay(q,d)
+  return v>=from&&v<ozone.lead+ozone.end
+}
 export function elevatedTrack(c:Course,d:number){
-  return streetHeight(c,d)< -5.91||!!spanAt(c,d)
+  if(onOldBranch(c,d,ozone.lead+ozone.bank))return false
+  const reach=huntersReach(c,d)
+  if(reach!==undefined)return reach>=huntersBridge
+  if(c.line.code==='NYC5'&&c.nearestScenery(d).nyc?.id==='501')return true
+  const u=jacksonDistance(c,d)
+  if(u>0&&u<jackson.steel)return true
+  if(wakefieldSpan(c,d))return true
+  if(pwLocation(c,d)!==undefined)return true
+  const shuttle=formerFranklin(c,d)
+  return shuttle?shuttle==='bridge':streetHeight(c,d)< -5.91||!!spanAt(c,d)
 }
 type Shift=(d:number)=>number
-function railing(b:Batch,a:number,z:number,edge:Shift,h:number,k:number,ink:number){
+export function railing(b:Batch,a:number,z:number,edge:Shift,h:number,k:number,ink:number){
   for(const [v,r] of [[.121,.032],[.614,.021],[1.123,.028]]){
     const y=h+v,x=.021*k
     b.sweep('column',a,z,[[x,y-r,.56],[x-r*.87,y-r*.5,.74],[x-r*.87,y+r*.5],
@@ -68,7 +112,7 @@ function railing(b:Batch,a:number,z:number,edge:Shift,h:number,k:number,ink:numb
       b.box('steel',d+side*.074,x-k*.115,h+.045,.026,.026,.029,0x8e7d68)
   })
 }
-function plateGirder(b:Batch,a:number,z:number,x:Shift,height:number,color:number){
+export function plateGirder(b:Batch,a:number,z:number,x:Shift,height:number,color:number){
   const bottom=-.356-height
   b.sweep('column',a,z,[[-.219,-.34],[.219,-.34],[.219,-.401],[.043,-.401,.58],
     [.043,bottom+.047,.78],[.202,bottom+.047],[.202,bottom],[-.202,bottom],[-.202,bottom+.047],
@@ -95,7 +139,7 @@ function concreteArch(b:Batch,a:number,z:number,x:Shift,k:number,color:number){
 }
 
 function aboveAvenue(id:string){
-  return atlasStops[id].division!=='SIR'&&!['F21','F22','F23'].includes(id)
+  return atlasStops[id].division!=='SIR'&&atlasStops[id].line!=='Dyre Av'&&!['F21','F22','F23'].includes(id)
 }
 
 function concreteDeck(id:string,platform=false){
@@ -104,7 +148,7 @@ function concreteDeck(id:string,platform=false){
     (platform?id==='D41'||id==='S29':s.division==='SIR'||id==='J12')
 }
 
-function el(b:Batch,a:number,z:number,rails:(d:number)=>number[],id:string){
+function el(b:Batch,a:number,z:number,rails:(d:number)=>number[],id:string,yard:boolean){
   const c=b.course
   const roadway=aboveAvenue(id)&&b.kit.has('avenueAsphalt')
   const grade=(d:number)=>b.frame(d).y+streetHeight(c,d)
@@ -112,6 +156,8 @@ function el(b:Batch,a:number,z:number,rails:(d:number)=>number[],id:string){
   const concrete=concreteDeck(id)
   const color=record.division==='IRT'?0x38665c:0x3a534f
   const support=concrete?0x958b7c:color,tracks=rails((a+z)*.5)
+  const avenueX=id==='F38'?((a+z)*.5-c.nearestScenery((a+z)*.5).d)*c.dir:0
+  const jerome=jeromeJunction(c)
   for(const i of tracks.keys()){
     const at=(d:number)=>rails(d)[i]
     if(concrete){
@@ -123,12 +169,15 @@ function el(b:Batch,a:number,z:number,rails:(d:number)=>number[],id:string){
     const outer=(d:number)=>rails(d).at(k>0?0:-1)!
     const edge=(d:number)=>outer(d)+k*2.427
     // Narrow plank walk and open pipe railing along the outside girders.
-    walkway(b,a,z,k,outer)
+    const shared=yard||k===-c.dir&&bay50Window(c,(a+z)*.5)||openYardSide(c,(a+z)*.5,k)||k===c.dir&&(jerome&&jeromeGap(jerome,(a+z)*.5,true)||
+      avenueX>westLead&&avenueX<leadHeel)
+    if(!shared)walkway(b,a,z,k,outer)
     if(concrete){
       b.sweep('cement',a,z,[[-k*.491,-1.16],[k*.16,-1.16],[k*.16,.027],[-k*.13,.027],[-k*.13,-.4],[-k*.65,-.4]],
         0xb9b3a8,2.44,1.83,edge)
       if(arch)concreteArch(b,a,z,d=>edge(d)-k*.26,k,support)
     }else plateGirder(b,a,z,d=>edge(d)-k*.117,.99,support)
+    if(shared)continue
     railing(b,a,z,edge,-.079,k,arch?redLead:color)
     for(const h of [-.34,-.453,-.578]){
       b.sweep('rubber',a,z,[[k*.18,h-.053],[k*.255,h-.025],[k*.255,h+.025],[k*.18,h+.053]],dark,1,2,edge)
@@ -150,6 +199,20 @@ function el(b:Batch,a:number,z:number,rails:(d:number)=>number[],id:string){
   })
   interval(a,z,13.716,d=>{
     if(bascule(willetsDistance(c,d)))return
+    if(id==='A63'){
+      const q=rockaway(c)
+      if(q&&Math.abs(towardsBay(q,d)-ozone.crossing)<17.4)return
+    }
+    if(id==='J14'&&manorSpace(id,(d-c.nearestScenery(d).d)*c.dir,4))return
+    const approach=huntersReach(c,d)
+    if(approach!==undefined&&approach>=352&&approach<434)return
+    if(id==='502'&&(c.nearestScenery(d).d-d)*c.dir<112&&(c.nearestScenery(d).d-d)*c.dir>53)return
+    // The Court Square house extends under the approach past the end of
+    // both platforms. Its four pairs of columns carry the track here.
+    if(id==='719'){
+      const end=(d-c.nearestScenery(d).d)*c.dir
+      if(end>80&&end<109)return
+    }
     if(id==='F22'){
       // The Gowanus crossing has its own long-span truss and abutments.
       const stop=c.scenery.find(st=>st.nyc?.id===id)
@@ -177,27 +240,61 @@ function el(b:Batch,a:number,z:number,rails:(d:number)=>number[],id:string){
     }
   })
 }
+// The Brighton embankment, retaining walls and highway crossings are
+// measured along the line. Clip the generic streets at both bridge faces.
+function bayRoad(b:Batch,a:number,z:number){
+  const c=b.course,st=c.nearestScenery((a+z)/2),id=st.nyc?.id
+  if(!id||!brightonSites[id])return
+  const {a:start,z:end}=section(st),origin=(start+end)/2
+  const south=origin-c.dir*brightonSites[id].lo
+  const north=origin-c.dir*brightonSites[id].hi
+  const lo=Math.max(a,Math.min(south,north)),hi=Math.min(z,Math.max(south,north))
+  if(hi-lo>.0001)return {lo,hi}
+}
+
 function cut(b:Batch,a:number,z:number,rails:(d:number)=>number[],id:string){
   const c=b.course,stop=atlasStops[id]
   const floor=streetHeight(c,(a+z)*.5),shade=stop.division==='SIR'?0x8b877a:0xa69a8d
   const left=(d:number)=>rails(d).at(-1)!-2.598,right=(d:number)=>rails(d)[0]+2.598
+  const bay=bayRoad(b,a,z)
+  if(bay){
+    if(a<bay.lo)cut(b,a,bay.lo,rails,id)
+    if(z>bay.hi)cut(b,bay.hi,z,rails,id)
+    a=bay.lo;z=bay.hi
+  }
   const mid=(a+z)/2
-  b.sweep('stone',a,z,[[left(mid)-.46,-.395],[right(mid)+.46,-.395]],0x917f70,2.6,1.81)
+  if(id!=='B12'||!culverBed(b,c.nearestScenery(mid),a,z,rails,left,right))
+    b.sweep('stone',a,z,[[left(mid)-.46,-.395],[right(mid)+.46,-.395]],0x917f70,2.6,1.81)
+  if(bay)return
+  if(id==='D38'){
+    const origin=c.nearestScenery(mid).d
+    if(neckSpur((mid-origin)*c.dir))return brightonSpur(b,origin,a,z,rails)
+  }
   for(const k of [-1,1]){
     const edge=k>0?right:left
+    if(k===-c.dir&&yardReach(c,mid)>0)continue
     const top=(d:number)=>Math.max(-.37,streetHeight(c,d))
     if(floor>1){
       cutWall(b,a,z,k,edge,top,shade)
     }else{
       b.sweep('stone',a,z,[[0,-.38],[k*3.69,Math.min(-.73,floor)]],0x817967,2.16,1.8,edge)
     }
-    b.grade(d=>top(d),()=>{
-      const fence=(d:number)=>edge(d)+k*.263
-      b.sweep(exteriorSkin(b,'wire'),a,z,[[0,.146],[0,1.765]],0x89847d,1.528,1.9,fence)
-      b.sweep('column',a,z,[[0,1.75],[.047,1.782],[.057,1.81]],0x51534f,1,1.9,fence)
-      interval(a,z,2.74,d=>b.pole('steel',d,fence(d),.878,.033,1.856,0x51534f))
-    })
-    shoulderPlants(b,a,z,k,edge,floor,roadsAt(c))
+    const shoulder=(a:number,z:number)=>{
+      if(z-a<.01)return
+      b.grade(d=>top(d),()=>{
+        const fence=(d:number)=>edge(d)+k*.263
+        b.sweep(exteriorSkin(b,'wire'),a,z,[[0,.146],[0,1.765]],0x89847d,1.528,1.9,fence)
+        b.sweep('column',a,z,[[0,1.75],[.047,1.782],[.057,1.81]],0x51534f,1,1.9,fence)
+        interval(a,z,2.74,d=>b.pole('steel',d,fence(d),.878,.033,1.856,0x51534f))
+      })
+      shoulderPlants(b,a,z,k,edge,floor,roadsAt(c))
+    }
+    if(id==='N04'){
+      // The el mezzanine and New Utrecht bridge own the top of the cut.
+      const start=c.nearestScenery(mid).d
+      shoulder(a,Math.min(z,start-(c.dir>0?157:93.5)*c.dir))
+      shoulder(Math.max(a,start-(c.dir>0?93.5:157)*c.dir),z)
+    }else shoulder(a,z)
   }
 }
 
@@ -205,10 +302,34 @@ export function openTrack(b:Batch,a:number,z:number,axes?:(d:number)=>number[]){
   if(forkViaduct(b,a,z))return
   const c=b.course,mid=(a+z)*.5,st=c.nearestScenery(mid),id=st.nyc!.id
   const rails=axes??((d:number)=>trackOffsets(c,d,st,mid))
+  if(onOldBranch(c,mid,ozone.lead+ozone.bank))return
+  const wakefield=wakefieldSpan(c,mid)
+  if(wakefield)return wakefieldDeck(b,a,z,wakefield,rails)
+  if(id==='720'&&(st.d-mid)*c.dir<huntersBridge){
+    const mark=st.d-211*c.dir
+    if(a<=mark&&mark<z)archStreet(b,st.d)
+    return huntersCut(b,a,z,rails)
+  }
+  if(huntersReach(c,mid)!==undefined)archSupports(b,a,z)
+  const park=flyover(c,mid)
+  if(park)return unionDeck(b,a,z,park)
+  if(pwLocation(c,mid)!==undefined)return westchesterDeck(b,a,z,westchesterYard(c)!,rails)
   if(id==='F22')culverWalk(b,a,z,st.d,rails)
-  if(elevatedTrack(c,mid))el(b,a,z,rails,id)
+  if(id==='J14'){
+    const d=st.d+c.dir*manor.crossing
+    if(a<=d&&d<z)brooklynManor(b,d)
+  }
+  if(id==='J20'||id==='J23')fultonWeb(b,a,z,st.d,id==='J20',rails)
+  const shuttle=formerFranklin(c,mid)
+  if(shuttle)franklinTrackbed(b,a,z,shuttle==='bridge')
+  else if(elevatedTrack(c,mid))el(b,a,z,rails,id,east180Junction(id,(st.d-mid)*c.dir))
   else cut(b,a,z,rails,id)
-  interval(a,z,158.4,(d,i)=>openSignal(b,d,rails(d)[0]+2.032,i%3===0),23.4)
+  const jerome=jeromeJunction(c)
+  interval(a,z,158.4,(d,i)=>{
+    if(c.dir>0&&jerome&&jeromeGap(jerome,d,true)||openYardSide(c,d,1)||c.dir<0&&yardReach(c,d)>0)return
+    if(id==='F38'&&c.dir>0&&d-st.d>westLead-1&&d-st.d<leadHeel+1)return
+    openSignal(b,d,rails(d)[0]+2.032,i%3===0)
+  },23.4)
 }
 
 export function cityPortal(b:Batch,d:number){
@@ -216,6 +337,8 @@ export function cityPortal(b:Batch,d:number){
   const left=rails.at(-1)!-2.7,right=rails[0]+2.7
   const width=right-left,x=(left+right)/2
   const k=c.tunnel(d-1.1)?1:-1
+  if(c.nearestScenery(d).nyc?.id==='109')return minePortal(b,d,x,k)
+  if(c.nearestScenery(d).nyc?.id==='720')return huntersPortal(b,d,x,roof)
   const face=exteriorSkin(b,'concrete')
   b.box('cement',d,x,roof+.57,width+1.92,1.25,.87,0x8e8981)
   b.box('column',d+k*.39,x,roof-.114,width,.228,.268,0x484a40)
@@ -269,12 +392,28 @@ function intersection(b:Batch,row:Crossing,x:number,h:number,elevated:boolean){
 
 export function streetScene(b:Batch,a:number,z:number,beyond:boolean){
   const c=b.course,mid=(a+z)*.5,st=c.nearestScenery(mid)
+  if(huntersReach(c,mid)!==undefined)return
   if((st.nyc?.id==='J27'||st.nyc?.id==='L22')&&Math.abs(st.d-mid)<221)return
+  const west=st.nyc&&westHouse(st.nyc.id)
+  if(west){
+    const {a:lo,z:hi}=section(st)
+    if(a<hi&&z>lo){
+      if(a<lo)streetScene(b,a,lo,beyond)
+      if(z>hi)streetScene(b,hi,z,beyond)
+      return
+    }
+  }
+  const bay=bayRoad(b,a,z)
+  if(bay){
+    if(a<bay.lo)streetScene(b,a,bay.lo,beyond)
+    if(z>bay.hi)streetScene(b,bay.hi,z,beyond)
+    return
+  }
   // Clip at the edge of the district pavement. Dropping a whole batch
   // by its midpoint makes a block of lamps vanish as sections stream.
   // Without the district mesh the street strip owns the entire road.
   let district=false
-  if((st.nyc?.id==='719'||st.nyc?.id==='710'||st.nyc?.id==='F23')&&b.kit.has('cityGround')){
+  if(st.nyc&&['719','710','F23','B16','S01','213'].includes(st.nyc.id)&&b.kit.has('cityGround')){
     const lo=st.d-districtApron,hi=st.d+districtApron
     if(a<hi&&z>lo){
       if(a<lo)streetScene(b,a,lo,beyond)
@@ -285,9 +424,21 @@ export function streetScene(b:Batch,a:number,z:number,beyond:boolean){
       a=Math.max(a,lo);z=Math.min(z,hi)
     }
   }
+  if(onOldBranch(c,mid,231)){
+    // The live railway is now on its own right-of-way. Only the ground
+    // continues around the curve, Liberty Avenue goes straight on.
+    b.grade(d=>streetHeight(c,d),()=>b.sweep(b.kit.has('cityGround')?'cityGround':'bed',
+      a,z,[[-65,-.151],[65,-.151]],b.kit.has('cityGround')?0xe6e5dd:0x877c6f,5.88,4.48))
+    return
+  }
   const h=streetHeight(c,mid),plan=section(st),platform=mid>=plan.a&&mid<=plan.z
-  const s=atlasStops[st.nyc!.id],elevated=h< -5.9
-  const avenue=elevated&&aboveAvenue(st.nyc!.id)
+  const shuttle=formerFranklin(c,mid)
+  const s=atlasStops[st.nyc!.id],elevated=shuttle?shuttle==='bridge':h< -5.9||st.nyc!.id==='501'||pwLocation(c,mid)!==undefined||!!wakefieldSpan(c,mid)
+  // The Bedford Park station house is built on grade. The through
+  // avenue moves outside the elevated line alongside the platforms.
+  const inwood=st.nyc!.id==='109'&&((plan.a+plan.z)/2-mid)*c.dir<84
+  const avenue=elevated&&aboveAvenue(st.nyc!.id)&&!(st.nyc!.id==='405'&&platform)&&!inwood&&
+    !(st.nyc!.id==='213'&&(st.d-mid)*c.dir>228)
   const point=pointAt(c.line.path,c.dir>0?mid:c.length-mid)
   const east=willetsDistance(c,mid),overCreek=east>=291&&east<810
   const overYard=(st.nyc!.id==='716'||st.nyc!.id==='718')&&point.x>4380&&yardInset(point.x,point.y)>-72
@@ -305,24 +456,48 @@ export function streetScene(b:Batch,a:number,z:number,beyond:boolean){
     roads.some(r=>Math.abs(r.d-d)<r.width*.5+margin)
   // On this block the parkway owns the frontage roads and traffic.
   const parkway=(d:number)=>st.nyc!.id==='R03'&&(st.d-d)*c.dir>2&&(st.d-d)*c.dir<93
-  const willets=overCreek||st.nyc!.id==='702'&&point.x>11754&&point.x<12510
+  const willets=overCreek||st.nyc!.id==='702'&&point.x>11754&&point.x<12510||
+    east> -604&&east< -527
   // The lower roadway has its own supports and bridge approaches here.
   // Do not run a second line of lamp posts and trees up through its deck.
   const plazaRamp=(d:number)=>(st.nyc!.id==='718'||st.nyc!.id==='R09')&&
     (d-st.d)*c.dir>84&&(d-st.d)*c.dir<254
-  const occupied=(d:number)=>overYard||willets||parkway(d)||plazaRamp(d)||
+  // Unionport extends into the next scenery section on the 2.
+  // Keep the ground below the layups, but leave the shop tracks clear.
+  const unionport=(d:number)=>{
+    const north=(st.d-d)*c.dir
+    return st.nyc!.id==='213'&&north>=districtApron&&north<=670||
+      st.nyc!.id==='212'&&north< -178
+  }
+  const crossingRail=(d:number)=>{
+    if(st.nyc!.id!=='A63')return false
+    const q=rockaway(c)
+    return q&&Math.abs(towardsBay(q,d)-ozone.crossing)<18.5
+  }
+  const occupied=(d:number)=>overYard||willets||parkway(d)||plazaRamp(d)||unionport(d)||crossingRail(d)||
+    st.nyc!.id==='208'&&(st.d-d)*c.dir> -56&&(st.d-d)*c.dir<11||
+    manorSpace(st.nyc!.id,(d-st.d)*c.dir)||
+    st.nyc!.id==='608'&&Math.abs(d-st.d)<85||
+    inwood||
     st.nyc!.id==='H03'&&Math.abs(d-(plan.a+plan.z)/2)<117||
     st.nyc!.id==='H15'&&(d-st.d)*c.dir>109&&(d-st.d)*c.dir<159
-  const reserved=(d:number,k:number)=>occupied(d)||
+  const reserved=(d:number,k:number)=>occupied(d)||k*c.dir<0&&fultonReach(c,d,4)>0||
+    !!forkInterval(c,d)||
+    k*c.dir<0&&(st.nyc!.id==='201'||st.nyc!.id==='204'&&(st.d-d)*c.dir>116)||
     stationFront(st.nyc!.id,((plan.a+plan.z)/2-d)*c.dir,-k*c.dir*(width+.65),2.1,2.7)
   if(elevated&&!beyond&&!overYard&&!willets&&!spanAt(c,mid)){
     const sites=avenue?nearby:roads.filter(r=>r.d>a-40&&r.d<z+40).map(row=>({row,arms:[]}))
     const blocked=(d:number)=>{
+      if((st.nyc!.id>='204'&&st.nyc!.id<='220'||st.nyc!.id>='401'&&st.nyc!.id<='413'||st.nyc!.id==='501'||st.nyc!.id==='502'||st.nyc!.id>='601'&&st.nyc!.id<='612')&&
+        stationFront(st.nyc!.id,((plan.a+plan.z)/2-d)*c.dir,0,1.22,7))return true
+      if(st.nyc!.id==='D41'&&Math.abs(d-st.d)<=99)return true
       if(!district)return occupied(d)
       // The two Jackson Heights halls and the Court Square entrance
       // each project below the regular running girders.
       const north=(st.d-d)*c.dir
       return st.nyc!.id==='F23'?north> -117&&north<7:
+        st.nyc!.id==='S01'?north>30:
+        st.nyc!.id==='213'?Math.abs(north)<45:
         st.nyc!.id==='710'?north> -106&&north< -67||north> -19&&north<38:
         north> -103&&north< -46
     }
@@ -330,7 +505,7 @@ export function streetScene(b:Batch,a:number,z:number,beyond:boolean){
       plan,avenue,width,blocked})
   }
   if(district)return
-  const edge=(k:number,d:number)=>platform?k>0?plan.right:plan.left:
+  const edge=(k:number,d:number)=>shuttle==='bank'?k*(k===c.dir?6.67:2.39):platform?k>0?plan.right:plan.left:
     k>0?track(d)[0]+2.64:track(d).at(-1)!-2.64
   b.grade(d=>streetHeight(c,d),()=>{
     const ink=rural?0x535f36:0x827c72
@@ -357,9 +532,17 @@ export function streetScene(b:Batch,a:number,z:number,beyond:boolean){
       (d,k)=>reserved(d,k)||crossing(d,k,3.8)):[]
     if(avenue){
       // The divided boulevard and the parkway have their own traffic.
-      if(!boulevard&&!overYard&&!willets&&!parkway(mid)&&!plazaRamp(mid))avenueSurface(b,a,z,track)
+      if(!boulevard&&!overYard&&!willets&&!parkway(mid)&&!plazaRamp(mid)){
+        // At Gun Hill the central median is the paid station house.
+        if(st.nyc!.id==='208'){
+          const left=st.d+c.dir*56,right=st.d-c.dir*12
+          const start=Math.min(left,right),end=Math.max(left,right)
+          if(a<start)avenueSurface(b,a,Math.min(z,start),track)
+          if(z>end)avenueSurface(b,Math.max(a,end),z,track)
+        }else avenueSurface(b,a,z,track)
+      }
       if(!overYard&&!parkway(mid)&&!plazaRamp(mid)&&!willets)parkedLots(b,a,z,width,axis,
-        (d,k)=>!crossing(d,k,2.3)&&!stationFront(st.nyc!.id,((plan.a+plan.z)/2-d)*c.dir,-k*c.dir*(width+4),3,4))
+        (d,k)=>!unionport(d)&&!crossingRail(d)&&!crossing(d,k,2.3)&&!stationFront(st.nyc!.id,((plan.a+plan.z)/2-d)*c.dir,-k*c.dir*(width+4),3,4))
       if(survey&&b.kit.has('avenueAsphalt'))b.sweep('avenueAsphalt',a,z,[[-width,0],[width,0]],0xc7c3bb,1,3.4,axis,undefined,survey)
       else if(b.kit.has('asphalt'))b.sweep('asphalt',a,z,[[-width,0],[width,0]],0xc7c3bb,1,3.4,axis)
       else b.sweep('bed',a,z,[[-width,0],[width,0]],0x645f5b,4.48,3.4,axis)
@@ -367,7 +550,7 @@ export function streetScene(b:Batch,a:number,z:number,beyond:boolean){
       // Assign each corner to the batch holding its actual sidewalk, even
       // when the two mouths of a skew street straddle a streaming boundary.
       for(const {row,arms} of nearby)for(const arm of arms){
-        if(arm.d>=a&&arm.d<z&&!overYard&&!willets&&!parkway(arm.d)&&!plazaRamp(arm.d))
+        if(arm.d>=a&&arm.d<z&&!overYard&&!willets&&!parkway(arm.d)&&!plazaRamp(arm.d)&&!crossingRail(arm.d))
           crossStreet(b,arm,row,width,axis,paving(b.kit),arms.length>1)
         const k=arm.side,d=arm.d+k*(arm.half+1.24)
         if(d<a||d>=z||reserved(d,k)||crossing(d,k,.75))continue
@@ -375,13 +558,16 @@ export function streetScene(b:Batch,a:number,z:number,beyond:boolean){
         streetCorner(b,row,arm,d,center+k*(width+.71))
       }
       for(const k of [-1,1]){
-        sidewalk(b,a,z,width,k,axis,streets)
+        const shaft=st.nyc!.id==='414'&&k===-c.dir?
+          {d:(plan.a+plan.z)/2-c.dir*riverShaft.d,half:riverShaft.half,inset:riverShaft.x+riverShaft.width-width}:
+          undefined
+        sidewalk(b,a,z,width,k,axis,streets,shaft)
         // Use survey distance for both the spacing and fleet selection.
         // Reversing the train must leave the same van on the same curb.
         const from=c.dir>0?a:c.length-z,to=c.dir>0?z:c.length-a
         interval(from,to,13.83,mark=>{
           const d=c.dir>0?mark:c.length-mark
-          if(parkway(d)||plazaRamp(d)||willets)return
+          if(parkway(d)||plazaRamp(d)||willets||unionport(d))return
           if(stationFront(st.nyc!.id,((plan.a+plan.z)/2-d)*c.dir,-k*c.dir*(width-1.12),3.4,1.25))return
           if(crossing(d,k,boulevard?12.4:4.9)||island?.(d,k))return
           if(fixtures.some(f=>f.side===k&&(f.kind==='hydrant'||f.kind==='no-standing')&&Math.abs(f.d-d)<6.7))return
@@ -401,9 +587,18 @@ export function streetScene(b:Batch,a:number,z:number,beyond:boolean){
       const bank=k*c.dir
       for(let row=0;row<(woodland?2:1);row++)interval(from,to,rural?5.8:mature?11.74:15.7,(mark,i)=>{
         const d=c.dir>0?mark:c.length-mark
-        if(parkway(d)||plazaRamp(d)||willets)return
+        if(parkway(d)||plazaRamp(d)||willets||unionport(d))return
+        if(k===-c.dir&&yardReach(c,d,5)>0)return
+        if(st.nyc!.id==='D38'&&neckSpur((d-st.d)*c.dir))return
+        if(manorSpace(st.nyc!.id,(d-st.d)*c.dir,2))return
+        if(crossingRail(d))return
+        if(forkInterval(c,d))return
         if(stationFront(st.nyc!.id,((plan.a+plan.z)/2-d)*c.dir,-k*c.dir*11.5,4,7))return
         if(st.nyc!.id==='F22'&&(st.d-d)*c.dir>0&&(st.d-d)*c.dir<191)return
+        if(st.nyc!.id==='N04'){
+          const north=(st.d-d)*c.dir
+          if(north>78&&north<161||north< -81&&north> -117)return
+        }
         if(st.nyc!.id==='H03'&&k===-c.dir&&Math.abs(d-(plan.a+plan.z)/2)<117)return
         if(st.nyc!.id==='H15'&&(d-st.d)*c.dir>109&&(d-st.d)*c.dir<159)return
         if(crossing(d,k,avenue?3.4:2))return
@@ -442,11 +637,12 @@ export function streetScene(b:Batch,a:number,z:number,beyond:boolean){
     }
   })
   if(!avenue)for(const row of roads)if(row.d>=a&&row.d<z){
-    if(overYard||overCreek||parkway(row.d))continue
+    if(overYard||overCreek||parkway(row.d)||inwood)continue
+    if((st.nyc!.id==='208'||st.nyc!.id==='501'||st.nyc!.id==='502')&&stationFront(st.nyc!.id,(st.d-row.d)*c.dir,0,row.width*.6,9))continue
     if(st.nyc!.id==='F22'&&(st.d-row.d)*c.dir>0&&(st.d-row.d)*c.dir<191)continue
     if(st.nyc!.id==='H03'&&Math.abs(row.d-(plan.a+plan.z)/2)<117)continue
     if(st.nyc!.id==='H15'&&(row.d-st.d)*c.dir>109&&(row.d-st.d)*c.dir<159)continue
     const street=streetHeight(c,row.d)
-    if(street< -6.47||street>4.61)intersection(b,row,axis(row.d),street,street<0)
+    if(street< -6.47||street>4.61||formerFranklin(c,row.d)==='bridge')intersection(b,row,axis(row.d),street,street<0)
   }
 }

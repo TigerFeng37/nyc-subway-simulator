@@ -62,15 +62,16 @@ export class RailMap {
   private canvas:HTMLCanvasElement
   private city:City
   private v:Viewport={x:0,y:0,z:.1,w:0,h:0,cx:0,cy:0,ratio:1}
-  private selected:Journey
+  private selected?:Journey
+  private preview?:Journey
   private paths=new Map<Line,Path2D>()
   private groups=new Map<string,Complex>()
   private detail?:typeof import('./map-detail.ts')
   private loadingDetail=false
-  private hits:{box:Box;call:Call}[]=[]
+  private hits:{box:Box;call:Call;label?:boolean}[]=[]
   private pointers=new Map<number,Point>()
   private lastTap?:Point&{t:number}
-  private click?:Point
+  private click?:Point&{hit?:Call}
   private hovered?:string
   private raf=0
   private overview=false
@@ -87,11 +88,14 @@ export class RailMap {
   onBlank:()=>void=()=>{}
   get cityVisible(){return this.city.visible}
   set cityVisible(yes:boolean){this.city.visible=yes}
-  constructor(host:HTMLElement,network:Network,initial:Journey){
+  constructor(host:HTMLElement,network:Network,initial?:Journey){
     this.selected=initial
-    const {x,y}=initial.line.stops[initial.start]
-    this.v.x=x;this.v.y=y
-    this.v.z=host.clientWidth<600?.095:.139
+    this.overview=!initial
+    if(initial){
+      const {x,y}=initial.line.stops[initial.start]
+      this.v.x=x;this.v.y=y
+      this.v.z=host.clientWidth<600?.095:.139
+    }
     this.canvas=host.querySelector('#markers')!
     this.label=host.querySelector('#selected-marker')!
     this.scale=host.querySelector('#scale')!
@@ -138,11 +142,23 @@ export class RailMap {
       this.invalidate()
     }catch(e){console.warn('NYC platform detail',e)}
   }
-  setJourney(plan:Journey){
+  previewStation(plan?:Journey){
+    this.preview=plan
+    this.invalidate()
+  }
+  setJourney(plan?:Journey){
+    const first=!this.selected
+    this.preview=undefined
     this.selected=plan
+    if(!plan){
+      this.solo=false
+      this.label.hidden=true
+      this.fit()
+      return
+    }
     const {x,y}=this.xy(plan.line.stops[plan.start])
     const {w,h}=this.v
-    if(x<55||x>w-70||y<90||y>h-48)this.locate()
+    if(first||x<55||x>w-70||y<90||y>h-48)this.locate()
     this.invalidate()
   }
   showPlayer(line?:Line,d=0,loop?:TrackPoint[]){
@@ -160,19 +176,25 @@ export class RailMap {
     if(!this.raf)this.raf=requestAnimationFrame(this.tick)
   }
   locate(){
-    const {line,start}=this.selected
+    const point=this.player??this.origin
+    if(!point)return this.fit()
     this.overview=false
-    this.goto(this.player??line.stops[start],Math.max(.17,this.v.z))
+    this.goto(point,Math.max(.17,this.v.z))
   }
+  private get origin(){return this.selected?.line.stops[this.selected.start]}
   fit(animate=true){
-    const stops=[...this.paths.keys()].filter(l=>!this.solo||l===this.selected.line).flatMap(l=>l.stops)
+    const stops=this.solo&&this.selected?this.selected.line.stops:[...this.paths.keys()].flatMap(l=>l.stops)
     const xs=stops.map(s=>s.x),ys=stops.map(s=>s.y)
     const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys)
     const {w,h}=this.v
-    const compact=w<610||h<490
-    const z=Math.min((w-(compact?98:245))/(right-left),(h-(compact?130:152))/(bottom-top))
+    // Leave the northernmost stations below search, and the Rockaways
+    // to the left of the zoom controls, even with a narrow map pane.
+    const padX=w<610||h<490?84:146
+    const above=h<490?65:86
+    const below=Math.max(h<490?35:56,document.querySelector('#map-footer')!.clientHeight+8)
+    const z=Math.max(.004,Math.min((w-padX)/(right-left),(h-above-below)/(bottom-top)))
     this.overview=true
-    this.goto({x:(left+right)/2+(compact?12:34)/z,y:(top+bottom)/2-(compact?12:6)/z},z,animate)
+    this.goto({x:(left+right)/2+20/z,y:(top+bottom)/2-(above-below)/(2*z)},z,animate)
   }
   private goto(center:Point,z:number,animate=true){
     const to={...center,z:clamp(z,.004,maxZoom)}
@@ -210,7 +232,8 @@ export class RailMap {
       const p=at(ev)
       canvas.setPointerCapture(ev.pointerId)
       this.animation=undefined;this.pointers.set(ev.pointerId,p)
-      this.click=this.pointers.size===1?p:undefined
+      // Latch the visible label before clearing hover can redraw the map.
+      this.click=this.pointers.size===1?{...p,hit:this.hit(p,ev.pointerType==='touch'?6:1)}:undefined
       this.hover()
       canvas.style.cursor='grabbing'
     }
@@ -243,8 +266,7 @@ export class RailMap {
       this.hover()
       const p=this.click;this.click=undefined
       if(p){
-        const hit=this.hit(p,ev.pointerType==='touch'?6:1)
-        if(hit)this.onStation(hit)
+        if(p.hit)this.onStation(p.hit)
         else{
           const last=this.lastTap
           if(last&&performance.now()-last.t<370&&Math.hypot(p.x-last.x,p.y-last.y)<20)this.zoom(1.63,p.x,p.y)
@@ -261,6 +283,7 @@ export class RailMap {
     let best=Infinity,call:Call|undefined
     for(const h of this.hits){
       if(!intersects(h.box,[x,y,0,0],margin))continue
+      if(h.label&&intersects(h.box,[x,y,0,0]))return h.call
       const [u,v,w,r]=h.box
       const distance=Math.hypot(x-u-w/2,y-v-r/2)
       if(distance<best){call=h.call;best=distance}
@@ -277,27 +300,28 @@ export class RailMap {
     return {x:cx+(p.x-x)*z,y:cy+(p.y-y)*z}
   }
   private tracks(c:CanvasRenderingContext2D){
-    const {cx,cy,x,y,z}=this.v,active=this.selected.line
+    const {cx,cy,x,y,z}=this.v,active=this.selected?.line
     const order=[...this.paths.keys()].filter(l=>l!==active)
     c.save()
     c.translate(cx-x*z,cy-y*z);c.scale(z,z)
     c.lineCap='round';c.lineJoin='round'
-    for(const line of [...order,active]){
+    if(active)order.push(active)
+    for(const line of order){
       if(this.solo&&line!==active)continue
-      const width=(line===active?8.5:4.5)*clamp(Math.pow(z/.1,.36),.32,1.45)*(1-.24*smoothstep(.6,1.4,z))
+      const width=(line===active?8.5:4.5)*clamp(Math.pow(z/.1,.36),.56,1.45)*(1-.24*smoothstep(.6,1.4,z))
       c.strokeStyle='#ffffff';c.lineWidth=(width+clamp(45*z,.95,3))/z;c.stroke(this.paths.get(line)!)
       c.strokeStyle=line.color;c.lineWidth=width/z;c.stroke(this.paths.get(line)!)
     }
-    if(this.loop){
+    if(this.loop&&active){
       c.strokeStyle='#fff';c.lineWidth=8/z;c.stroke(this.loop)
       c.strokeStyle=active.color;c.lineWidth=4/z;c.stroke(this.loop)
     }
     c.restore()
   }
   private stations(c:CanvasRenderingContext2D){
-    const {line:active,start}=this.selected,{z,w,h}=this.v
-    const selected=complex(active.stops[start])
-    const destination=complex(active.stops[terminal(active,this.selected.dir)])
+    const active=this.selected?.line,origin=this.origin,{z,w,h}=this.v
+    const selected=origin&&complex(origin)
+    const destination=this.selected&&complex(this.selected.line.stops[terminal(this.selected.line,this.selected.dir)])
     const stations:Station[]=[]
     const pad=24+z*180
     const visible=({x,y}:Point)=>x>=-pad&&y>=-pad&&x<=w+pad&&y<=h+pad
@@ -312,7 +336,8 @@ export class RailMap {
       const transfer=calls.some(a=>displayCode(a.line.code).replace(/X$/,'')!==displayCode(main.line.code).replace(/X$/,''))
       stations.push({x,y,id,main,calls,focus:!!focus,end,hub,transfer})
     }
-    const priority=(s:Station)=>Number(s.id===selected)*50+Number(s.id===destination)*20+Number(s.focus)*5+Number(s.end)*4+s.calls.length+Number(s.id===this.hovered)*40
+    // Hovering a label must not move it out from under the pointer.
+    const priority=(s:Station)=>Number(s.id===selected)*50+Number(s.id===destination)*20+Number(s.focus)*5+Number(s.end)*4+s.calls.length
     stations.sort((a,b)=>priority(b)-priority(a))
     this.hits=[]
     const taken:Box[]=[]
@@ -324,12 +349,14 @@ export class RailMap {
     const controls=taken.length
     if(z>.46&&!this.loadingDetail)void this.loadDetail()
     if(z>.58&&this.detail)this.platforms(c,stations)
-    const scale=clamp(Math.sqrt(z/.13),.21,1.06)
-    for(const {x,y,id,main,focus,end,hub,transfer} of stations){
+    const scale=clamp(Math.sqrt(z/.13),.34,1.06)
+    for(const {x,y,id,main,focus,end,hub,transfer,calls} of stations){
       const radius=(end||transfer?6.1:focus?4.9:4)*scale
-      const small=z<.033&&!focus&&!end&&id!==this.hovered
+      const small=z<.033&&!focus&&!end
+      // At city scale, a dot at every shared stop can hide the route itself.
+      const draw=!small||id===this.hovered||transfer&&(z>=.01||calls.length>=4)
       const dot=(x:number,y:number)=>{
-        if(!small||transfer)circle(c,x,y,radius,'#fff',transfer||end?'#172028':main.line.color,2.4*scale)
+        if(draw)circle(c,x,y,radius,'#fff',transfer||end?'#172028':main.line.color,2.4*scale)
         const half=clamp(10*scale,3,10)
         this.hits.push({box:[x-half,y-half,2*half,2*half],call:main})
         if(!small)taken.push([x-radius,y-radius,radius*2,radius*2])
@@ -357,31 +384,18 @@ export class RailMap {
       if(this.hovered===id)circle(c,x,y,15,'#17202830')
       dot(x,y)
     }
-    // Keep the label legible while panning near viewport edges.
-    const point=this.xy(this.player??active.stops[start])
-    if(!this.player){
-      circle(c,point.x,point.y,20,active.color+'48')
-      circle(c,point.x,point.y,11,active.color,'white',3)
-      circle(c,point.x,point.y,4,'#fff')
+    const marker=this.player??origin
+    if(marker)this.mark(c,this.xy(marker),taken,controls)
+    else{
+      this.label.hidden=true
+      if(this.preview){
+        const {line,start}=this.preview,{x,y}=this.xy(line.stops[start])
+        circle(c,x,y,6,line.color,'#fff',2)
+        circle(c,x,y-26,18,'#fff','#141619',2)
+        drawBullet(c,displayCode(line.code),x,y-26,15)
+        taken.push([x-19,y-45,38,52])
+      }
     }
-    const half=this.labelWidth/2+8
-    const dx=clamp(point.x,half,w-half)-point.x
-    const box=(below:boolean):Box=>[point.x+dx-half,point.y+(below?14:-23-this.labelHeight),half*2,this.labelHeight+9]
-    const clear=(area:Box)=>{
-      if(area[1]<4||area[1]+area[3]>h-4)return false
-      for(let i=0;i<controls;i++)if(intersects(area,taken[i],4))return false
-      return true
-    }
-    const below=clear(box(true))&&(!clear(box(false))||!this.player&&z>.2&&this.groups.get(selected)!.stops.some(s=>{
-      const p=this.xy(s)
-      return Math.abs(point.x-p.x)<half&&point.y-p.y>14&&point.y-p.y<this.labelHeight+26
-    }))
-    this.label.hidden=point.x<0||point.x>w||point.y<0||point.y>h
-    this.label.classList.toggle('below',below)
-    this.label.style.transform='translate('+Math.round(point.x+dx)+'px,'+Math.round(point.y)+'px)'
-    this.label.style.setProperty('--shift',-dx+'px')
-    if(!this.label.hidden)taken.push(box(below))
-    if(this.player)circle(c,point.x,point.y,10,'#0874cc','#fff',3)
     if(this.labels){
       for(const s of stations){
         const chosen=s.id===selected&&!this.player
@@ -405,6 +419,34 @@ export class RailMap {
         if(z>.26)this.streetNames(c,taken)
       }
     }
+  }
+  // Keep the label legible while panning near viewport edges.
+  private mark(c:CanvasRenderingContext2D,point:Point,taken:Box[],controls:number){
+    const {z,w,h}=this.v,origin=this.origin
+    if(this.player)circle(c,point.x,point.y,10,'#0874cc','#fff',3)
+    else if(this.selected){
+      const color=this.selected.line.color
+      circle(c,point.x,point.y,20,color+'48')
+      circle(c,point.x,point.y,11,color,'white',3)
+      circle(c,point.x,point.y,4,'#fff')
+    }
+    const half=this.labelWidth/2+8
+    const dx=clamp(point.x,half,w-half)-point.x
+    const box=(below:boolean):Box=>[point.x+dx-half,point.y+(below?14:-23-this.labelHeight),half*2,this.labelHeight+9]
+    const clear=(area:Box)=>{
+      if(area[1]<4||area[1]+area[3]>h-4)return false
+      for(let i=0;i<controls;i++)if(intersects(area,taken[i],4))return false
+      return true
+    }
+    const below=clear(box(true))&&(!clear(box(false))||!this.player&&!!origin&&z>.2&&this.groups.get(complex(origin))!.stops.some(s=>{
+      const p=this.xy(s)
+      return Math.abs(point.x-p.x)<half&&point.y-p.y>14&&point.y-p.y<this.labelHeight+26
+    }))
+    this.label.hidden=point.x<0||point.x>w||point.y<0||point.y>h
+    this.label.classList.toggle('below',below)
+    this.label.style.transform='translate('+Math.round(point.x+dx)+'px,'+Math.round(point.y)+'px)'
+    this.label.style.setProperty('--shift',-dx+'px')
+    if(!this.label.hidden)taken.push(box(below))
   }
   private platforms(c:CanvasRenderingContext2D,stations:Station[]){
     const {z,x,y,cx,cy}=this.v
@@ -437,7 +479,7 @@ export class RailMap {
   }
   private streetNames(c:CanvasRenderingContext2D,taken:Box[]){
     const {w,h,z}=this.v
-    const onRail=lineMask(this.solo?[this.selected.line]:this.paths.keys(),this.v)
+    const onRail=lineMask(this.solo&&this.selected?[this.selected.line]:this.paths.keys(),this.v)
     const placed=new Map<string,Point[]>()
     c.save()
     c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
@@ -468,7 +510,7 @@ export class RailMap {
     const {x,y,main,focus,calls,end}=s,{z,w,h}=this.v
     const {line,index}=main,stop=line.stops[index]
     const major=end||s.transfer
-    if(s.id!==this.hovered&&(z<.023&&!end&&!(focus&&major)||z<.064&&!major&&!focus))return
+    if(s.id!==this.hovered&&(z<.023&&!end&&calls.length<6&&!(focus&&major)||z<.064&&!major&&!focus))return
     const size=(major||focus?13:12)+(z>.145?1:z<.078?-1:0)
     const name=bulletsOnly?'':stationName(stop)
     c.font=(major||focus?'690 ':'570 ')+size+'px '+font
@@ -484,7 +526,8 @@ export class RailMap {
     const opts=sides.map(bx=>[bx,y-height/2,width,height] as Box)
     for(const by of [y+r,y-r-height])opts.push([x-width/2,by,width,height])
     for(const bx of sides)for(const by of [y-height-4,y+4])opts.push([bx,by,width,height])
-    const box=opts.find(b=>b[0]>=4&&b[0]+width<w-4&&b[1]>4&&b[1]+height<h-4&&!taken.some(o=>intersects(b,o,3)))
+    const gap=z<.01?9:z<.02?6:3
+    const box=opts.find(b=>b[0]>=4&&b[0]+width<w-4&&b[1]>4&&b[1]+height<h-4&&!taken.some(o=>intersects(b,o,gap)))
     if(!box)return
     const [bx,by]=box
     c.textAlign='left';c.textBaseline='middle';c.lineJoin='round'
@@ -495,7 +538,7 @@ export class RailMap {
       circle(c,px,py,11,'#fff')
       drawBullet(c,route,px,py,10)
     })
-    this.hits.push({box,call:main});taken.push(box)
+    this.hits.push({box,call:main,label:true});taken.push(box)
     return true
   }
   private placeNames(c:CanvasRenderingContext2D,taken:Box[]){

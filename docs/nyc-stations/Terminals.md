@@ -13,7 +13,7 @@ The [New York Transit Museum](https://www.nytransitmuseum.org/old-city-hall/), t
 
 ## Station references
 
-The station IDs link to layout accounts with diagrams and photo credits. Individual stop positions, switch lengths, hardware paint and mounted heights are estimates. The model includes representative yard tracks and junctions within sight of the public platforms. Off-route tracks can disappear into the distance before reaching their physical end. Complex junctions, the two-level relays, utility rooms and reversal operations remain simplified or outside the scene.
+The station IDs link to layout accounts with diagrams and photo credits. Individual stop positions, switch lengths, hardware paint and mounted heights are estimates. The model includes representative yard tracks and junctions within sight of the public platforms. Off-route tracks can disappear into the distance before reaching their physical end. Complex junctions and utility rooms are simplified. The passenger timetable ends before any yard reversal.
 
 | Station reference | Visible treatment and extent |
 | --- | --- |
@@ -23,7 +23,7 @@ The station IDs link to layout accounts with diagrams and photo credits. Individ
 | [301](https://en.wikipedia.org/wiki/Harlem%E2%80%93148th_Street_station) | Stopped pair and common fare hall in the yard structure. |
 | [257](https://en.wikipedia.org/wiki/New_Lots_Avenue_station_%28IRT_New_Lots_Line%29) | Rails continue to the yard beyond passenger service. |
 | [250](https://en.wikipedia.org/wiki/Crown_Heights%E2%80%93Utica_Avenue_station) | Both levels retain the approach and continuation into the east throat. The express tail ending near Ralph Avenue lies beyond this scene. |
-| [501](https://en.wikipedia.org/wiki/Eastchester%E2%80%93Dyre_Avenue_station) | A narrow shed between the tracks and a full train length of rail beyond the island. |
+| [501](https://en.wikipedia.org/wiki/Eastchester%E2%80%93Dyre_Avenue_station) | A narrow shed between the tracks, a paid crossover below and two [relay tracks](White-Plains-Road.md) extending roughly 304 m north of the island center. |
 | [640](https://en.wikipedia.org/wiki/Brooklyn_Bridge%E2%80%93City_Hall/Chambers_Street_station) | 6 and 6X riders can stay aboard for the loop and return on the uptown track. The 4 and 5 retain their express routing. |
 | [701](https://en.wikipedia.org/wiki/Flushing%E2%80%93Main_Street_station_%28IRT_Flushing_Line%29) | Three blocked tracks with staggered approaches and a taller shared eastern entrance hall beyond. |
 | [726](https://en.wikipedia.org/wiki/34th_Street%E2%80%93Hudson_Yards_station) | Crossovers on both sides. Storage tracks toward 25th Street continue beyond the visible area. |
@@ -33,8 +33,8 @@ The station IDs link to layout accounts with diagrams and photo credits. Individ
 | [D03](https://en.wikipedia.org/wiki/Bedford_Park_Boulevard_station), [D40](https://en.wikipedia.org/wiki/Brighton_Beach_station_%28BMT_Brighton_Line%29) | The center yard lead and Brighton storage approaches continue out of view. Yard fans are simplified. |
 | [D43](https://en.wikipedia.org/wiki/Coney_Island%E2%80%93Stillwell_Avenue_station) | Eight berths, with only the two western D tracks blocked to the south. The F and Q enter from the south and see the D stops on their approach. |
 | [A09](https://en.wikipedia.org/wiki/168th_Street_station_%28New_York_City_Subway%29), [A55](https://en.wikipedia.org/wiki/Euclid_Avenue_station_%28IND_Fulton_Street_Line%29) | Through tracks continue into open throats, with switching between selected tracks. |
-| [G05](https://en.wikipedia.org/wiki/Jamaica_Center%E2%80%93Parsons/Archer_station) | Lower J and Z tracks terminate after about 150 m. The upper E train storage tail extends beyond the scene. |
-| [F01](https://en.wikipedia.org/wiki/Jamaica%E2%80%93179th_Street_station), [G08](https://en.wikipedia.org/wiki/Forest_Hills%E2%80%9371st_Avenue_station), [F27](https://en.wikipedia.org/wiki/Church_Avenue_station_%28IND_Culver_Line%29) | Representative crossings suggest the main and relay tracks. The stacked storage yards are outside the model. |
+| [G05](Archer-Avenue.md) | Lower J and Z tracks end near 160 Street, about 158 m past the island. Follow the upper E pair through the bend to the York College buffers. |
+| [F01](https://en.wikipedia.org/wiki/Jamaica%E2%80%93179th_Street_station), [G08](https://en.wikipedia.org/wiki/Forest_Hills%E2%80%9371st_Avenue_station), [F27](https://en.wikipedia.org/wiki/Church_Avenue_station_%28IND_Culver_Line%29) | [Jamaica–179 Street](Queens-Boulevard.md) has two levels with four relay tracks each. At Forest Hills the leads descend to a four-track lower level under 75 Avenue. [Church Avenue](Church-Avenue.md) has its own lower yard and approach to Ditmas Avenue. |
 | [G22](https://en.wikipedia.org/wiki/Court_Square_station), [M23](https://en.wikipedia.org/wiki/Broad_Street_station_%28New_York_City_Subway%29) | A switching connection and open route beyond the stopping point. Broad Street’s two center stubs are outside the modeled two-track tunnel. |
 | [L01](https://en.wikipedia.org/wiki/14th_Street/Eighth_Avenue_station) | The dedicated Eighth Avenue buffer scene remains in place. |
 | [L29](https://en.wikipedia.org/wiki/Canarsie%E2%80%93Rockaway_Parkway_station) | East track shorter than west. Offset stops line up with the angled street side. |

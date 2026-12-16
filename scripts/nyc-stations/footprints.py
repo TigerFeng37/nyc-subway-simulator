@@ -60,6 +60,15 @@ def compile_blocks(files):
             run=points[(points[:,2]>=d-80)&(points[:,2]<=z+80),:2]
             if len(run)>1:lines.append(sh.LineString(run))
     lines=list({line.wkb:line for line in lines}.values())
+    blocks=blocks_near(files,lines)
+    packed=gzip.compress(blocks.tobytes(),compresslevel=9,mtime=0)
+    print('Packed',len(packed),'bytes',flush=True)
+    (ROOT/'public/data/nyc-buildings.bin').write_bytes(packed)
+
+def blocks_near(files,lines,radius=5000):
+    """Identical footprint quantization for rail corridors and station approaches."""
+    import shapely as sh
+    import numpy as np
     tree=sh.STRtree(lines)
     theta=math.pi/180
     k=6378137*math.cos(40.735*theta)
@@ -75,7 +84,7 @@ def compile_blocks(files):
         # Retain the low-rise streets by the right of way, tall blocks
         # behind them and silhouettes of the tallest buildings in the city.
         centers=sh.centroid(shapes)
-        indices,distances=tree.query_nearest(centers,return_distance=True,all_matches=False,max_distance=5000)
+        indices,distances=tree.query_nearest(centers,return_distance=True,all_matches=False,max_distance=radius)
         idx=indices[0]
         selected=idx[(distances<273)|((distances<860)&(heights[idx]>16))|
             ((distances<2300)&(heights[idx]>48))|(heights[idx]>112)]
@@ -101,8 +110,7 @@ def compile_blocks(files):
         chunks=list(pool.map(batch,files))
     blocks=np.concatenate([v for v,n in chunks])
     blocks=blocks[np.lexsort((blocks[:,0],blocks[:,1]))]
-    packed=gzip.compress(blocks.tobytes(),compresslevel=9,mtime=0)
-    print('Read',sum(n for v,n in chunks),'selected',len(blocks),'bytes',len(packed),flush=True)
-    (ROOT/'public/data/nyc-buildings.bin').write_bytes(packed)
+    print('Read',sum(n for v,n in chunks),'selected',len(blocks),flush=True)
+    return blocks
 
 if __name__=='__main__':compile_blocks(download())

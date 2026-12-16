@@ -33,6 +33,7 @@ export class Station {
   readonly cityHall?:{approach:Batch;chamber:Batch;stair:Batch;returning:Batch}
   st:Platform
   labels:ReturnType<typeof signs>
+  readonly street?:Batch
   readonly nyc?:NYCPlatform
   private readonly c:Course
   private readonly a:number
@@ -69,9 +70,10 @@ export class Station {
       this.decks=[{left:this.wall,right:-st.edge,island:false,inward:-1}]
       if(!stacked)this.decks.push({left:this.gap+st.edge,right:this.farWall,island:false,inward:1})
     }
-    const deckLevel=st.nyc?.passing&&gradeBase(st)?(d:number)=>railElevation(c,d,0):undefined
+    const deckLevel=st.nyc?.passing&&(gradeBase(st)||st.nyc.id==='F21')?(d:number)=>railElevation(c,d,0):undefined
     this.batch=new Batch(c,kit,'Station / '+st.stop.name,deckLevel)
     this.steps=new Batch(c,kit,'Gap fillers')
+    if(st.nyc?.id==='G05'||st.nyc?.id==='G06'||st.nyc?.id==='G07')this.street=new Batch(c,kit,'Street / '+st.stop.name)
     // Neither end of the balloon loop can see through the two bends
     // into the old station. Give each section its own visibility bound.
     if(c.cityHall?.station===st)this.cityHall={
@@ -106,6 +108,9 @@ export class Station {
       this.jobs.push(...model.jobs,()=>{if(model.fillers)this.group.add(model.fillers.group)})
     }else this.jobs.push(()=>this.platform(),()=>this.boardingPlates(),()=>this.structure(),
       ()=>this.furniture(),()=>this.ends())
+    // The railroad overpass and bus shelters are invisible from a train.
+    // Keep an independent draw group while sharing the station lifetime.
+    if(this.street)this.jobs.push(()=>this.batch.group.add(this.street!.finish(true).group))
     const bores=this.cityHall?[this.cityHall.approach,this.cityHall.returning]:[]
     for(const b of [this.batch,this.steps,...bores])
       this.jobs.push(()=>this.group.add(b.finish(st.outside).group))
@@ -397,8 +402,8 @@ export class Station {
         if(slot===1||slot===4){
           this.bench(d,center,s)
           if(island)this.bench(d,center+s*.67,-s)
-        }else if(slot===2){
-          this.helpPoint(d,center,s)
+        }else if(slot===2&&!island){
+          this.helpPoint(d+2.01,s>0?r:l,s)
         }else if(slot===0){
           this.bin(d,center)
         }
@@ -458,6 +463,9 @@ export class Station {
       b.face(this.labels.name,rear+.09,x,f+1.52,1.89,.394,PI)
       b.box('lamp',d+1.2,x,y+.39,1.28,.047,.12,0xffe3b3)
     }
+    if(this.decks[0].island){
+      for(const s of [-1,1])this.helpPoint(d+1.64,x-s*(st.outside?1.036:1.025),s)
+    }
     b.box('rubber',d-.19,x,f+2.39,2.14,.57,.1,0x131518)
     b.face(this.labels.exit,d-.245,x,f+2.39,2.04,.51,0)
   }
@@ -492,10 +500,11 @@ export class Station {
     b.face('shadow',d,x,f+.017,1.08,1.08,0,0xffffff,-HALF)
   }
 
-  helpPoint(d:number,x:number,s:number){
-    const {batch:b,floor:f}=this
-    b.pole('paint',d,x,f+.932,.135,1.86,0xe3e3df)
-    b.pole('steel',d,x,f+.088,.153,.171,iron)
+  private helpPoint(d:number,wall:number,s:number){
+    const {batch:b,floor:f}=this,x=wall-s*.135
+    b.box('steel',d,wall-s*.057,f+1.235,.126,1.273,.183,iron)
+    b.pole('paint',d,x,f+1.209,.135,1.306,0xe3e3df)
+    b.pole('steel',d,x,f+.552,.139,.049,iron)
     b.pole('strip',d,x,f+1.918,.133,.118,0x1488ff)
     b.pole('steel',d,x,f+1.996,.139,.049,iron)
     const front=x-s*.124
@@ -547,6 +556,7 @@ export class Station {
     this.nyc?.fillers?.dispose()
     this.group.removeFromParent()
     this.labels.dispose()
+    this.street?.dispose()
     this.batch.dispose()
     this.steps.dispose()
     for(const b of Object.values(this.cityHall??{}))b.dispose()

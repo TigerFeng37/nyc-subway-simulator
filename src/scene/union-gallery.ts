@@ -3,6 +3,9 @@ import {galleryPlan,type GalleryPlan,type Edge} from './union-gallery-layout.ts'
 import {doNotEnter} from './union-signs.ts'
 import {gallerySigns} from './union-gallery-signs.ts'
 import {fareControl} from './fare-control.ts'
+import {squareLines} from './square-plan.ts'
+import {galleryArch,frameBar} from './square-iron.ts'
+import {formerExit} from './square-fragments.ts'
 import {ceramic} from './irt-surfaces.ts'
 import {passage} from './union-gallery-passage.ts'
 import {flushPanel} from './nyc-sign-placement.ts'
@@ -10,7 +13,7 @@ import type {BayContext,Opening,Rect} from './nyc-bay.ts'
 export {galleryWalk,galleryTransfer} from './union-gallery-layout.ts'
 
 type Plan=BayContext['plan']
-const bay=4.572,iron=0x293135,steel=0x464b4c,blue=0x2b4d5b,red=0xb32924
+const bay=4.572,iron=0x293135,steel=0x464b4c,blue=0x2b4d5b
 const clear=2.91
 const mid=(a:number,b:number)=>(a+b)*.5
 
@@ -36,7 +39,14 @@ function roof(b:Batch,p:Plan,g:GalleryPlan,y:number,shafts:Opening[]){
   const level=y+.37,high=level+clear
   const shade=(d:number)=>.74+.37*Math.sin(d*PI/bay)**2
   for(const [a,z,h,paint] of [[p.a,start,y,0x837d72],[end,p.z,y,0x817e79],[start,end,high,0xb6b5ab]]){
+    // Jack arches dip along each 5-foot iron beam. The flat slab
+    // behind the arch remains at the measured roof elevation.
     b.sweep('cement',a,z,[[l,h],[r,h]],paint,2.4,.76,undefined,shade)
+    if(squareLines.has(b)){
+      const spring=(d:number)=>Math.cos(PI*(d-a-.42)/1.524)**2
+      b.grade(d=>-.018-.109*spring(d),()=>b.sweep('base',a,z,[[l,h],[r,h]],
+        h===high?0xe8e1cf:0xbfb5a1,1.524,.172,undefined,d=>1.055-.34*spring(d)))
+    }
     for(let d=a+.42,i=0;d<z;d+=bay/3,i++){
       if(i%3===0)bent(b,d,l,r,h,[],h===high?0x767771:steel)
       else b.box('column',d,mid(l,r),h-.076,r-l,.15,.12,h===high?0x7d7e78:0x474645)
@@ -99,7 +109,8 @@ function roof(b:Batch,p:Plan,g:GalleryPlan,y:number,shafts:Opening[]){
 function screen(b:Batch,q:Edge,h:number){
   const {a,z,l,r,guard}=q
   const length=b.coord(a,l,0).distanceTo(b.coord(z,r,0))
-  const extent=guard?1.072:clear,metal=guard?0xb5bab8:iron
+  const arcade=!guard&&length>1.34
+  const extent=guard?1.072:arcade?2.191:clear,metal=guard?0xb5bab8:iron
   const place=(t:number)=>({d:a+(z-a)*t,x:l+(r-l)*t})
   const rail=(u:number,v:number,w:number,depth:number,key:string,color:number)=>{
     const c=place(u),e=place(v)
@@ -111,7 +122,7 @@ function screen(b:Batch,q:Edge,h:number){
   else b.sweep('column',a,z,[[l,h-.37],[l,h]],iron,1,.68)
   for(const [y,t] of [[-.355,.082],[-.052,.069],[.077,.071],[extent-.034,.058],[guard?.55:1.009,.038]])
     rail(0,1,y,t,'steel',metal)
-  if(!guard)rail(0,1,2.24,.031,'column',iron)
+  if(!guard)rail(0,1,extent-.23,.031,'column',iron)
   else rail(0,1,.302,.035,'steel',metal)
   const major=Math.max(1,Math.ceil(length/1.63)),minor=guard?1:Math.ceil(length/(major*.156))
   for(let i=0;i<=major;i++){
@@ -120,14 +131,10 @@ function screen(b:Batch,q:Edge,h:number){
     b.box('column',d,x,h+.046,.104,.092,.104,guard?steel:metal)
     if(!guard&&length>3.2&&i%3===1){
       // Narrow painted reveals run the full height of selected grilles.
-      const pad=.13/length
-      for(const sign of [-1,1]){
-        const p=place(i/major+sign*pad)
-        b.box('paint',p.d,p.x,h+extent*.51,.071,extent-.218,.071,red)
-        rail(i/major-pad,i/major+pad,sign<0?.144:extent-.083,.069,'paint',red)
-      }
+      frameBar(b,d,x,h,l===r)
     }
     if(i===major)break
+    if(arcade)galleryArch(b,h,i,major,place,l===r)
     for(let j=1;j<minor;j++){
       const {d,x}=place((i+j/minor)/major)
       b.box('column',d,x,h+extent/2,.021,extent-.096,.021,metal)
@@ -225,10 +232,15 @@ export function unionGallery(b:Batch,plan:Plan,y:number,shafts:Opening[],ctx:Bay
   deck(b,g,y+.37,shafts)
   headwalls(b,plan,g)
   gallerySigns(b,g,y+.37,shafts)
+  if(squareLines.has(b))formerExit(b,g.at(57.168),g.east,g.dir,y+.37)
   for(const hall of g.entries){
     const f=y+.37
     b.sweep('column',hall.a,hall.z,[[hall.x,y],[hall.x,f]],iron)
-    if(hall.street)fareControl({...ctx,f,y:f+clear},hall)
+    if(hall.street){
+      // On live routes the 14 St opening continues through the gate
+      // to a separately aligned street entrance beneath the towers.
+      if(hall.street!=='14 St & 4 Av'||!squareLines.has(b))fareControl({...ctx,f,y:f+clear},hall)
+    }
     else passage(b,g,hall,f,clear)
   }
 }

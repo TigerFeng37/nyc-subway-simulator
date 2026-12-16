@@ -1,6 +1,16 @@
 import {channelHouse} from './channel-station.ts'
+import {westHouse} from '../nyc-west-end.ts'
+import {brightonSites} from '../nyc-brighton-kings.ts'
+import {flushingEl} from './corona-plan.ts'
 import {atlasStops,routeLabel} from '../nyc-atlas.ts'
 import type {BayContext,Opening} from './nyc-bay.ts'
+import {dyreTower} from './dyre-platforms.ts'
+import {halls as wprMezzanines} from './wpr-plan.ts'
+import {wprHouse} from './wpr-mezzanine.ts'
+import {houses as queenAnne} from './wpr-ports.ts'
+import {gunHouse} from './wpr-gun-house.ts'
+import {islandScreens} from './wpr-island.ts'
+import {wakefieldRoom} from './wpr-wakefield.ts'
 import {HALF,tint} from './geometry.ts'
 import {plate,entranceFace,crewDoor} from './union-signs.ts'
 import {flushPanel} from './nyc-sign-placement.ts'
@@ -11,8 +21,24 @@ import {aquariumHouse} from './outdoor-aquarium.ts'
 import {surfEntrance} from './outdoor-stillwell.ts'
 import {howardGallery} from './outdoor-howard.ts'
 import {yankeeHouse} from './outdoor-yankee.ts'
+import {jeromeHouse} from './jerome-house.ts'
+import {localHouse} from './jerome-local-house.ts'
+import {locals as pelhamLocals} from './pelham-el-plan.ts'
+import {woodHouse} from './pelham-el-local.ts'
+import {big as pelhamMajor} from './pelham-access.ts'
+import {largeHouse} from './pelham-house.ts'
+import {houses} from './mcdonald-plan.ts'
+import {mcdonaldHouse} from './mcdonald-house.ts'
+import {liberty} from './liberty-plan.ts'
+import {libertyHouses} from './liberty-avenue.ts'
+import {neptuneHouse} from './mcdonald-neptune.ts'
+import {bedfordPark} from './jerome-bedford.ts'
+import {mosholu} from './jerome-mosholu.ts'
+import {woodlawn} from './jerome-woodlawn.ts'
+import {localPlans} from './jerome-local-plan.ts'
 import {valleyHouse} from './outdoor-manhattanville.ts'
 import {brightonHouse} from './outdoor-brighton.ts'
+import {oceanHouse} from './outdoor-ocean.ts'
 import {plazaHall} from './outdoor-plaza.ts'
 import {plaza} from './outdoor-plaza-access.ts'
 import {rockawayTerminal} from './outdoor-rockaway.ts'
@@ -328,7 +354,24 @@ function mouthFrames(ctx:BayContext,style:Finish){
 }
 
 export function stationHouses(ctx:BayContext){
-  if(ctx.id==='J27'||ctx.id==='L22'||ctx.id==='719'||ctx.id==='710'||ctx.id==='F23')return
+  if(ctx.id==='501'){
+    dyreTower(ctx)
+    return levelExit(ctx,finish(ctx))
+  }
+  if(ctx.id>='502'&&ctx.id<='505')return
+  if(queenAnne[ctx.id])return
+  if(ctx.id==='201'){
+    islandScreens(ctx)
+    return wakefieldRoom(ctx)
+  }
+  if(ctx.id==='208'){
+    islandScreens(ctx)
+    if(ctx.deck.left===ctx.plan.decks[0].left)gunHouse(ctx)
+    return
+  }
+  if(['101','103','104','106','107','108','109'].includes(ctx.id))return
+  if(flushingEl(ctx.id))return
+  if(['J27','L22','719','710','702','F23','N04','B16','M08','S01','213'].includes(ctx.id))return
   if(ctx.id==='D42')return aquariumHouse(ctx)
   if(ctx.deck.left!==ctx.plan.decks[0].left)return
   const style=finish(ctx)
@@ -340,8 +383,22 @@ export function stationHouses(ctx:BayContext){
   }
   if(ctx.id==='H04')channelHouse(ctx)
   if(ctx.id==='414')return yankeeHouse(ctx)
+  if(ctx.id==='412'||ctx.id==='413')return jeromeHouse(ctx)
+  if(localPlans[ctx.id])return localHouse(ctx)
+  if(pelhamLocals[ctx.id])return woodHouse(ctx)
+  if(pelhamMajor[ctx.id])return largeHouse(ctx)
+  if(wprMezzanines[ctx.id])return wprHouse(ctx)
+  if(houses[ctx.id])return mcdonaldHouse(ctx)
+  if(liberty[ctx.id])return libertyHouses(ctx)
+  if(ctx.id==='F39')return neptuneHouse(ctx)
+  if(ctx.id==='405')return bedfordPark(ctx)
+  if(ctx.id==='402')return mosholu(ctx)
+  if(ctx.id==='401')return woodlawn(ctx)
   if(ctx.id==='116')return valleyHouse(ctx)
+  if(westHouse(ctx.id)||ctx.id==='D43')return
+  if(brightonSites[ctx.id])return
   if(ctx.id==='D40')return brightonHouse(ctx)
+  if(ctx.id==='D41')return oceanHouse(ctx)
   if(plaza(ctx.id))return plazaHall(ctx)
   mouthFrames(ctx,style)
   if(ctx.id==='F22')return smithEntry(ctx,entrance(ctx),style.ground)

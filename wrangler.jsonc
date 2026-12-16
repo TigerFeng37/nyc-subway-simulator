@@ -1,0 +1,7 @@
+{
+  // Cloudflare Pages config. Source of truth for project name, output dir and compat date.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nyc-subway-sim",
+  "pages_build_output_dir": "./dist/pages",
+  "compatibility_date": "2026-05-01"
+}

@@ -2,7 +2,7 @@ import {modal} from './dialogs.ts'
 import {lineName,stationName} from './i18n.ts'
 import {hasCityHallLoop,terminal,type Journey,type Line,type Network,type Dir} from './lines.ts'
 import {displayCode} from './identity.ts'
-import {borough,callsAt,canBoard,cityHallSearch,directionName,family,findTrips,itinerary,lineGrid,uniqueLines,variants,type Call} from './trip-planner.ts'
+import {borough,callsAt,canBoard,cityHallSearch,directionName,family,findTrips,itinerary,lineGrid,uniqueLines,variants,type Call,type FeaturedStation} from './trip-planner.ts'
 import {$,badge,escape,icon} from './ui.ts'
 import {arrow,directionArrow} from './wayfinding.ts'
 import {frontFile} from './train-front.ts'
@@ -10,12 +10,51 @@ import {canChangeStock,stockOptions} from './rolling-stock.ts'
 
 const names=(line:Line)=>escape(lineName(line.code))
 const serviceName=(line:Line)=>displayCode(line.code)+' · '+names(line)
-const lineButton=(line:Line,selected:Line)=>{
+const lineButton=(line:Line,selected?:Line)=>{
   const label=serviceName(line)
   return `<button data-line="${line.code}" title="${label}" aria-label="${label}" aria-pressed="${line===selected}">${badge(line)}</button>`
 }
-function grid(net:Network,selected:Line){
-  return lineGrid.map(key=>lineButton(family(selected)===key?selected:net['NYC'+key],selected)).join('')
+function grid(net:Network,selected?:Line){
+  return lineGrid.map(key=>lineButton(selected&&family(selected)===key?selected:net['NYC'+key],selected)).join('')
+}
+function linePicker(net:Network,line?:Line){
+  const title=line?`<button data-do="overview">${arrow('left',15)}All stations</button>`:'<span>Choose a line</span>'
+  return `<div class="pick-line">
+    <div class="section-title">${title}
+      <button data-do="services" aria-haspopup="dialog">All services${arrow('right',15)}</button>
+    </div>
+    <div id="railbar" role="group" aria-label="Choose a line">${grid(net,line)}</div>
+  </div>`
+}
+
+function stationCards(picks:FeaturedStation[]){
+  return picks.map(({trip:{line,start,dir,cityHall},caption},i)=>{
+    const stop=line.stops[start],origin=escape(stationName(stop))
+    const title=cityHall?'Old City Hall loop':origin
+    const trip=cityHall?'Old City Hall loop from '+origin+' without stopping':origin+' toward '+escape(stationName(line.stops[terminal(line,dir)]))
+    return `<button class="station-card" data-featured="${i}" aria-label="${trip} · ${displayCode(line.code)} train">
+      <img src="/art/stations/${stop.code}.webp" width="832" height="468" alt="" draggable="false" decoding="async" loading="lazy">
+      <span class="station-info">${badge(line)}
+        <span><strong>${title}</strong><small>${escape(caption)}</small></span>
+        ${arrow('right',18)}
+      </span>
+    </button>`
+  }).join('')
+}
+
+export function browseCard(net:Network,picks:FeaturedStation[]){
+  return `${linePicker(net)}
+    <section class="featured" aria-labelledby="featured-title">
+      <div class="section-title">
+        <h2 id="featured-title">Featured stations</h2>
+        <button data-do="featured" aria-haspopup="dialog">View all ${picks.length}${arrow('right',15)}</button>
+      </div>
+      <div class="station-picks">${stationCards(picks)}</div>
+    </section>`
+}
+
+export function stationGallery(picks:FeaturedStation[]){
+  modal('Featured stations',`<div class="station-picks">${stationCards(picks)}</div>`,'featured')
 }
 function direction({line,start,dir,cityHall}:Journey,d:Dir){
   if(d===1&&hasCityHallLoop(line)&&start===line.stops.length-1)
@@ -39,12 +78,7 @@ export function tripCard(net:Network,plan:Journey){
   const details=stock?'Change rolling stock':'Train details'
   const model=train.series+' · '+train.count+' cars'
   const destination=escape(stationName(stops[end]))
-  return `<div class="pick-line">
-      <div class="section-title"><span id="line-label">Choose a line</span>
-        <button data-do="lines" aria-haspopup="dialog">All services${arrow('right',15)}</button>
-      </div>
-      <div id="railbar" role="group" aria-labelledby="line-label">${grid(net,line)}</div>
-    </div>
+  return `${linePicker(net,line)}
     <div class="equipment">
       <div class="service-title">
         <span class="service-head">${badge(line)}
@@ -114,7 +148,7 @@ export function trainDetails(plan:Journey){
   if(choose)$('#modal [data-stock][aria-pressed=true]').focus({preventScroll:true})
 }
 
-function lineRow(line:Line,current:Line,index?:number){
+function lineRow(line:Line,current?:Line,index?:number){
   const which=index==null?`data-line="${line.code}"`:`data-stop="${line.code},${index}"`
   const end=stationName(line.stops.at(-1)!),start=stationName(line.stops[0])
   return `<button class="list-row" ${which}>${badge(line)}
@@ -122,7 +156,7 @@ function lineRow(line:Line,current:Line,index?:number){
     ${line===current?icon('Check',19,2.5):icon('ChevronRight',17,2)}</button>`
 }
 
-export function services(net:Network,line:Line,related?:Line){
+export function services(net:Network,line?:Line,related?:Line){
   const options=related&&variants(related)
   if(options){
     const rows=options.map(code=>lineRow(net['NYC'+code],line)).join('')
@@ -138,7 +172,7 @@ export function services(net:Network,line:Line,related?:Line){
     <div class="all-services">${groups.join('')}</div>`,'lines')
 }
 
-export function transfer(calls:Call[],current:Line){
+export function transfer(calls:Call[],current?:Line){
   const {line,index}=calls.find(c=>c.line===current)??calls[0]
   modal(stationName(line.stops[index]),`<h3>Board a train here</h3>${calls.map(c=>lineRow(c.line,current,c.index)).join('')}`,'transfer')
 }
@@ -178,7 +212,7 @@ function stationRow(net:Network,{line,index}:Call){
     <span class="value"><strong>${escape(stationName(stop))}</strong><small>${borough(stop)}</small></span>
     <span class="transfers">${codes}</span>${icon('ChevronRight',16)}</button>`
 }
-export function search(net:Network,plan:Journey){
+export function search(net:Network,plan?:Journey){
   const title='Search stations or lines'
   modal(title,`<div class="searchbox">${icon('Search',21,2.2)}<input id="query" type="search" autocomplete="off" spellcheck="false"
     placeholder="Union Square, Times Sq, 7…" aria-label="${title}" aria-controls="matches"></div><div id="matches"></div>`,'search',false)
@@ -188,16 +222,16 @@ export function search(net:Network,plan:Journey){
     const query=field.value.trim()
     if(!query){
       list.innerHTML=`<h3>Choose a line</h3>
-        <div class="line-directory">${grid(net,plan.line)}</div>
+        <div class="line-directory">${grid(net,plan?.line)}</div>
         <button class="link-row" data-do="lines">All services and branches${arrow('right',16)}</button>`
       return
     }
-    const {stations,lines,linesFirst}=findTrips(net,plan.line,query)
-    const lineList=lines.length?`<h3>Lines</h3>`+lines.slice(0,limit).map(l=>lineRow(l,plan.line)).join(''):''
+    const {stations,lines,linesFirst}=findTrips(net,plan?.line,query)
+    const lineList=lines.length?`<h3>Lines</h3>`+lines.slice(0,limit).map(l=>lineRow(l,plan?.line)).join(''):''
     const stationList=stations.length?`<h3>Stations</h3>`+stations.slice(0,limit).map(c=>stationRow(net,c)).join(''):''
     const special=cityHallSearch(query)
     const loop=special?
-      `<h3>Special ride</h3><button class="list-row" data-do="city-hall">${badge(hasCityHallLoop(plan.line)?plan.line:net.NYC6)}
+      `<h3>Special ride</h3><button class="list-row" data-do="city-hall">${badge(plan&&hasCityHallLoop(plan.line)?plan.line:net.NYC6)}
        <span class="value"><strong>Old City Hall</strong><small>Ride through from Brooklyn Bridge</small></span>${icon('ChevronRight',17)}</button>`:''
     const normal=linesFirst?lineList+stationList:stationList+lineList
     list.innerHTML=(special==='first'?loop+normal:normal+loop)||

@@ -1,0 +1,23 @@
+# Church Avenue on the Culver Line
+
+At [Church Avenue](../../src/scene/church-avenue.ts), the two outside tracks serve the F and G. The southbound G unloads here. Take the northbound platform for a G toward Court Square. The diamond F stops on the two inner tracks.
+
+## Changing platforms
+
+The [station description](https://en.wikipedia.org/wiki/Church_Avenue_station_(IND_Culver_Line)#Station_layout) and [Crosstown Line notes](https://nycsubway.org/wiki/IND_Crosstown_Line) describe the divided mezzanine, four-track layout and tower at the south end of the west island. The station model follows [the western](https://www.openstreetmap.org/way/904610341) and [eastern](https://www.openstreetmap.org/way/904610340) island outlines from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and uses the simulator’s 187 m station length.
+
+* Three staircases per island reach the north crossover at Albemarle Road. Two per island reach the Church Avenue crossover. Crew rooms close off the middle of the mezzanine.
+* The Church Avenue end has working elevators between both islands and the mezzanine. EL374 serves the northbound island and EL375 the southbound island. EL373 and its approach ramp are outside the gates. The [MTA elevator list](https://data.ny.gov/d/94fv-bak7) and [entrance inventory](https://data.ny.gov/d/i9wp-a4ja) informed the labels and street entrances.
+* The [public restroom ramp](../../src/scene/church-ramp.ts) doubles back under the low ceiling. Both runs and the raised landing are walkable. The restroom doors, crew facilities, street flights and area beyond the fare controls are scenery.
+
+[Platform photographs](https://commons.wikimedia.org/wiki/File:Church_Avenue_IND_td_(2019-02-03)_09.jpg), the [G Line fleet introduction](https://commons.wikimedia.org/wiki/File:MTA_Announces_Open-Gangway_Trains_Now_Operating_on_the_G_Line_-_54365378958.jpg) and the [island elevator](https://commons.wikimedia.org/wiki/File:Church_Avenue_IND_td_(2019-02-03)_26.jpg) guided the red tile band and black CHURCH captions, green I-beams, yellow railings and teal elevator enclosures. The [north mezzanine](https://commons.wikimedia.org/wiki/File:Church_Avenue_IND_td_(2019-02-03)_12.jpg) and [stair railings](https://commons.wikimedia.org/wiki/File:Church_Avenue_IND_td_(2019-02-03)_15.jpg) guided the beam grid and columns. [Two](https://commons.wikimedia.org/wiki/File:Church_Av_toilets_vc.jpg) [views](https://commons.wikimedia.org/wiki/File:Church_Av_ind_toilets_jeh.JPG) of the restroom entrance show the vertical tile lettering, silver rails and overhead caution sign.
+
+The [November 2026 MTA amenities inventory](https://data.ny.gov/d/6yjv-fk7g) lists seven turnstiles, three high entry and exit gates, two accessible entries and exits, four OMNY machines, two restrooms and eight Help Points. The model places one bidirectional AutoGate at each control. The equipment distribution, exact stair centres, 4.56 m rise, widths, ramp slopes and tower dimensions are estimates.
+
+## Through the yard and onto the elevated line
+
+[Andrew Lynch’s track map](https://www.vanshnookenraggen.com/_index/docs/NYC_full_trackmap.pdf) shows separate approaches from both local and express pairs. In the [yard model](../../src/scene/church-yard.ts) B5 and B6 descend between them. The scissors between B3 and B4 remain at running height. The lower leads split again into four storage tracks. G passenger service still ends on the platform.
+
+The [MTA DOS track referencing system](https://catalog.data.gov/dataset/mta-dos-track-linear-referencing-system-lrs) supplied the IND-B alignment and approximate switch limits. The simulation uses a common longitudinal axis from the centre of Church Avenue. The [express approaches](../../src/nyc-church-yard.ts) follow separate diagonals between the inner and outer tracks. The four upper tracks turn west at the switch bank, emerge around 451 m south of centre, then narrow to three where B3 meets B4 ahead of Ditmas. The [west](https://www.openstreetmap.org/way/46341913) and [east](https://www.openstreetmap.org/way/194911403) outer rails and [two](https://www.openstreetmap.org/way/206583270) [inner rails](https://www.openstreetmap.org/way/814347382) informed that bend. The 5.42 m separation at the lower mouth, switch lengths, local pitch, storage chamber and rail profiles are fitted game geometry. No additional passenger stops or timetables are introduced.
+
+Run `ATLAS_RAYS=1 node --test tests/nyc-church-avenue.test.mjs tests/nyc-church-yard.test.mjs` to check the stairs and lifts, ramp, boarding edges, visible yard rails, moving car clearance and return trip over both diagonals.

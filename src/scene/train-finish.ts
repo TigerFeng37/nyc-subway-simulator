@@ -166,6 +166,10 @@ const finish=/* glsl */`
     // must not be multiplied by the pane's small opacity a second time.
     float fresnel=.076+.68*pow(grazing,4.);
     float share=fresnel*mix(1.,.81,cabinFace);
+    // Right at a pane, the viewer shades a small cone of the reflected
+    // cabin. The probe only knows about the empty car behind the viewer.
+    float shade=(1.-smoothstep(.208,.43,length(vViewPosition)))*smoothstep(.53,.89,1.-grazing);
+    if(nearSide)share*=1.-.93*interior*shade;
     float alpha=mix(diffuseColor.a,1.,share);
     outgoingLight=mix(totalDiffuse+.19*reflectedLight.directSpecular,
                       radiance,share/alpha);

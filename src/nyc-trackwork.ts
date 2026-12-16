@@ -1,18 +1,41 @@
 // Distances are measured south along the trunk, even on northbound trips.
 // At Canal Street the two Broadway itineraries have different continuations.
 import type {Course,Platform} from './course.ts'
+import {elGap} from './nyc-unlaid.ts'
+import {pwElevation} from './nyc-westchester-yard.ts'
+import {wtElevation} from './nyc-wakefield.ts'
+import {dyreGrade} from './nyc-dyre.ts'
+import {bedfordLevel,indTailCuts} from './nyc-ind-tails.ts'
+import {pitkinAt,pitkinCuts,pitkinLevel} from './nyc-pitkin.ts'
+import {libertyCuts} from './nyc-liberty.ts'
+import {rockawayCuts} from './nyc-rockaway-junction.ts'
+import {flatbushAt,flatbushGrade} from './nyc-flatbush.ts'
+import {rogersAt,rogersGrade} from './nyc-rogers.ts'
+import {coronaGrade,coronaCuts} from './nyc-corona-yard.ts'
+import {inwoodForks,northYards} from './nyc-inwood-yard.ts'
+import {indInwood} from './nyc-ind-inwood.ts'
+import {upperWest} from './nyc-broadway-yard.ts'
 import {mix,smoothstep} from './lines.ts'
+import {bergenLevel,bergenNorth,bergenSouth,disused,localLift} from './nyc-disused.ts'
+import {parkBore} from './nyc-culver-bend.ts'
+import {broadwayTurn} from './nyc-herald-points.ts'
+import {northLex,murray} from './nyc-grand-tracks.ts'
+import {pointProgress} from './nyc-crossovers.ts'
 
 export const stubEnd=3606
 export const throat=3379
 export const splitStart=3184
 export const splitEnd=3430
-export const lexJoin=-314,lexLevel=-80
+// All four Lexington roads share the floor through the N402 switches.
+// The express tunnel dips between the outer roads after the last heels.
+export const lexJoin=-478,lexLevel=-238
 export const broadwayJoin=-2102
 export const eighthEnd=-641
 export const tubes=[1808,3882] as const
-export const crossover=[-319,-250] as const
-export const ghost18=[1929,1996] as const
+export const crossover=[-broadwayTurn.far,-broadwayTurn.near] as const
+const nSwitch={a:crossover[0],z:crossover[1]}
+// Keep the N on the local through the scenery handoff at 42 St.
+const localNorth=-300
 
 const origins:Record<string,number>={'634':1556,'629':-1430,'R11':-3218,'L01':-560}
 export function trunk(c:Course,d:number){
@@ -38,9 +61,23 @@ export function expressDrop(u:number){
 // Return the physical rails on the *specified* side of a junction. The
 // caller building a strip needs the same number on both ends of that strip.
 export function paired(c:Course,d:number,branch=d){
+  if(c.line.code==='NYCFX'){
+    const carroll=disused(c).carroll
+    if(carroll!==undefined){
+      const u=(branch-carroll)*c.dir
+      if(u>bergenNorth&&u<bergenSouth)return [0,-3.86]
+    }
+    const [a,z]=parkBore(c)
+    if(branch>a&&branch<z)return [0,-3.86]
+  }
   const u=trunk(c,d),v=trunk(c,branch)
   if(fourWide(c)&&v<lexJoin&&v>=-1690){
-    return [0,-3.86-(c.line.code.startsWith('NYC6')?7.72*smoothstep(-409,lexJoin,u):0)]
+    return [0,-3.86-(c.line.code.startsWith('NYC6')?7.72*smoothstep(lexJoin-95,lexJoin,u):0)]
+  }
+  if(fourWide(c)&&v>=lexJoin&&v< -80){
+    // The nearest scene may already be 51 St on a local run. Keep the
+    // four-road section up to the portal on both branches.
+    return lexRoads(northLex,-u,c.dir,c.line.code.startsWith('NYC6')?0:1)
   }
   if(splitBroadway(c)&&c.line.code!=='NYCQ'&&v<broadwayJoin&&v>-2410){
     const separation=3.86+7.72*smoothstep(-2410,broadwayJoin,u)
@@ -53,33 +90,31 @@ export function paired(c:Course,d:number,branch=d){
       -.31*smoothstep(2300,2530,u)-.66*smoothstep(3330,3490,u)+1.46*smoothstep(3490,3974,u)
     return [0,-gap]
   }
-  if(c.line.code==='NYCN'&&v>=crossover[0]&&v<=crossover[1]){
-    const shift=3.86*switchProgress(u)
-    return [shift,shift-3.86,shift-7.72,shift-11.58]
+  if(c.line.code==='NYCN'&&v>=localNorth&&v<=crossover[1]){
+    const gap=broadwayGap(u),shift=gap*switchProgress(u)
+    return [shift,shift-gap,shift-gap-3.86,shift-2*gap-3.86]
   }
 }
 
-export function switchProgress(u:number){return smoothstep(crossover[0],crossover[1],u)}
+export function switchProgress(u:number){return pointProgress(nSwitch,u)}
+// The local rails still converge through the first lead curve. Use
+// their actual separation for the moving N and its oncoming partner.
+export function broadwayGap(u:number){
+  return mix(10.47,3.86,pointProgress({a:94,z:94+broadwayTurn.flare},-u))
+}
+export function nDisplacement(u:number){return broadwayGap(u)*(switchProgress(u)-1)}
 export function switching(c:Course,d:number){
   const u=trunk(c,d)
-  return c.line.code==='NYCN'&&u>crossover[0]&&u<crossover[1]
+  return c.line.code==='NYCN'&&u>localNorth&&u<crossover[1]
 }
 
-// LRS centre separations in plan, rounded off. The pairs part either
-// side of the Murray Hill road tunnel. Ease back to the exact station
-// offset at both ends, with no jump at the nearest-station boundary.
-const murray=[
-  [80,11.25,3.86,11.25],[114,13.1,4.91,11.24],[175,18.48,4.56,10.36],
-  [230,17.81,6.78,9.02],[289,12.43,15.27,4.42],[330,8.86,16.63,3.93],
-  [392,3.86,16.79,3.86],[492,3.86,16.39,3.86],[565,3.86,13.92,3.86],
-  [652,3.86,10.38,3.86],[693,3.86,6.77,3.86],[728,3.86,3.86,3.86]
-]
-
-function pitch(u:number,j:number){
+function pitch(rows:number[][],u:number,j:number){
+  if(u>=rows.at(-1)![0])return rows.at(-1)![j]
+  if(u<=rows[0][0])return rows[0][j]
   let i=0
-  while(i+2<murray.length&&murray[i+1][0]<u)i++
-  const p=murray[i],q=murray[i+1]
-  const prev=murray[i-1]??p,next=murray[i+2]??q
+  while(i+2<rows.length&&rows[i+1][0]<u)i++
+  const p=rows[i],q=rows[i+1]
+  const prev=rows[i-1]??p,next=rows[i+2]??q
   const t=(u-p[0])/(q[0]-p[0]),delta=q[j]-p[j]
   const a=delta*(p[j]-prev[j])>0?(q[j]-prev[j])/(q[0]-prev[0]):0
   const b=delta*(next[j]-q[j])>0?(next[j]-p[j])/(next[0]-p[0]):0
@@ -90,8 +125,12 @@ export function murrayOffsets(c:Course,d:number,player:number){
   if(!fourWide(c))return
   const u=trunk(c,d)
   if(u<80||u>728)return
-  const first=pitch(u,c.dir>0?1:3),second=first+pitch(u,2)
-  const result=[0,-first,-second,-second-pitch(u,c.dir>0?3:1)]
+  return lexRoads(murray,u,c.dir,player)
+}
+
+function lexRoads(rows:number[][],u:number,dir:number,player:number){
+  const first=pitch(rows,u,dir>0?1:3),second=first+pitch(rows,u,2)
+  const result=[0,-first,-second,-second-pitch(rows,u,dir>0?3:1)]
   const center=result[player]
   return result.map(x=>x-center)
 }
@@ -109,6 +148,38 @@ export function ramp(u:number){
 }
 export function outerRail(i:number){return i===0||i===3}
 export function railElevation(c:Course,d:number,index:number,branch=d){
+  if(c.line.code==='NYC5'){
+    const height=dyreGrade(c,d,index,branch)
+    if(height)return height
+  }
+  if(c.line.code==='NYC2'){
+    const height=wtElevation(c,d,index)
+    if(height)return height
+  }
+  if(c.line.code==='NYC6'||c.line.code==='NYC6X'){
+    const height=pwElevation(c,d,index)
+    if(height!==undefined)return height
+  }
+  if(c.line.code==='NYC7'||c.line.code==='NYC7X')return coronaGrade(c,d,index,branch)
+  const flatbush=flatbushAt(c,branch)
+  if(flatbush)return flatbushGrade(flatbush,d,index,branch)
+  const leads=pitkinAt(c,branch)
+  if(leads)return index===1||index===4?0:pitkinLevel((d-leads.base)*c.dir)
+  const rogers=rogersAt(c,branch)
+  if(rogers)return rogersGrade(rogers,d,index,branch)
+  if(c.line.code==='NYCF'||c.line.code==='NYCG'||c.line.code==='NYCFX'){
+    const express=c.line.code==='NYCFX'
+    if(outerRail(index)!==express)return 0
+    const st=c.nearestScenery(branch)
+    if(st.nyc?.id==='G33')return bedfordLevel(c,st,d,branch)
+    if(st.nyc?.id!=='F21'||(branch-st.d)*c.dir<bergenSouth)return 0
+    return (express?-1:1)*bergenLevel((d-st.d)*c.dir)
+  }
+  if(/^NYC[123]$/.test(c.line.code)){
+    const crest=disused(c).crest
+    if(crest!==undefined&&Math.abs(d-crest)<168)
+      return ((outerRail(index)?1:0)-(c.line.code==='NYC1'?1:0))*localLift(d-crest)
+  }
   const u=trunk(c,d)
   if(fourWide(c)&&trunk(c,branch)>=lexJoin&&u<lexLevel){
     if((c.line.code==='NYC4'||c.line.code==='NYC5'))return outerRail(index)?expressDrop(u):0
@@ -126,10 +197,30 @@ export function innerVoid(c:Course,d:number){
   return (c.line.code==='NYCR'||c.line.code==='NYCW')&&u>=throat&&u<stubEnd
 }
 export function trackCuts(c:Course){
-  const marks=fourWide(c)?[...ghost18,211,268,377,504,684,733,lexJoin,lexLevel]:
+  if(c.line.code==='NYC7'||c.line.code==='NYC7X')return coronaCuts(c)
+  const marks=fourWide(c)?[211,268,377,504,684,733,lexJoin,lexLevel]:
     splitBroadway(c)?[broadwayJoin,...crossover,splitStart,throat,splitEnd,stubEnd]:
       c.line.code==='NYCL'?[eighthEnd,...tubes]:[]
-  return marks.map(u=>chain(c,u))
+  const cuts=marks.map(u=>chain(c,u))
+  if(c.line.code==='NYCFX'){
+    const carroll=disused(c).carroll
+    if(carroll!==undefined)for(const u of [bergenNorth,bergenSouth])cuts.push(carroll+c.dir*u)
+    cuts.push(...parkBore(c))
+  }
+  if(c.line.code==='NYC1'){
+    cuts.push(...upperWest(c)?.cuts??[])
+    for(const p of inwoodForks(c))cuts.push(p.a,p.z)
+    for(const p of northYards(c))cuts.push(...p.cuts)
+  }
+  const inwood=indInwood(c)
+  if(inwood)cuts.push(...inwood.cuts)
+  indTailCuts(c,cuts)
+  pitkinCuts(c,cuts)
+  libertyCuts(c,cuts)
+  rockawayCuts(c,cuts)
+  const gap=elGap(c)
+  if(gap)for(const u of [gap.start,gap.end])cuts.push(gap.mark+c.dir*u)
+  return cuts
 }
 
 // An express station in the game has through platforms nearby that are

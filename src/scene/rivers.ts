@@ -18,6 +18,8 @@ import type {solarPosition} from './solar.ts'
 
 const dayWater=new T.Color(0xe0efff),duskWater=new T.Color(0xd6a38c),nightWater=new T.Color(0x223043)
 const waterNormal=new T.Vector3(0,1,0)
+const spectra=new WeakMap<Surfaces,ReturnType<typeof waves>>()
+const tides=new WeakMap<Surfaces,Promise<Int16Array>>()
 export class Rivers{
   private reflection=new CityReflection(512)
   private material:T.ShaderMaterial
@@ -52,12 +54,15 @@ export class Rivers{
     // Prepare the spectrum before a creek or bay can stream into view.
     // Routes with no water never allocate a texture.
     const crossings=citySpans(c)
-    if(crossings.length||coneySite(c)||Number.isFinite(willetsDistance(c,0)))
-      this.material.uniforms.slopes.value??=kit.keep(waves())
+    if(crossings.length||coneySite(c)||Number.isFinite(willetsDistance(c,0))){
+      if(!spectra.has(kit))spectra.set(kit,kit.keep(waves()))
+      this.material.uniforms.slopes.value=spectra.get(kit)
+    }
     if(crossings.some(p=>p.kind.endsWith('Channel'))){
       const file=T.DefaultLoadingManager.resolveURL('/data/nyc-tidal.bin')
-      try{this.waterfront=new Int16Array(await unzip(file))}
-      catch(e){console.warn('Using the base shoreline without distant houses',e)}
+      if(!tides.has(kit))tides.set(kit,unzip(file).then(bytes=>new Int16Array(bytes)))
+      try{this.waterfront=await tides.get(kit)}
+      catch(e){tides.delete(kit);console.warn('Using the base shoreline without distant houses',e)}
     }
   }
   setSky(map?:T.CubeTexture){

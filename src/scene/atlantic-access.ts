@@ -43,6 +43,7 @@ export function atlanticAccess(ctx:BayContext){
       reveal(ctx,o,y,t)
       if(id==='D24'){
         // Keep the bright white returns at the Brighton stair openings.
+        o.sideWall=-.009
         const tile=porcelain(b)
         for(const k of [-1,1]){
           const edge=k<0?o.l-.009:o.r+.009

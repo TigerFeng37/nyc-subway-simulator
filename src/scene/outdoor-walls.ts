@@ -1,11 +1,31 @@
 import {channelWall} from './channel-station.ts'
+import {flushingEl} from './corona-plan.ts'
+import {broadwayPanels} from './jackson-platform.ts'
+import {utrechtWall} from './utrecht-finish.ts'
+import {cutStops} from '../nyc-brighton-cut.ts'
+import {hDoor} from '../nyc-avenue-h.ts'
+import {botanicWall} from './botanic-platform.ts'
+import {prospectWall} from './prospect-park.ts'
+import {triptych} from './jerome-windows.ts'
+import {pelhamScreens} from './pelham-screens.ts'
+import {avenueWindows} from './wpr-windows.ts'
+import {houseReturns} from './wpr-direct.ts'
+import {localArt} from './jerome-local-windows.ts'
+import {mosholuScreen} from './jerome-mosholu.ts'
+import {localPlans,fordham} from './jerome-local-plan.ts'
+import {frame,panels,mouth,vestibule} from './jerome-plan.ts'
 import type {BayContext} from './nyc-bay.ts'
+import {cityscape,parkwayWall} from './dyre-platforms.ts'
 import {aquariumWall} from './outdoor-aquarium.ts'
 import {type Batch,HALF,tint} from './geometry.ts'
 import {plaza} from './outdoor-plaza-access.ts'
 import {plazaWall} from './outdoor-plaza-structure.ts'
 import {registerAlcove} from './union-gallery-layout.ts'
 import {concourse} from './outdoor-concourse.ts'
+import {panes} from './mcdonald-glass.ts'
+import {westPanes} from './west-end-glass.ts'
+import {libertyPanels} from './liberty-art.ts'
+import {crossBayOpening} from './liberty-crossbay.ts'
 import {howardWall} from './outdoor-howard-platform.ts'
 import {junctionPortal} from '../nyc-broadway-junction.ts'
 import {smithExterior} from './outdoor-smith.ts'
@@ -94,7 +114,7 @@ function lightBay(ctx:BayContext,d:number,x:number,s:number,w:number,h:number,j:
   const metal=['A59','A60','A63','A64'].includes(id)
   const pane=id==='H07'||id==='H08'||id==='H09'
   if(pattern){
-    b.face(windowLight(b,id,j%3),d,x+s*.012,center(lower,top),w,top-lower,s*HALF)
+    b.face(windowLight(b,id,j),d,x+s*.012,center(lower,top),w,top-lower,s*HALF)
     if(metal)return
   }else if(pane)b.face(exteriorSkin(b,'glass-block'),d,x,center(lower,top),w,top-lower,s*HALF)
   else b.box('glass',d,x,center(lower,top),.034,top-lower,w,0x9ec3ca)
@@ -104,10 +124,12 @@ function lightBay(ctx:BayContext,d:number,x:number,s:number,w:number,h:number,j:
 function panelRun(ctx:BayContext,x:number,s:number,a:number,z:number,kind:Screen,style:Finish){
   const {id,b,deck,f}=ctx
   const wall=x-s*.034,full=kind!=='rail'&&kind!=='wire'
+  if(id==='710'&&full)return broadwayPanels(ctx,x,s,a,z)
   const framing=style.metal
   const bay=kind==='window'||kind==='brick'?2.286:2.134
   const count=Math.max(1,Math.round((z-a)/bay))
   const step=(z-a)/count
+  const art=full&&westPanes(ctx,a,z,count,wall,s)||panes(ctx,a,z,count)
   if(!full){
     const coastal=kind==='wire'&&(id==='H08'||id==='H09')
     fence(b,a,z,wall,f,kind==='wire'?2.21:1.194,coastal?0x28504a:style.fence,kind==='wire',coastal)
@@ -140,14 +162,16 @@ function panelRun(ctx:BayContext,x:number,s:number,a:number,z:number,kind:Screen
   }
   for(let i=0;i<count;i++){
     const lo=a+i*step,hi=lo+step,d=center(lo,hi)
-    const signed=step>1.66&&(i%8===2||count<3&&i===0)
+    const part=art?.get(i)
+    const signed=part===undefined&&step>1.66&&(i%8===2||count<3&&i===0)
     const free=!ctx.openings.some(q=>q.a<hi&&q.z>lo&&x>q.l-.39&&x<q.r+.39)
     const w=b.coord(lo,x,0).distanceTo(b.coord(hi,x,0))
     if(!solid){
-      const glass=style.glass&&!signed&&[3,4,5].includes(i%16)
+      const glass=art?part!==undefined:style.glass&&!signed&&[3,4,5].includes(i%16)
+        &&!(id>='A59'&&id<='A64')
       const slot=i%9===7&&['206','207','209','210','402','M13','M14','F22','719','D33'].includes(id)
       if(glass||kind==='glass'||kind==='brick'||kind==='window'){
-        lightBay(ctx,d,wall,s,w,h,i,glass)
+        if(part!==-1)lightBay(ctx,d,wall,s,w,h,part??i%3,glass)
         if(kind==='brick'||kind==='window'){
           for(const k of [-1,0,1])b.box('column',d+step*k/4,wall,f+(h+.876)/2,.063,h-.876,.037,framing)
           b.box('column',d,wall,f+2.202,.071,.045,w,framing)
@@ -168,7 +192,9 @@ function panelRun(ctx:BayContext,x:number,s:number,a:number,z:number,kind:Screen
       b.box('cement',lo,wall+s*.057,f+h/2,.141,h,.285,0xc4b093)
       b.box('cement',lo,wall+s*.081,tall-.183,.174,.321,.444,0xcebb9f)
     }
-    if(free&&signed)namePanel(ctx,d,wall+s*.041,s,2.07,Math.min(2.19,w-.055))
+    if(!signed&&free&&w>.89)cityscape(ctx,d,wall,s,w,i)
+    const named=localPlans[id]?.signs?.some(u=>Math.abs(concourse(ctx,0).at(u)-d)<5.64)
+    if(free&&signed&&!named)namePanel(ctx,d,wall+s*.041,s,2.07,Math.min(2.19,w-.055))
   }
   if(kind==='brick')b.sweep('column',a,z,[[x,tall],[x,ctx.y-.09]],style.frame)
   if(style.roof==='tunnel'&&tall<ctx.y)b.sweep('cement',a,z,[[x,tall],[x,ctx.y]],0x655849)
@@ -177,6 +203,12 @@ function panelRun(ctx:BayContext,x:number,s:number,a:number,z:number,kind:Screen
 
 export function outdoorWall(ctx:BayContext,x:number,s:number,a:number,z:number){
   const {deck,id,b,f}=ctx
+  if(id==='504')return parkwayWall(ctx,x,s,a,z)
+  if(id==='702'||id==='719'||flushingEl(id)&&id!=='707'&&id!=='712')return
+  if(cutStops[id])return
+  if(id==='N04')return utrechtWall(ctx,x,s,a,z)
+  if(id==='S04')return botanicWall(ctx,x,s,a,z)
+  if(id==='D26'||id==='S03')return prospectWall(ctx,x,s,a,z)
   const style=finish(ctx)
   if(plaza(id)&&deck.level===1)return plazaWall(ctx,x,s,a,z)
   if(style.openCut)retainingWall(ctx,a,z,x,s,style)
@@ -218,10 +250,37 @@ export function outdoorWall(ctx:BayContext,x:number,s:number,a:number,z:number){
     }
     for(let d=l+.28;d<r;d+=3.048)b.box('column',d,center(v,x),f-.472,Math.abs(x-v)+.174,.297,.182,style.metal)
   }
-  const cuts=[a,z,...edges,...roofSections(ctx).flatMap(q=>[q.a,q.z]).filter(d=>d>a+.01&&d<z-.01)].sort((x,y)=>x-y)
+  const slots:number[][]=[]
+  if(id>='A59'&&id<='A64')slots.push(...libertyPanels(ctx,x,s))
+  if(id==='A61')slots.push(crossBayOpening.map(v=>deck.d+v*ctx.north).sort((a,z)=>a-z))
+  if(id>='602'&&id<='612')slots.push(...pelhamScreens(ctx,x))
+  if(id>='204'&&id<='220')slots.push(...avenueWindows(ctx,x))
+  if(id>='215'&&id<='220')slots.push(...houseReturns(ctx))
+  if(id==='D32'){
+    const origin=(ctx.plan.a+ctx.plan.z)/2
+    slots.push(hDoor(deck.uptown).map(d=>origin+ctx.north*d).sort((a,z)=>a-z))
+  }
+  if(id==='402')slots.push(...mosholuScreen(ctx,x))
+  if(localPlans[id]){
+    const {at}=concourse(ctx,0)
+    const panels=localArt(ctx,x)
+    if(id==='407'){
+      const {d}=fordham(deck.uptown?1:-1)
+      panels.push([d-1.245-(mouth-vestibule),d-1.245])
+    }
+    for(const pair of panels)slots.push(pair.map(at).sort((x,y)=>x-y))
+  }
+  if(id==='412'){
+    const {at}=concourse(ctx,0)
+    triptych(ctx,x)
+    for(const pair of [[vestibule,mouth],[panels-1.5*frame,panels+1.5*frame]])
+      slots.push(pair.map(at).sort((x,y)=>x-y))
+  }
+  const cuts=[a,z,...edges,...slots.flat(),...roofSections(ctx).flatMap(q=>[q.a,q.z]).filter(d=>d>a+.01&&d<z-.01)].sort((x,y)=>x-y)
   for(let i=1;i<cuts.length;i++){
     const u=cuts[i-1],v=cuts[i]
     if(recess&&center(u,v)>Math.min(...edges)&&center(u,v)<Math.max(...edges))continue
+    if(slots.some(([a,z])=>center(u,v)>a&&center(u,v)<z))continue
     panelRun(ctx,x,s,u,v,windbreak(ctx,center(u,v),style),style)
   }
   if(id==='F22')smithExterior(ctx,a,z,x,s)

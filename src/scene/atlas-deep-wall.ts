@@ -105,11 +105,12 @@ function clark(ctx:BayContext,x:number,s:number,a:number,z:number){
       b.rod('column',b.coord(d,wall(u+.048),f+h),b.coord(d,wall(v+.048),f+k),.041,0x4e4535,.137)
     }
     if(d+3.948>=z)continue
-    const face=i%3===0?mark:i%3===1?harbor(b):''
+    const bay=ctx.north>0?i:-i-1,slot=(bay%3+3)%3
+    const face=slot===0?mark:slot===1?harbor(b):''
     if(!face)continue
     const w=face===mark?3.295:.904,h=face===mark?.873:.485
-    b.box('column',d+2.286,wall(.209),f+1.847,w,h,.228,0x655439,s*HALF,-.209)
-    b.face(face,d+2.286,wall(.341),f+1.847,w,h,s*HALF,0xffffff,-.209)
+    b.box('column',d+2.286,wall(.186),f+1.847,w,h,.127,0x655439,s*HALF,.249)
+    b.face(face,d+2.286,wall(.255),f+1.847,w,h,s*HALF,0xffffff,.249)
   }
 }
 

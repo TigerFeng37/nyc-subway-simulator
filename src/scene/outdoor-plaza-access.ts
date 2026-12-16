@@ -3,14 +3,15 @@
 import type {BayContext,Opening} from './nyc-bay.ts'
 import {atlasGround,outdoorLevelRise} from '../nyc-atlas.ts'
 import {accessBay} from './union-stairs.ts'
-import {registerFlight,registerLevel} from './atlas-levels.ts'
+import {registerFlight,registerLevel,stackLift} from './atlas-levels.ts'
+import {roomFrame} from './hub-plan.ts'
 import {flushPanel} from './nyc-sign-placement.ts'
 import {plate} from './union-signs.ts'
 import {plazaSides,plazaStair} from './nyc-sign-plaza.ts'
 import {center,directions} from './outdoor-members.ts'
 
 export const upperRise=outdoorLevelRise('718'),plazaGround=atlasGround('718')
-export const lowerDrop=4.624,EL479=64.54
+export const lowerDrop=4.624,EL479=64.54,liftWidth=2.231,liftDepth=2.576
 // Silvercup West FEIS fig. 10-2, P7/8, P5/6, P3/4 and P1/2 west to
 // east. The end PL flights share a footprint with a flight to Queens.
 // The 2022 MTA elevator layout fixes the PL doors relative to the two
@@ -28,6 +29,25 @@ export function plazaLayout(ctx:BayContext){
     a:at(north>0?a:z),z:at(north>0?z:a),l:x(north>0?l:r),r:x(north>0?r:l)
   })
   return {at,x,point,rect,mid,h:f-lowerDrop}
+}
+
+// The shaft continues through the deck and the void above each room's
+// ceiling. All three landings face west. Their common datum is the
+// lower platform, including when riding on the upper one.
+function elevator(ctx:BayContext){
+  const {b,f,y,north}=ctx,{at,mid,h}=plazaLayout(ctx)
+  const axis=roomFrame(mid,at(EL479-liftDepth/2),-lowerDrop,north>0?0:Math.PI)
+  stackLift(ctx,{axis,code:'EL479',rise:lowerDrop+upperRise,intermediate:[{height:lowerDrop}],
+    labels:['Mezzanine','Manhattan','Astoria & Flushing'],startLevel:b===ctx.station.steps?2:1,
+    door:1.208,width:liftWidth-.366,depth:liftDepth,glazed:true})
+  for(const [sill,roof] of [[h+2.764,f],[y,f+upperRise]]){
+    if(roof<=sill)continue
+    const height=roof-sill,cy=center(sill,roof)
+    for(const k of directions){
+      b.box('steel',at(EL479),mid+k*liftWidth/2,cy,.098,height,liftDepth,metal)
+      b.box('steel',at(EL479+k*liftDepth/2),mid,cy,liftWidth,height,.052,metal)
+    }
+  }
 }
 
 function divided(ctx:BayContext,dir:number,upper:boolean){
@@ -94,6 +114,7 @@ export function plazaAccess(ctx:BayContext){
       rect(35.928,41.733,-2.893,1.936),rect(47.168,62.885,-2.232,1.027),
       rect(45.216,48.271,-2.207,1.091)
     ],[rect(26.711,29.399,-1.09,1.673)])
+    elevator(ctx)
   }else{
     const run=2*Math.round(upperRise/.33)*.284+1.16
     for(const [offset,sign] of eastWest){
@@ -104,7 +125,12 @@ export function plazaAccess(ctx:BayContext){
       bay.openings.push(o)
     }
   }
-  bay.elevator(EL479,1,'EL479',0,2.231,2.576,low?'To Astoria, Flushing & exit':'To Manhattan trains & exit')
-  bay.openings.at(-1)!.opening='both'
+  bay.elevator(EL479,1,'EL479',0,liftWidth,liftDepth,low?'To Astoria, Flushing & exit':'To Manhattan trains & exit',true)
+  if(!low){
+    const d=deck.d+north*EL479
+    b.box('steel',d,mid,y+.118,liftWidth+.231,.258,liftDepth+.237,metal)
+    b.box('paint',d,mid,y+.269,liftWidth+.154,.058,liftDepth+.153,brushed)
+  }
+  Object.assign(bay.openings.at(-1)!,{opening:'both',entry:false})
   openings.push(...bay.openings)
 }

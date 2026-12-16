@@ -3,6 +3,7 @@ import {HALF,PI,type ProfilePoint} from './geometry.ts'
 import {across,bay,center,directions,clear,girder,spans} from './outdoor-members.ts'
 import {roofSections} from './outdoor-profile.ts'
 import {exteriorSkin} from './outdoor-surfaces.ts'
+import {shedTrack} from './stillwell-signs.ts'
 import {postNotices} from './nyc-sign-placement.ts'
 
 const white=0xc3c8c5,blue=0x34566a,iron=0x637988
@@ -183,6 +184,7 @@ export function stillwell(ctx:BayContext){
         const edge=k>0?q.right:q.left
         b.rod('column',b.coord(d,x,y+.026),b.coord(d,edge-k*.421,y-.227),.087,blue,.167)
         postNotices(b,deck,d,x,f,i/2,.366)
+        if(i%6===2)shedTrack(ctx,d,x,k)
       }
       ctx.blocks.push({a:d-.198,z:d+.198,l:x-.182,r:x+.182})
     }

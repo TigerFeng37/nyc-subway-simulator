@@ -6,6 +6,7 @@ import {Vector3} from 'three'
 import {headroom} from './hub-rays.mjs'
 import {fixture,close} from './atlas-station.mjs'
 import {local,position} from '../src/scene/hub-plan.ts'
+import {railElevation} from '../src/nyc-trackwork.ts'
 
 export const point=(u,v,h=0)=>({u,v,h})
 export function pair(line,{o,axis:q=line.axis,from,to,divided},lane=divided?.589:0){
@@ -50,10 +51,11 @@ export function crossing(t,id,service,dir){
     for(const line of state.lines.values()){
       const c=line.batch.course,{rails}=line.ctx[0].plan
       const half=line.st.edge>1.5?1.482:1.318
-      for(const rail of rails)for(const w of [-half,0,half]){
+      for(const [i,rail] of rails.entries())for(const w of [-half,0,half]){
         let p
         for(let d=-120;d<=120;d+=6){
-          const q=c.place(line.st.d+d,rail+w,4.299)
+          const y=line.id==='F21'?railElevation(c,line.st.d+d,i):0
+          const q=c.place(line.st.d+d,rail+w,4.299+y)
           const v=new Vector3(q.x,q.y,q.z)
           if(p)ray(p,v,line.id+' train roof '+[d,rail+w])
           p=v

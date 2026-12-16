@@ -1,6 +1,8 @@
 import {atlasStops,outdoorLevelRise} from '../nyc-atlas.ts'
 import {physicalNorth} from '../nyc-decks.ts'
 import {stairLinks,isMatrix} from './nyc-sign-atlas.ts'
+import {parkBlades} from './wtc-plan.ts'
+import {stairs as williamStairs} from './wall-street-plan.ts'
 import {passageBoard} from './nyc-sign-passages.ts'
 import {landingConnection} from './union-gallery-layout.ts'
 import {exitGuide,streetAt} from './nyc-sign-exits.ts'
@@ -58,7 +60,7 @@ export function postNotices(b:Batch,deck:Deck,d:number,x:number,f:number,i:numbe
   const {panels,uptown,left,right,opposite}=deck
   const id=i%2&&panels.alternatePole?panels.alternatePole:panels.pole
   postPair(b,id,d,x,f+1.65,depth)
-  if(uptown||b.course.nearestScenery(deck.d).nyc!.id!=='635')return
+  if(uptown||b.course.nearestScenery?.(deck.d)?.nyc?.id!=='635')return
   const track=x>(left+right)/2?1:-1
   const local=(track>0)!==opposite
   if(i%4!==(local?1:2))postPair(b,k=>movingCard(b,-k*track),d,x,f+1.30,depth)
@@ -230,7 +232,6 @@ function edgeBoards(b:Batch,deck:Deck,id:string,f:number,y:number,shafts:Opening
   // Long exit signs span a clear bay on the passenger side of the
   // header. Centering on a post hides the transfer bullets from the aisle.
   if(id==='R17')extra([-10.5,1.5,8.5].map(v=>v*bay),13*foot,blade)
-  // Keep the central pair one bay away from the Help Point.
   if(id==='R16')extra([-3.5,3.5,10.5].map(v=>v*bay),13.5*foot,blade)
   // Warnings face both moving edges in the open spans between posts.
   if(paired)extra([-16.5,-11.5,-8.5,-4.5,1.5,3.5,7.5,11.5,15.5].map(v=>v*bay),1.984,.397)
@@ -349,6 +350,7 @@ function edgeBoards(b:Batch,deck:Deck,id:string,f:number,y:number,shafts:Opening
     if(id!=='635'&&!outdoor(id)&&!(id==='L20'&&deck.level===0)){
       for(const end of [a,z]){
         if(b.course.line.nyc&&terminalConcourse(b.course,end))continue
+        if(id==='230'&&(d-end)*b.course.dir>0)continue
         const k=end===a?1:-1,stub=id==='L01'&&k===b.course.dir
         const u=edge+s*(stub?.983:.333),at=end+k*.172
         // Stand a 15″ × 17⅝″ placard clear of the tunnel bent.
@@ -385,7 +387,8 @@ export function placeSigns(b:Batch,st:Platform,deck:Deck,openings:Opening[],f:nu
   const bridge=id==='111'||id==='112'
   const clearance=secondAv||id==='B06'?8:1.63
   const rear=inward>0?right:left
-  const gates:(FareHall&{routes?:string})[]=halls.filter(q=>q.x===rear)
+  // Fort Hamilton's former Manhattan platform control is gated shut.
+  const gates:(FareHall&{routes?:string})[]=id==='F26'&&uptown?[]:halls.filter(q=>q.x===rear&&!(id==='104'&&q.street==='231 St'))
   // At Lorimer the ramp, stair and lift occupy rooms behind the platform
   // wall. Sign the two openings into those rooms, not the shafts within.
   if(id==='L10')for(const west of [false,true]){
@@ -400,9 +403,8 @@ export function placeSigns(b:Batch,st:Platform,deck:Deck,openings:Opening[],f:nu
   const clearEdge=(v:number)=>edgeSigns.every(q=>Math.abs(v-q.at)>q.width/2+.5)
   const first=d-Math.floor((d-a)/bay)*bay
   const slots:number[]=[]
-  // Keep signs clear of central windbreaks and rooms, and of narrow
-  // uprights such as the Help Point whose cap reaches 2.15 m. Benches
-  // and bins are low enough to sit beneath a suspended station name.
+  // Keep signs clear of central windbreaks, rooms and narrow uprights.
+  // Benches and bins can sit beneath a suspended station name.
   const enclosures=blocks.filter(q=>q.l<center+.12&&q.r>center-.12&&
     (q.z-q.a>primary+.25||q.z-q.a<.42&&q.r-q.l<.42))
   const overlook=id==='R16'?74.51:id==='R11'?63:undefined
@@ -417,7 +419,7 @@ export function placeSigns(b:Batch,st:Platform,deck:Deck,openings:Opening[],f:nu
     if(id==='L10'&&gates.some(q=>u>q.a-3&&u<q.z+3))continue
     if(!shafts.some(q=>u>q.a-clearance&&u<q.z+clearance))slots.push(u)
   }
-  const occupied:number[]=[]
+  const occupied:number[]=id==='228'?parkBlades.map(offset=>d-dir*offset):[]
   function reserve(wanted:number,within=15,choices=slots,gap=bay*1.1){
     const candidates=choices.filter(v=>Math.abs(v-wanted)<=within&&occupied.every(u=>Math.abs(v-u)>gap))
     // When two bays serve the same approach, keep the aisle sign out
@@ -432,12 +434,12 @@ export function placeSigns(b:Batch,st:Platform,deck:Deck,openings:Opening[],f:nu
   }
   const site={id,deck,north:-dir}
   const shelter=outdoor(id)?finish(site):undefined
-  const centerPosts=hasCenterPosts(site)||id==='R27'||id==='A07'||id==='A15'||id==='A31'
+  const centerPosts=hasCenterPosts(site)||['R27','R29','L17','A07','A15','A31'].includes(id)
   const plaza=(id==='718'||id==='R09')&&deck.level===1
   const lift=plaza?()=>.089:shelter&&shelter.roof!=='shed'?(_d:number,u:number)=>{
     const glass=id==='M08'||id==='H11'?.8:shelter.roof==='glass'?.431:0
     return slope({deck,y},shelter,u)-y+(Math.abs(u-center)<glass?.136:0)
-  }:vaultRise(id)?(at:number,u:number)=>vaultHeight(id,bounds,at,u):undefined
+  }:vaultRise(id)?(at:number,u:number)=>vaultHeight(id,bounds,at,u,physicalNorth(b.course,id)):undefined
   const ceiling=id==='R11'?.582:id==='R16'?1.088:id==='R15'?-.28:id==='L20'&&deck.level===0?.116:0
   const mount=id==='635'?{floor:f,roof:y-.258,span:right-left-2*inset}:
     id==='D43'?{floor:f,roof:y+.05,span:3.65}:
@@ -460,7 +462,29 @@ export function placeSigns(b:Batch,st:Platform,deck:Deck,openings:Opening[],f:nu
   const streetAhead=(mouth:Opening)=>{
     if(!panels.plan)return panels.exit
     const offset=(d-(mouth.a+mouth.z)/2)*dir
+    if(id==='228')return offset>0?gateArrow(b,'Church St & Park Place',0,false,'ACERW'):
+      gateArrow(b,'Broadway & Park Place',0,false)
+    if(id==='229')return offset< -37?gateArrow(b,'John St & William St',0,false):
+      gateArrow(b,'Fulton St & William St',0,false,'ACJZ45')
+    if(id==='230'){
+      const q=williamStairs.find(q=>Math.abs(q.v-offset)<.1)
+      if(q)return gateArrow(b,q.sign,0,false,'',q.detail)
+    }
+    if(id==='128'){
+      const street=offset< -25?'32 St • Penn Station':offset>47?'34 St & 7 Av':'33 St • LIRR'
+      return gateArrow(b,street,0,offset>=-25&&offset<=47,island?'1':'23')
+    }
+    if(id==='A28'){
+      if(offset< -47)return gateArrow(b,'33 St • Penn Station',0,false)
+      const north=offset>46
+      return north?towardTransfer(b,'35 St',island?'CE':'A'):
+        gateArrow(b,'34 St & 8 Av',0,true,island?'CE':'A')
+    }
     if(id==='B06')return rooseveltExit(b)
+    if(id==='B16')return offset<0?gateArrow(b,'New Utrecht Av & 62 St',0,true,'N'):
+      gateArrow(b,'New Utrecht Av & 60 St',0,false)
+    if(id==='N04')return offset>0?gateArrow(b,'New Utrecht Av & 62 St',0,true,'D'):
+      gateArrow(b,'15 Av & 63 St',0,false)
     // Court Square's two eastern 53 Street Line stairs join the same
     // transfer hall. The far western stair serves 21 Street only.
     if(id==='F09')return offset>0?gateArrow(b,'44 Dr & 23 St',0,false,'G7'):
@@ -474,6 +498,18 @@ export function placeSigns(b:Batch,st:Platform,deck:Deck,openings:Opening[],f:nu
       id==='710'?'EFMR':'7',exitGuide(id,offset))
     if(id==='D11')return offset>15?gateArrow(b,'E 161 St & Walton Av',0,false):
       gateArrow(b,'E 161 St & River Av',0,false,'4',exitGuide(id,offset))
+    if(id==='236')return gateArrow(b,'Bergen St & Flatbush Av',0,false)
+    if(id==='241')return gateArrow(b,'President St & Nostrand Av',0,false)
+    if(id==='237')return gateArrow(b,'Grand Army Plaza & Flatbush Av',0,false)
+    if(id==='238')return gateArrow(b,'Eastern Pkwy & Brooklyn Museum',0,false)
+    if(id==='239')return offset>45?towardTransfer(b,'Franklin Av Shuttle','S'):
+      gateArrow(b,'Franklin Av & Eastern Pkwy',0,false)
+    if(id==='D26')return gateArrow(b,offset<0?'Lincoln Rd':'Flatbush Av & Ocean Av',0,false,uptown?'':'S')
+    if(id==='S03')return gateArrow(b,'Park Pl & Prospect Pl',0,false)
+    if(id==='S04')return gateArrow(b,'Eastern Pkwy',0,false,uptown?'':'2345')
+    if(id==='412')return offset>26?gateArrow(b,'Macombs Rd & Jerome Av',0,false):
+      gateArrow(b,'E 170 St & Jerome Av',0,true)
+    if(id==='413')return gateArrow(b,'E 167 St & River Av',0,false)
     if(id==='414')return offset< -39?gateArrow(b,'Yankee Stadium',0,false,'',['Event exit only']):
       gateArrow(b,'E 161 St & River Av',0,false,'BD',exitGuide(id,offset))
     // On the Culver platforms the eastern descent reaches only the
@@ -565,8 +601,13 @@ export function placeSigns(b:Batch,st:Platform,deck:Deck,openings:Opening[],f:nu
       floor:f+galleryRise,stem:.86},up>0?out:down,up>0?down:out)
   }
   for(const gate of gates){
-    if(id==='L10'||bridge)continue // dedicated signs at the opening
-    const v=reserve((gate.a+gate.z)/2,(gate.z-gate.a)/2-.3)
+    if(id==='L10'||bridge||gate.passage&&['103','104','106','107','108','423','128','A28'].includes(id))continue // dedicated signs at the opening
+    if(id==='124'&&gate.passage&&(gate.a+gate.z-2*d)*dir>0)continue // signed underpass, 65 Street
+    const middle=(gate.a+gate.z)/2
+    // Keep the perpendicular blade clear of Bergen Street's exit
+    // header over the middle of each tripod bank.
+    const places=id==='236'?slots.filter(s=>Math.abs(s-middle)>1.78):slots
+    const v=reserve(middle,(gate.z-gate.a)/2-.3,places)
     if(v===undefined)continue
     const guide=exitGuide(id,(d-(gate.a+gate.z)/2)*dir)
     const side=(s:number)=>gateArrow(b,gate.street,s,!!gate.lift,gate.routes,guide)
@@ -633,7 +674,18 @@ export function placeSigns(b:Batch,st:Platform,deck:Deck,openings:Opening[],f:nu
         across(b,location(v,9*foot,9*foot/blade),dir>0?south:north,dir>0?north:south)
       }
     }
-    if(panels.plan&&shafts.length&&!atPlaza(id)){
+    if(id==='231'){
+      const exit=gateArrow(b,'Clark Street & Henry Street',0,false,'',['St George Hotel'])
+      for(const q of shafts){
+        const k=q.ascent
+        if(!k)continue
+        const target=(k>0?q.a:q.z)-k*.945
+        const v=reserve(target,.1,[target])
+        if(v===undefined)continue
+        const back=chooseTrack(b,id,uptown,k<0?localRight:!localRight,panels.plan)
+        across(b,location(v,2.195,6.79),k>0?exit:back,k>0?back:exit)
+      }
+    }else if(panels.plan&&shafts.length&&!atPlaza(id)){
       const mouths=shafts.filter(q=>q.ramp||q.entry!==false)
       const v=mouths.length?reserve(d,(z-a)*.5,clearSlots):undefined
       if(v!==undefined){
@@ -690,7 +742,7 @@ export function placeSigns(b:Batch,st:Platform,deck:Deck,openings:Opening[],f:nu
     const ahead=(v:number,facing:number)=>{
       const distance=(q:typeof access[number])=>((q.a+q.z)/2-v)*facing
       const next=access.filter(q=>distance(q)>0).sort((a,b)=>distance(a)-distance(b))[0]
-      if(!next)return noExit(b)
+      if(!next)return noExit(b,id==='113'||id==='115')
       const offset=(d-(next.a+next.z)/2)*dir
       if('street' in next){
         if(panels.plan)return gateArrow(b,next.street,0,!!next.lift,next.routes,exitGuide(id,offset))

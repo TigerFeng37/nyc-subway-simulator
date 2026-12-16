@@ -36,7 +36,7 @@ function soundUrl(path){
   let url
   if(path==='/audio/rail.js'){
     const code=new TextDecoder().decode(bytesOf(block))
-      .replace("'./pa.js'",JSON.stringify(soundUrl('/audio/pa.js')))
+      .replace(/'\.\/(pa|traction)\.js'/g, (_,name)=>JSON.stringify(soundUrl('/audio/'+name+'.js')))
     url='data:text/javascript;charset=utf-8,'+encodeURIComponent(code)
   }else if(path.endsWith('.js')){
     url='data:text/javascript;base64,'+block.textContent.trim()
@@ -128,7 +128,7 @@ function update(){
   el('ride').disabled=frozen||sim.mode==='ride'||!['open','closed'].includes(sim.phase)
   el('ride').textContent=canRide?'Ride':'Return'
   el('ride').title=canRide?'Ride to '+sim.target.stop.name:'Reverse direction and ride back'
-  pad.update(world.mode==='platform'&&sim.stopped,world.transfer,false,world.choice,world.hasLookout)
+  pad.update(world.mode==='platform'&&sim.stopped,world.transfer,false,world.choice,world.hasLookout,undefined,world.lift)
   const text=(frozen?'Time paused · ':'')+status
   if(el('state').textContent!==text)el('state').textContent=text
   const doors=el('doors')

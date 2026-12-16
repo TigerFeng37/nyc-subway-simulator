@@ -56,11 +56,11 @@ const concrete:Record<string,number>={L06:0xa6a198,L08:0xb4ada0,L10:0x9f978a}
 const centreTile:Record<string,number>={
   L01:0xcbccd1,L02:0xb6afa9,L03:0xc8b499,L05:0xd6cdbe,
   R11:0xbcb9b1,R13:0xe2d1bd,R14:0xc9c5be,R15:0xe9e7e3,
-  R16:0x94908b,R17:0xd7b3a6,R20:0xc3bcb1
+  R16:0x94908b,R17:0xd7b3a6,D17:0xd7b5a9,R20:0xc3bcb1
 }
 const edgeTile:Record<string,number>={
   L01:0x6c7073,R11:0x797b7b,R13:0x958c7e,R14:0x666765,R15:0x66615c,
-  R17:0x899093,R19:0xb37254,R21:0xb37254
+  R17:0x899093,D17:0x858c8c,R19:0xb37254,R21:0xb37254
 }
 
 // Split by the physical stair wells first, then clip the coloured frame to
@@ -73,7 +73,7 @@ export function bmtFloor(ctx:BayContext,a:number,z:number,l:number,r:number,ligh
   const pitch=poured?1.4:8*tile
   const center=centreTile[id]??concrete[id]??0xe6dfce
   const edge=edgeTile[id]
-  const stripe=tile*(id==='R17'?4:id==='L01'||id==='R14'||poured?3:id==='R13'||id==='R11'?3.5:1)
+  const stripe=tile*(id==='R17'||id==='D17'?4:id==='L01'||id==='R14'||poured?3:id==='R13'||id==='R11'?3.5:1)
   const start=deck.left+(deck.island||deck.inward===1?stripe:id==='R13'?.13:tile)
   const end=deck.right-(deck.island||deck.inward===-1?stripe:id==='R13'?.13:tile)
   function patch(x:number,u:number,t:number,v:number,accent:boolean){

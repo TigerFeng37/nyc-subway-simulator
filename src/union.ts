@@ -1,16 +1,47 @@
 // The short runs have their own stationing and track IDs. No mapping from
 // an existing timetable index to a New York station. See docs/nyc-stations.
 import type {Course,Platform,Track,Tracks} from './course.ts'
+import {flatbushAt,flatbushTracks,flatbushX} from './nyc-flatbush.ts'
+import {rogersAt,rogersReturn,rogersTracks} from './nyc-rogers.ts'
+import {coronaOffsets} from './nyc-corona-yard.ts'
+import {shuttleBuffer} from './nyc-disused.ts'
+import {northIRTRoads} from './nyc-inwood-yard.ts'
+import {indStNicholas,harlemRows,alley,chain,within,otherAlley} from './nyc-ind-harlem-rails.ts'
+import {inwoodRoads} from './nyc-ind-inwood.ts'
+import {collegeOffsets,upperWest} from './nyc-broadway-yard.ts'
+import {woodlawnTracks} from './nyc-jerome-yard.ts'
+import {pelhamRails} from './nyc-pelham-rail.ts'
+import {pwRows} from './nyc-westchester-yard.ts'
+import {wtRows} from './nyc-wakefield.ts'
+import {dyreRows} from './nyc-dyre.ts'
+import {brightonOffsets} from './nyc-brighton.ts'
+import {beachTracks} from './nyc-brighton-yard.ts'
+import {sidingAt,sidingOffsets} from './nyc-sidings.ts'
 import {forkOffsets} from './nyc-canarsie-fork.ts'
 import {type Dir,type Journey,type Line,mix,smoothstep} from './lines.ts'
 import {getTrainSpec} from './train/fleet.ts'
 import {routeColor} from './nyc-brand.ts'
-import {murrayOffsets,hump,ramp,paired,trunk,expressDrop,switching,switchProgress} from './nyc-trackwork.ts'
+import {grandExpressPitch,grandIsland} from './nyc-grand-tracks.ts'
+import {murrayOffsets,hump,ramp,paired,trunk,expressDrop,switching} from './nyc-trackwork.ts'
 import {tubeTransition,tubeOffsets} from './nyc-tubes.ts'
-import {crossApproach,crossingTracks,crossingReturn,trackPitch as centers} from './nyc-crossovers.ts'
+import {crossApproach,crossingTracks,crossingReturn,pointProgress,trackPitch as centers} from './nyc-crossovers.ts'
 import {bridgeOffsets,citySpans} from './nyc-land.ts'
 import {cityJourney,cityTracks} from './nyc-journey.ts'
-import {citySites} from './nyc-decks.ts'
+import {archerTracks} from './nyc-archer.ts'
+import {broadwayTurn} from './nyc-herald-points.ts'
+import {citySites,nostrandPitch} from './nyc-decks.ts'
+import {wideEl,elGapTracks,gunHillOrigin,gunHillPitch} from './nyc-unlaid.ts'
+import {parsonsTracks} from './nyc-hillside.ts'
+import {briarwoodAt,briarwoodReturn,briarwoodRoads} from './nyc-briarwood.ts'
+import {boulevard,boulevardTracks} from './nyc-queens-blvd.ts'
+import {wallSpacing} from './nyc-dimensions.ts'
+import {tailRoads} from './nyc-ind-tails.ts'
+import {pitkinRows} from './nyc-pitkin.ts'
+import {libertyRows,libertyInterstation} from './nyc-liberty.ts'
+import {rockawayRows} from './nyc-rockaway-junction.ts'
+import {westEndTracks} from './nyc-culver.ts'
+import {churchAt,churchReturn,churchTracks} from './nyc-church-yard.ts'
+import {avenueXPair,kingsRails} from './nyc-avenue-x.ts'
 import {coneyOffsets,coneyReturn,coneyRunning,oceanOffsets} from './nyc-coney.ts'
 import {isPlaza,plazaSeparation,plazaRunning,type Division} from './nyc-plaza.ts'
 import type {Service} from './nyc-services.ts'
@@ -43,7 +74,7 @@ export const sites:Record<string,Site>={
   '635':{...irt,name:'14 St–Union Sq',section:'XTITTITX',union:'635',width:8,edge:1.571,upWidth:6.2,upEdge:1.476,
     post:0x235282,stagger:96,inset:1.35,seams:.61},
   '636':{...irt,name:'Astor Pl',section:'STTTTS',stagger:-92,edge:1.49,post:0x175649,width:4.25,border:0x325746},
-  '631':{...irt,name:'Grand Central–42 St',section:'TITTIT',width:8.25,edge:1.5,post:0xe5e4dc},
+  '631':{...irt,name:'Grand Central–42 St',section:'TITTIT',width:grandIsland,edge:1.5,inset:1.077,post:0xe5e4dc},
   '640':{...irt,name:'Brooklyn Bridge–City Hall',section:'XTITTITX',width:7.4,edge:1.48,post:0x882e30,band:0x992f32,border:0x482625},
   R11:{...bmt,name:'Lexington Av/59 St',section:'TIT',width:7.2,inset:1.06,post:0x386451},
   R13:{...bmt,edge:1.635,name:'5 Av/59 St',section:'STTS',width:4.62,inset:1.04,post:0xbb8339},
@@ -170,8 +201,10 @@ function buildSection(st:Platform){
   const {id,uptown,decks:built}=st.nyc!
   if(built){
     const {stagger}=built
+    const displaced=(deck:typeof built.decks[number])=>built.pattern==='STTITTS'?
+      deck.island!==built.decks[0].island:deck.opposite
     return {...built,site:citySites[id],
-      decks:built.decks.map(deck=>({...deck,d:st.d+(deck.opposite?stagger:0)})),
+      decks:built.decks.map(deck=>({...deck,d:st.d+(displaced(deck)?stagger:0)})),
       a:st.d-st.half+Math.min(0,stagger),z:st.d+st.half+Math.max(0,stagger)}
   }
   const site=sites[id],{stagger=0}=site
@@ -183,10 +216,14 @@ function buildSection(st:Platform){
   // X points right when looking ahead. The opposing train is to
   // the left in both directions. Separate the two local/express pairs.
   const local=st.side<0,passing=st.nyc!.passing
-  const rails=twin?local?[0,-pitch,-pitch-centers,-pitch-farPitch-centers]:[pitch,0,-centers,-farPitch-centers]
+  const middle=id==='631'?grandExpressPitch:centers
+  const rails=twin?local?[0,-pitch,-pitch-middle,-pitch-farPitch-middle]:[pitch,0,-middle,-farPitch-middle]
     :passing?[centers,0,-centers,-2*centers]
     :side&&site.section!=='STTS'&&id!=='630'?[0,-centers,-2*centers,-3*centers]:[0,side?-centers:-pitch]
-  const other=passing||twin&&!local?-centers:rails.at(-1)!
+  // Spring Street lost the storage track between its express tracks.
+  // Preserve the chamber width without adding a fifth running rail.
+  if(id==='638')for(let i=2;i<rails.length;i++)rails[i]-=centers
+  const other=passing||twin&&!local?rails[2]:rails.at(-1)!
   const decks:Island[]=[]
   const add=(left:number,right:number,opposite=false)=>{
     decks.push({left,right,opposite,d:st.d+(opposite?stagger:0),island:!side,inward:opposite?-1:1})
@@ -235,10 +272,114 @@ export function bridgeApproaches(c:Course){
 // Keep the full width through the far end of the staggered opposite island.
 export function trackOffsets(c:Course,d:number,st=c.nearestScenery(d),branch=d){
   const tracks=nativeTracks(c,d,st,branch)
+  if(st.nyc?.id==='420'&&tracks.length===3&&(branch-shuttleBuffer(c,st))*c.dir<0)
+    return c.dir>0?tracks.slice(1):tracks.slice(0,2)
   const bore=tubeTransition(c,branch)
   return bore?tubeOffsets(c,bore,d,nativeOpposite(c,d,st,tracks),branch):tracks
 }
 function nativeTracks(c:Course,d:number,st:Platform,branch:number){
+  if(indStNicholas(st.nyc?.id)){
+    const row=harlemRows(c,d,branch,st)
+    if(row)return row
+  }
+  if(st.nyc?.id==='A61'||st.nyc?.id==='A63'||st.nyc?.id==='H01'){
+    const row=rockawayRows(c,d,branch)
+    if(row)return row
+  }
+  if(st.nyc&&['A57','A59','A64','A65'].includes(st.nyc.id)){
+    const row=libertyRows(c,d,branch)
+    if(row)return row
+  }
+  if(st.nyc?.id==='213'||st.nyc?.id[0]==='5'){
+    const row=dyreRows(c,d,branch)
+    if(row)return row
+  }
+  if(st.nyc?.id==='204'||st.nyc?.id==='201'){
+    const row=wtRows(c,d,branch)
+    if(row)return row
+  }
+  if(st.nyc?.id==='A02'||st.nyc?.id==='A03'||st.nyc?.id==='A05'){
+    const inwood=inwoodRoads(c,d,branch,section(st).rails[1])
+    if(inwood)return inwood
+  }
+  if(st.nyc?.id==='A55'||st.nyc?.id==='A57'){
+    const row=pitkinRows(c,st,d,branch,section(st).rails)
+    if(row)return row
+  }
+  if(st.nyc?.id==='604'||st.nyc?.id==='603'){
+    const row=pwRows(c,d)
+    if(row)return row
+  }
+  if(st.nyc?.id==='101'||st.nyc?.id==='109')return northIRTRoads(c,st,d,branch,section(st).rails)
+  if(st.nyc?.id==='F35')return kingsRails(section(st).rails,(st.d-d)*c.dir,c.dir)
+  if(st.nyc?.id==='F38'){
+    const pair=avenueXPair(c,st,branch)
+    if(pair)return pair
+  }
+  if(st.nyc?.id==='G05'||st.nyc?.id==='G06'){
+    const roads=archerTracks(c,st,d,centers)
+    if(roads)return roads
+  }
+  if(st.nyc?.id==='F03')return parsonsTracks(c,st,d)
+  if(st.nyc?.id==='F27'||st.nyc?.id==='F29'){
+    const q=churchAt(c,branch)
+    if(q)return churchTracks(q,d,branch)
+  }
+  if(st.nyc?.id==='F05'||st.nyc?.id==='G07'||st.nyc?.id==='F04'){
+    const corridor=briarwoodAt(c,branch)
+    if(corridor)return briarwoodRoads(corridor,d,branch)
+  }
+  if(st.nyc?.id==='G08'||st.nyc?.id==='G09'||st.nyc?.id==='F07'||st.nyc?.id==='F06'){
+    const q=boulevard(c),roads=q&&boulevardTracks(q,d,branch)
+    if(roads)return roads
+  }
+  if(c.line.code==='NYC7'||c.line.code==='NYC7X'){
+    const roads=coronaOffsets(c,d,branch)
+    if(roads)return roads
+  }
+  if(st.nyc?.id==='114'||st.nyc?.id==='113'){
+    const p=upperWest(c),roads=p&&collegeOffsets(p,d,branch)
+    if(roads)return roads
+  }
+  if(st.nyc?.id==='R42'&&(st.d-branch)*c.dir>st.half){
+    // The R pair comes together before crossing the freight cut.
+    // Reserve both extra bays east of it, clear of the return train.
+    const next=c.scenery[c.scenery.indexOf(st)-c.dir]
+    const join=Math.abs(c.sceneryBoundary(st,next)-st.d)
+    return [0,-centers*(1+2*smoothstep(351.1,join,(st.d-d)*c.dir))]
+  }
+  if(st.nyc?.id==='241'&&(branch-st.d)*c.dir>st.half){
+    const s=(d-st.d)*c.dir
+    return [0,mix(section(st).rails[1],-nostrandPitch['242'],smoothstep(st.half+7,155,s))]
+  }
+  const flatbush=flatbushAt(c,branch)
+  if(flatbush)return flatbushTracks(flatbush,d,branch)
+  const rogers=rogersAt(c,branch)
+  if(rogers)return rogersTracks(rogers,d,branch)
+  if(st.nyc?.id==='207'||st.nyc?.id==='208'){
+    const gunHill=gunHillOrigin(c)
+    if(gunHill!==undefined&&(gunHill-branch)*c.dir>=80.05&&(gunHill-branch)*c.dir<462){
+      const x=gunHillPitch((gunHill-d)*c.dir)
+      return [0,-x,-x*2]
+    }
+  }
+  if(st.nyc?.id==='413'||st.nyc?.id==='414'||st.nyc?.id==='220'||st.nyc?.id==='221'){
+    const gap=elGapTracks(c,d,branch)
+    if(gap)return gap
+    if(st.nyc.id==='221'&&(st.d-branch)*c.dir>0)return section(st).rails
+  }
+  if(st.nyc?.id==='D26'){
+    const roads=brightonOffsets(c,st,d,branch)
+    if(roads)return roads
+  }
+  const beach=beachTracks(c,st,d,branch)
+  if(beach)return beach
+  if(st.nyc?.id==='F14'||st.nyc?.id==='G33'){
+    const tail=tailRoads(c,st,d,branch)
+    if(tail)return tail
+  }
+  const storage=sidingAt(c,branch)
+  if(storage)return sidingOffsets(storage,d)
   const fork=forkOffsets(c,d,branch)
   if(fork)return fork
   const coney=coneyRunning(c,branch)
@@ -266,7 +407,40 @@ function nativeTracks(c:Course,d:number,st:Platform,branch:number){
   const cross=crossApproach(c,st,branch)
   if(cross)return crossingTracks(cross,d)
   const {rails,a,z,other}=section(st)
+  if(st.nyc?.id==='B12'){
+    const westEnd=westEndTracks(c,st,d,branch,rails)
+    if(westEnd)return westEnd
+  }
+  if(st.nyc?.id==='230'&&(st.d-branch)*c.dir>st.half)
+    return [0,-wallSpacing((st.d-d)*c.dir-st.half,-other)]
   const player=rails.indexOf(0)
+  // The outer roads converge through the leads on Broadway and
+  // Sixth Avenue, from either end of the block.
+  if(st.nyc?.id==='R17'||st.nyc?.id==='D17'||st.nyc?.id==='D16'){
+    const id=st.nyc.id,n=id==='D16'?c.dir:-c.dir
+    const edge=n>0?z:a
+    if((branch-edge)*n>0){
+      const span=id==='R17'?broadwayTurn.flare:id==='D17'?94:70.9
+      const t=pointProgress({a:0,z:span},(d-edge)*n)
+      return rails.map((x,i)=>mix(x,(player-i)*centers,t))
+    }
+  }
+  if(st.nyc?.id==='137'&&(st.d-branch)*c.dir>st.half){
+    // The first centre crossover is in the flare but both local
+    // roads are parallel by the V1/V2 and V3/V4 scissors.
+    // Eased shoulders keep the opposing local below 0.18 m/m.
+    const t=pointProgress({a:st.half,z:142.11},(st.d-d)*c.dir)
+    return rails.map((x,i)=>mix(x,(player-i)*centers,t))
+  }
+  if(st.nyc?.id==='401')return woodlawnTracks(c,st,d,branch,rails)
+  if(st.nyc?.id==='619'||st.nyc?.id==='613'||st.nyc?.id==='608'||st.nyc?.id==='601')
+    return pelhamRails(c,st,d,branch,rails)
+  if(st.nyc?.id==='409'){
+    // Finish the island flare before the paired Jerome Avenue switches.
+    // The northern throat has the longer straight approach.
+    const u=(st.d-d)*c.dir,t=smoothstep(0,u>0?113:96,Math.max(a-d,d-z))
+    return rails.map((x,i)=>mix(x,(player-i)*centers,t))
+  }
   const separated=murrayOffsets(c,d,player)
   if(separated)return separated
   // Hold a constant-width four-track box past the old 18 Street
@@ -274,9 +448,32 @@ function nativeTracks(c:Course,d:number,st:Platform,branch:number){
   const u=trunk(c,d)
   if(st.nyc?.id==='635'&&u<2130){
     const end=trunk(c,c.dir>0?a:z)
+    if(c.line.nyc&&u>1962.5){
+      // The former southbound layup is an empty bay today. MM1
+      // diverges first beyond the 133/135 diamond, then both outer
+      // rails part for the two islands. Preserve each cab's zero.
+      const west=c.dir>0?0:3,east=3-west
+      const gap=centers*smoothstep(1975.52,2027.51,u)
+      const flare=smoothstep(2030.65,end,u),right=smoothstep(2007,end,u)
+      const pitch=rails.map((x,i)=>{
+        const base=(player-i)*centers
+        if(i===west)return mix(base+c.dir*gap,x-rails[i+c.dir]+base-c.dir*centers,flare)
+        if(i===east)return mix(base,x-rails[i-c.dir]+base+c.dir*centers,right)
+        return base
+      })
+      return pitch.map(x=>x-pitch[player])
+    }
     return rails.map((x,i)=>mix((player-i)*centers,x,smoothstep(1996,end,u)))
   }
   const adjacent=c.scenery[c.scenery.indexOf(st)+(d<st.d?-1:1)]
+  // Hold D2 and D3 parallel through the Church and Flatbush scissors.
+  // The measured span varies by only 15 mm along the entire avenue.
+  if(st.nyc&&nostrandPitch[st.nyc.id]){
+    if(!adjacent?.nyc||!nostrandPitch[adjacent.nyc.id])return rails
+    const next=section(adjacent),k=d<st.d?-1:1
+    const start=(k<0?a:z)+k*64,finish=(k<0?next.z:next.a)-k*64
+    return [0,mix(other,next.other,smoothstep(0,(finish-start)*k,(d-start)*k))]
+  }
   // The Sixth Avenue locals bracket the Hudson Tubes for this whole
   // block. Only the platform side changes. Neither track crosses PATH.
   if(adjacent&&(st.nyc?.id==='D18'&&adjacent.nyc?.id==='D19'||
@@ -307,7 +504,7 @@ function nativeTracks(c:Course,d:number,st:Platform,branch:number){
     const next=section(adjacent)
     const count=rails.indexOf(other)-player
     const their=next.rails.indexOf(next.other)-next.rails.indexOf(0)
-    const span=Math.max(1,count,their)
+    const span=Math.max(wideEl(st.nyc!.id,adjacent.nyc!.id)?2:1,count,their)
     if(count>=1&&span>count){
       return rails.map((x,i)=>{
         const j=i-player
@@ -326,6 +523,27 @@ export function oppositeOffset(c:Course,d:number){
   return bore.tracks===3?tracks[2]:tracks[tracks.indexOf(0)+1]
 }
 function nativeOpposite(c:Course,d:number,st:Platform,tracks:number[]){
+  if(indStNicholas(st.nyc?.id)){
+    const q=alley(c)
+    if(q&&within(q,chain(q,d)))return otherAlley(q,chain(q,d))
+  }
+  if(st.nyc?.id==='A61'||st.nyc?.id==='A63'||st.nyc?.id==='H01')return tracks.at(-1)!
+  if(st.nyc?.id?.startsWith('A')&&libertyInterstation(c,d))return tracks.at(-1)!
+  if(st.nyc?.id==='213'||st.nyc?.id[0]==='5')return tracks.at(-1)!
+  if(st.nyc?.id==='A02'||st.nyc?.id==='A03'||st.nyc?.id==='A05')return tracks.at(-1)!
+  if(st.nyc?.id==='F27'||st.nyc?.id==='F29'){
+    const q=churchAt(c,d)
+    if(q)return churchReturn(q,d)
+  }
+  if(st.nyc?.id==='F05'||st.nyc?.id==='G07'||st.nyc?.id==='F04'){
+    const corridor=briarwoodAt(c,d)
+    if(corridor)return briarwoodReturn(corridor,d)
+  }
+  if(st.nyc?.id==='101'||st.nyc?.id==='109'||st.nyc?.id==='705'||st.nyc?.id==='201'||st.nyc?.id==='401'||st.nyc?.id==='601')return tracks.at(-1)!
+  const flatbush=flatbushAt(c,d)
+  if(flatbush)return -2*flatbushX(flatbush,(d-flatbush.d)*c.dir,flatbush.express)
+  const rogers=rogersAt(c,d)
+  if(rogers)return rogersReturn(rogers,(d-rogers.d)*c.dir)
   const coney=coneyRunning(c,d)
   if(coney)return coneyReturn(c,coney,d)
   const plaza=plazaRunning(c,d)
@@ -333,10 +551,14 @@ function nativeOpposite(c:Course,d:number,st:Platform,tracks:number[]){
   if(isPlaza(st.nyc?.id))return -plazaSeparation(st.nyc!.id as Division,(st.d-d)*c.dir)
   const bridge=bridgeOffsets(c,d)
   if(bridge)return bridge[1]
+  if(st.nyc?.id==='630'&&c.line.code.startsWith('NYC6'))return tracks.at(-1)!
+  if(c.line.code==='NYCFX'&&tracks.length===2)return tracks[1]
+  if(st.nyc?.id==='G33'&&tracks.length===4)return tracks[3]
+  if((st.nyc?.id==='A55'||st.nyc?.id==='A57')&&tracks.length===6)return tracks[4]
   const cross=crossApproach(c,st,d)
   if(cross)return d<cross.a?tracks[cross.returnIn]:d>cross.z?tracks[cross.returnOut]:crossingReturn(cross,d)
   const {rails,other}=section(st)
-  if(switching(c,d))return -3*centers+2*centers*switchProgress(trunk(c,d))
+  if(switching(c,d))return tracks[0]+tracks[3]
   if(st.nyc?.decks?.separated){
     // The counter-service passes out of sight on a separate floor. Keep
     // its arc-length integrator smooth as it re-enters the visible track.
@@ -348,7 +570,9 @@ function nativeOpposite(c:Course,d:number,st:Platform,tracks:number[]){
       return centers*Math.max(1,rails.indexOf(other)-rails.indexOf(0))
     }
     const own=pitch(st),from=left?c.sceneryBoundary(left,st):st.d-240,to=right?c.sceneryBoundary(st,right):st.d+240
-    return -mix(Math.max(own,pitch(left)),Math.max(own,pitch(right)),smoothstep(from,to,d))
+    const axis=-mix(Math.max(own,pitch(left)),Math.max(own,pitch(right)),smoothstep(from,to,d))
+    if(st.nyc.id==='248')return axis*smoothstep(0,154,(d-st.d)*c.dir)
+    return axis
   }
   return tracks.length===2&&tracks[0]===0?tracks[1]:tracks[rails.indexOf(other)]
 }

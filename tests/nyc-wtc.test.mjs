@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fixture} from './atlas-station.mjs'
 import {position} from '../src/scene/hub-plan.ts'
-import {wtcServices as services,park,mezz,eighth,local as e,church,parkV,under} from '../src/scene/wtc-plan.ts'
+import {wtcServices as services,park,mezz,eighth,local as e,church,parkV,under,split,broadway} from '../src/scene/wtc-plan.ts'
 import {allFlights,follow} from './downtown-walk.mjs'
 
 // IND island tips and Park Place meet at one end. Continue through
@@ -16,7 +16,7 @@ const points={
  paid:[R(89.232,-5.29),R(84.412,-5.29),R(84.412,-4.031),R(16.313,-4.031),R(16.313,-6.329),R(.171,-6.329,under),R(.171,6.329,under),R(16.466,6.329)],
  dey:[R(16.313,-6.329),R(.171,-6.329,under),R(.171,111.341,under)],
  ramp:[[e,47.978,mezz],[e,-2.823],[e+.854,-2.823],[e+.854,-73.531],[e,-75.444]],
- broad:[[88.342,parkV,park],[103.785,parkV],[104.498,parkV-2.24],[117.227,parkV-2.24,mezz]],
+ broad:[[66.34,parkV,park],[78.87,parkV,split],[78.87,parkV-2.443,split],[67.72,parkV-2.443,broadway]],
 }
 
 const steps={

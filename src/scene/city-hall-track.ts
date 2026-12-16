@@ -1,4 +1,6 @@
 import type {CityHallLoop} from '../nyc-city-hall.ts'
+import {bridgeLength} from '../nyc-disused.ts'
+import {oldIslandEnds} from './disused-ends.ts'
 import {PI,random,type Batch,type ProfilePoint} from './geometry.ts'
 
 function roadbed(b:Batch,loop:CityHallLoop,a:number,z:number){
@@ -97,7 +99,23 @@ export function expressBore(b:Batch,loop:CityHallLoop,rails:readonly number[]){
     return loop.project(u,x,a)
   }
   b.onRail(express,()=>{
-    b.sweep('liner',0,reach,[[-4.26,-.395],[-4.26,4.46],[4.26,4.46],[4.26,-.395],[-4.26,-.395]],0x62605d,2.28,1.73)
+    // The 6 approaches use a separate alignment, but the view from
+    // Brooklyn Bridge should show the same platform ends as a 4 or 5.
+    // Taper the east room to clear the rising return arc beneath it.
+    const end=bridgeLength,roof=4.46
+    const stop={kind:'bridge',first:0,a:0,z:end,length:end,dir:1} as const
+    const axes=(d:number)=>[10.368,rails[1]-mid,rails[2]-mid,-10.368+2.411*(d/end)**1.64]
+    b.sweep('liner',end,reach,[[-4.26,-.395],[-4.26,roof],[4.26,roof],[4.26,-.395],[-4.26,-.395]],0x62605d,2.28,1.73)
+    b.sweep('liner',0,end,[[-4.26,roof],[4.26,roof]],0x62605d,2.28,.9144)
+    b.sweep('bed',0,end,[[-4.26,-.395],[4.26,-.395]],0x47413d,2.28,.9144)
+    oldIslandEnds(b,stop,0,end,roof,axes)
+    for(const s of [-1,1]){
+      const side=(d:number)=>axes(d)[s>0?0:3]-s*1.602
+      b.sweep('liner',0,end,[[0,-.418],[0,roof],[1,roof]],0x51453b,2.28,.9144,side,
+        undefined,undefined,d=>s*4.224-side(d))
+      const w=Math.abs(side(end))-4.26
+      b.box('liner',end,s*(4.26+w/2),roof*.455,w+.085,roof+.44,.105,0x504035)
+    }
     for(const offset of [rails[1]-mid,rails[2]-mid]){
       for(const sign of [-1,1]){
         const u=offset+.752*sign
@@ -112,10 +130,8 @@ export function expressBore(b:Batch,loop:CityHallLoop,rails:readonly number[]){
     b.box('liner',reach,0,1.978,8.52,4.96,.167,0x1b1816)
     for(const s of [-1,1]){
       const x=-mid*s,w=Math.abs(x)-2.49-4.26
-      b.box('liner',.098,s*(4.26+w/2),2.504,w,5.932,.202,0x8f8571)
+      b.box('liner',.098,s*(4.26+w/2),4.912,w,1.073,.202,0x8f8571)
       b.box('column',-.033,s*(4.26+w/2),3.813,w,.301,.167,0x49433d)
-      b.box('steel',-.082,s*(4.26+w/2),2.18,1.191,1.997,.098,0x555149)
-      for(let j=0;j<6;j++)b.box('rubber',-.153,s*(4.26+w/2),1.555+j*.074,.831,.028,.033,0x252828)
       b.ribbon('liner',0x726c5c,36,(t,k)=>{
         const a=t*PI,y=k?5.51:2.2+2.12*Math.sin(a)
         return [b.coord(0,x-2.49*Math.cos(a),y),t*2,y/2.62]

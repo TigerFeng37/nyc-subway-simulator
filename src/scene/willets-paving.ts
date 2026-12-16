@@ -86,12 +86,13 @@ function garden(b:Batch){
   }
   for(const [x,z,h] of [[12105,-2194,10.1],[12132,-2205,11.3],[12124,-2218,7.09],
     [12121,-2231,8.22],[12105,-2228,8.42],[12101,-2214,6.85],[12104,-2211,8.67],[12131,-2212,9.2],
-    [12085,-2185,11.1],[12080,-2175,13.1],[12128,-2188,14.81],[12133,-2189,12.74],
-    [12167,-2220,13.8],[12184,-2224,13.45]])plants(x,z,h,true)
+    [12085,-2185,11.1],[12080,-2175,13.1],[12128,-2198,14.81],[12133,-2199,12.74],
+    [12141,-2209,13.8],[12184,-2224,13.45]])plants(x,z,h,true)
   for(let i=0;i<39;i++){
     const x=11801+i*17.55+rng()*5
     if(x>12081&&x<12198||x>12235&&x<12288)continue
-    plants(x,street(x)-20-rng()*5.5,8.6+rng()*7.4,Math.abs(x-12178)<181?'mid':false)
+    // The east ramp comes down on the station side of this planting strip.
+    plants(x,street(x)-(x>12198&&x<12235?32:20)-rng()*5.5,8.6+rng()*7.4,Math.abs(x-12178)<181?'mid':false)
   }
   // One edge of a broad concrete promenade south of the home run apple.
   for(let i=0;i<8;i++)for(const k of [-1,1]){

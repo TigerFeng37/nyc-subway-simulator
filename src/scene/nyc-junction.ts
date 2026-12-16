@@ -15,7 +15,9 @@ function grid(a:number,z:number,step:number,fn:(d:number,i:number)=>void){
 function layup(b:Batch,q:Branch,a:number,z:number,x:Axis){
   const k=q.into,d=q.cut+3.4*k
   if(Math.min(Math.abs(a-d),Math.abs(z-d))>.0001||(a+z-2*d)*k>0)return
-  const center=x(d)
+  stopBeam(b,d,k,x(d))
+}
+export function stopBeam(b:Batch,d:number,k:number,center:number){
   for(const side of [-1,1]){
     const u=center+side*(b.course.line.train.gauge+.068)/2
     b.rod('column',b.coord(d,u,.042),b.coord(d-k*.49,u,1.079),.08,0xbc882e,.174)
@@ -32,7 +34,56 @@ function layup(b:Batch,q:Branch,a:number,z:number,x:Axis){
   }
 }
 
+// City Hall's original express pair descends in a common open cut.
+// Retaining walls stop at rail height on the local side. A transverse
+// beam carries the upper floor only once the two roads are below it.
+function cityApproach(b:Batch,q:Branch,a:number,z:number,x:Axis,roof:number){
+  const s=q.index===1?1:-1
+  const side=(d:number)=>x(d)+s*1.921
+  const h=(d:number)=>branchLevel(q,d)
+  b.ribbon('cement',0x645342,Math.ceil((z-a)/1.147),(t,j)=>{
+    const d=a+t*(z-a),y=j?.189:h(d)-.42
+    return [b.coord(d,side(d),y),d/1.218,y/1.218]
+  })
+  b.sweep('column',a,z,[[-.109,.058],[-.109,.211],[.11,.211],[.11,.058]],0x53463e,1.8288,1.524,side)
+  b.sweep('column',a,z,[[-.146,roof-.21],[-.146,roof-.453],[.146,roof-.453],[.146,roof-.21]],
+    0x574735,1.524,1.524,side)
+  const edge=q.cut+q.into*18.29
+  const low=q.into>0?a:Math.max(a,edge),high=q.into>0?Math.min(z,edge):z
+  if(high>low){
+    b.sweep('liner',low,high,[[-1.939,-.49],[-1.939,-.254],[1.939,-.254],[1.939,-.49]],0x564d47,2,1.16,x)
+    if(a<=edge&&edge<z){
+      b.box('column',edge,x(edge),-.323,3.862,.416,.663,0x44392f)
+      for(const v of [-.526,-.121])b.box('column',edge,x(edge),v,3.876,.05,.815,0x775644)
+    }
+  }
+  b.grade(h,()=>{
+    for(const y of [.312,.455])b.sweep('rubber',a,z,[[-.047,y],[0,y+.067],[.047,y],[0,y-.067],[-.047,y]],
+      0x30261f,1.524,1.524,d=>side(d)-s*.091)
+    grid(a,z,4.572,(d,i)=>{
+      const u=side(d)-s*.07
+      b.box('column',d,u,-.066-h(d)*.5,.13,.64-h(d),.211,0x453836)
+      if(i%3===0&&h(d)<-1){
+        const lamp=0xffbc73
+        b.box('paint',d,u-s*.071,.793,.139,.318,.567,0x51443b)
+        b.box('lamp',d,u-s*.17,.751,.064,.146,.456,lamp)
+        b.face('reflection',d,u-s*.214,.811,5.396,2.218,-s*Math.PI/2,lamp)
+        b.face('reflection',d,x(d),.086,3.742,5.771,0,lamp,-Math.PI/2)
+      }
+    })
+  })
+  grid(a,z,13.716,d=>{
+    const u=side(d)-s*.144,lamp=0xffcf94
+    b.box('column',d,u,(roof+2.359)/2,.077,roof-2.725,.064,0x59453d)
+    b.box('column',d,u,2.592,.177,.153,.514,0x372f2c)
+    b.box('lamp',d,u,2.449,.093,.134,.433,lamp)
+    b.face('reflection',d,u+s*.064,2.449,1.963,1.283,s*Math.PI/2,lamp)
+    b.face('reflection',d,u-s*.064,2.449,1.963,1.283,-s*Math.PI/2,lamp)
+  })
+}
+
 function separation(b:Batch,q:Branch,a:number,z:number,x:Axis,roof:number){
+  if(q.key==='R23/R24')return cityApproach(b,q,a,z,x,roof)
   const delta=(d:number)=>branchLevel(q,d)
   const upper=q.kind==='upper'
   // The transverse members split around the ramp. Keep a strip of

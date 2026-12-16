@@ -17,9 +17,10 @@ function checkWalk(RailWorld,NYCPlatform){
     const angle=turn+side*base,co=Math.cos(angle),si=Math.sin(angle)
     for(const [key,forward,across] of [['W',-1,0],['A',0,-1],['S',1,0],['D',0,1]]){
       const eye={index:1,d:0,x:0,yaw:side*base}
-      const camera={mode:'platform',sim:{stopped:true,current:{side}},platformEye:eye,
-        stations:new Map([[1,{nyc:model}]]),rot:{x:turn}}
-      RailWorld.prototype.walk.call(camera,forward,across)
+      const camera=Object.assign(Object.create(RailWorld.prototype),{
+        mode:'platform',sim:{stopped:true,current:{side}},platformEye:eye,
+        stations:new Map([[1,{nyc:model}]]),rot:{x:turn},walked:0})
+      camera.walk(forward,across)
       assert.ok(Math.abs(eye.d*co-eye.x*si+forward)<1e-6,key+' forward axis')
       assert.ok(Math.abs(eye.d*si+eye.x*co-across)<1e-6,key+' lateral axis')
     }
@@ -63,10 +64,11 @@ if(process.argv.includes('--walk')){
   const {routes}=source('nyc-selection')
   const {stockOptions}=source('rolling-stock')
   for(const file of ['/data/nyc-buildings.bin','/data/nyc-districts.bin','/data/nyc-tidal.bin','/data/nyc12.bin',
-    '/art/riverside-trees.png','/art/nyc-facades.png','/models/commuters.bin','/models/commuters.webp',
+    '/art/riverside-trees.png','/art/nyc-facades.png','/art/windscreen-grime.png','/art/side-window-grime.png',
+    '/models/commuters.bin','/models/commuters.webp',
     ...worldArt.map(name=>'/art/nyc-'+name+'.webp'),
     '/materials/red_brick_03_Diffuse.jpg','/materials/red_brick_03_nor_gl.jpg','/materials/road_damaged_Diffuse.jpg',
-    '/audio/rail.js','/audio/pa.js','/audio/field.wav','/audio/regions.json','/audio/nyc.wav',
+    '/audio/rail.js','/audio/traction.js','/audio/pa.js','/audio/field.wav','/audio/regions.json','/audio/nyc.wav',
     '/audio/nyc.json','/audio/pa.wav','/audio/pa.json']){
     assert.ok(paths.has(file),'Missing offline asset '+file)
   }

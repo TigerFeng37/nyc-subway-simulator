@@ -26,7 +26,19 @@ for(const route of ['D','N','F','FX','Q'])for(const dir of [1,-1]){
         assert.equal(live[0].name,id==='D43'?'Wonder Wheel':'The Cyclone')
         if(id==='D42')assert.ok(live.some(v=>v.name==='Atlantic Ocean'))
       }
-      for(const {name,x,offset,bearing,tilt,fov} of all){
+      for(const {name,x,offset,bearing,tilt,fov,height} of all){
+        // Interior views are on the paid walking network. The transfer
+        // paths are checked in nyc-stillwell and nyc-aquarium.
+        if(height!==undefined){
+          const poses=id==='D43'?['North crossover','Ramp to the trains','Transfer hall']:
+            ['Ocean windscreen','West 8 Street mezzanine','Brighton escalator']
+          assert.ok(poses.includes(name))
+          for(const step of [-.095,.095]){
+            const d=st.d+offset,next=nyc.walk(d,x,step,step,height)
+            close(next.x,x+step,name);close(next.d,d+step,name);close(next.height,height,name)
+          }
+          continue
+        }
         const d=st.d+offset,p=c.frame(d)
         assert.ok(d>plan.a&&d<plan.z&&x>deck.left&&x<deck.right,name)
         for(const step of [-.035,.035]){

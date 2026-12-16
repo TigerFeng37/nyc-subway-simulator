@@ -12,9 +12,9 @@ The [NYC Building Footprints](https://data.cityofnewyork.us/d/5zhs-2jue) survey 
 | Brooklyn | 274,903 | 27.9% | 48.5% | 10.8% | 5.7% | 6.5% | 0.7% | 76.4% |
 | Queens | 334,557 | 6.5% | 55.8% | 25.7% | 5.6% | 5.8% | 0.5% | 62.4% |
 | Staten Island | 125,298 | 6.7% | 17.0% | 18.2% | 43.5% | 13.7% | 0.8% | 23.7% |
-| Simulator | 206,838 | 26.3% | 45.0% | 8.9% | 8.8% | 10.1% | 0.9% | 71.3% |
+| Simulator | 208,334 | 26.2% | 45.1% | 8.9% | 8.8% | 10.1% | 0.9% | 71.2% |
 
-At 1,209 of 1,960 undated sites, a comparable neighbour in the same district within 92 m suggests a style. The survey year stays unchanged. [PLUTO](https://data.cityofnewyork.us/d/64uk-42ks) provides building classes and floor counts. Nearby bays add depth to windows and shop signs. The 28 shops have fictional tenants. Low uses one small sheet of the same shops. Tree forms and plant sizes are estimates.
+At 1,218 of 1,977 undated sites, a comparable neighbour in the same district within 92 m suggests a style. The survey year stays unchanged. [PLUTO](https://data.cityofnewyork.us/d/64uk-42ks) provides building classes and floor counts. Nearby bays add depth to windows and shop signs. The 28 shops have fictional tenants. Low uses one small sheet of the same shops. Tree forms and plant sizes are estimates.
 
 ## Road geometry
 

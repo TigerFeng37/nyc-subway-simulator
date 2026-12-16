@@ -1,5 +1,8 @@
 import type {BayContext} from './nyc-bay.ts'
+import {westHouse} from '../nyc-west-end.ts'
+import {brightonSites} from '../nyc-brighton-kings.ts'
 import {plaza} from './outdoor-plaza-access.ts'
+import {flushingEl} from './corona-plan.ts'
 import {plazaBents} from './outdoor-plaza-structure.ts'
 import {smithStructure} from './outdoor-smith.ts'
 import {atlasStops} from '../nyc-atlas.ts'
@@ -7,6 +10,15 @@ import {type Batch,tint} from './geometry.ts'
 import {finish,type Finish} from './outdoor-profile.ts'
 import {across,center,directions,girder,knee,spans} from './outdoor-members.ts'
 import {exteriorSkin} from './outdoor-surfaces.ts'
+import {openCenter} from './unlaid-elevated.ts'
+import {localRun} from './jerome-local-plan.ts'
+import {northBent} from './jerome-north-plan.ts'
+import {elBent} from './pelham-el-plan.ts'
+import {clearBent} from './dyre-plan.ts'
+import {wprBent} from './wpr-plan.ts'
+import {parkwayDeck} from './wpr-mezzanine.ts'
+import {belowHouse} from './mcdonald-plan.ts'
+import {libertyBent} from './liberty-plan.ts'
 
 function deckEdge(ctx:BayContext,c:number){
   const {deck,b,f}=ctx,{a,z,left:l,right:r}=deck
@@ -90,10 +102,29 @@ function steel(ctx:BayContext,style:Finish,c:number){
   for(const rail of rails)for(const k of directions)girder(b,a,z,rail+k*.796,-.719,.371,.754,c)
   for(const k of directions)girder(b,a,z,k>0?r-.137:l+.137,-.672,.349,.887,c)
   const pitch=13.716,origin=center(a,z)
+  const house=localRun(id)
   for(let i=Math.ceil((a+.51-origin)/pitch);origin+pitch*i<z-.541;i++){
     const d=origin+pitch*i
+    if(house&&(d-origin)*ctx.north>house[0]-.81&&(d-origin)*ctx.north<house[1]+.81)continue
+    if(northBent(id,(d-origin)*ctx.north))continue
+    if(elBent(id,(d-origin)*ctx.north))continue
+    if(clearBent(id,(d-origin)*ctx.north))continue
+    if(wprBent(id,(d-origin)*ctx.north))continue
+    if(id==='208'&&(d-origin)*ctx.north> -55&&(d-origin)*ctx.north<27)continue
+    if(belowHouse(id,(d-origin)*ctx.north))continue
+    if(libertyBent(id,(d-origin)*ctx.north))continue
+    const west=westHouse(id)
+    if(west){
+      const v=(d-origin)*ctx.north
+      const reach=west.id<'B20'?21:13
+      if(v>west.start-reach&&v<west.end+13||west.annex&&v>west.annex.foot-34&&v<west.annex.foot+11)continue
+    }
+    if(id==='109'&&(d-origin)*ctx.north<74.7)continue
     if(id==='116'&&Math.abs(d-origin)<48)continue
     if(id==='D42'&&Math.abs(d-origin)>54)continue
+    if(id==='213'&&Math.abs(d-origin)<43)continue
+    if(id==='B16'&&((d-origin)*ctx.north< -39||(d-origin)*ctx.north>62))continue
+    if(id==='M08'&&(d-origin)*ctx.north< -21&&(d-origin)*ctx.north> -59)continue
     if(id==='L22'&&Math.abs(d-ctx.deck.d)<43.8)continue
     if(id==='719'&&(d-ctx.deck.d)*ctx.north< -47)continue
     if(id==='710'){
@@ -103,6 +134,10 @@ function steel(ctx:BayContext,style:Finish,c:number){
     if(id==='414'){
       const u=(d-origin)*ctx.north
       if(u> -84&&u< -50||u> -29&&u<4)continue
+    }
+    if(id==='412'||id==='413'){
+      const u=(d-origin)*ctx.north
+      if(id==='413'?u>2&&u<46:u> -25&&u<13||u>33&&u<54)continue
     }
     if(id==='D40'){
       const u=(d-origin)*ctx.north
@@ -219,6 +254,7 @@ function concrete(ctx:BayContext,style:Finish,arch:boolean){
   if(id==='F22')return smithStructure(ctx,h)
   for(let i=0;i<=n;i++){
     const d=a+1+i*pitch
+    if(clearBent(id,(d-ctx.deck.d)*ctx.north))continue
     if(id==='F23'&&(d-ctx.deck.d)*ctx.north<3)continue
     masonryBent(ctx,h,d,culver,arch)
     if(arch&&i<n){
@@ -243,11 +279,15 @@ export function substructure(ctx:BayContext){
   const style=finish(ctx)
   const c=atlasStops[id].division==='IRT'?0x40594e:0x4d5b52
   if(style.ground< -1)deckEdge(ctx,c)
-  if(id==='D42'&&deck.level===0)return
+  if(flushingEl(id))return
+  if(id==='D43'||id==='702'||brightonSites[id]||id==='D41'||id==='D42'&&deck.level===0)return
   if(plaza(ctx.id))return plazaBents(ctx)
   if(deck.left!==plan.decks[0].left||style.openCut)return
+  if(id==='211')return parkwayDeck(ctx)
+  openCenter(ctx,c)
   const arch=['714','715','716'].includes(id)
-  if(style.ground> -6)bank(ctx,style)
+  if(id==='501'||id==='502')steel(ctx,style,c)
+  else if(style.ground> -6)bank(ctx,style)
   else if(style.viaduct||arch)concrete(ctx,style,arch)
   else if(id==='L22')steel({...ctx,plan:{...plan,a:deck.a,z:deck.z}},style,c)
   else steel(ctx,style,c)

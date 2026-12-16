@@ -11,7 +11,7 @@ import {archerStation,pairedStation,sideStation} from './nyc-ind-levels.ts'
 // Fulton Street J/Z has no staircase between the two directional
 // platforms. Its paid transfer path runs through the IND station.
 const linked=new Set(['B08','D14','F12','718','R09','A18','A19','A20','A21','A22',
-  '232','248','249','250','621','L20'])
+  '248','249','250','621','L20'])
 const cache=new WeakMap<Platform,ReturnType<typeof project>>()
 
 function project(c:Course,st:Platform){

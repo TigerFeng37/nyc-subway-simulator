@@ -1,6 +1,7 @@
 // Trains reached through a transfer passage belong to their own course.
 // Their station and trains share the same transformed frame as the stairs.
 import type {Dir} from '../lines.ts'
+import type {DepartureTimes} from './boarding.ts'
 import {section,trackOffsets,unionJourney} from '../union.ts'
 import {timetable,type ParallelRun} from '../nyc-passing.ts'
 import type {Service} from '../nyc-services.ts'
@@ -37,7 +38,7 @@ const trunks:Record<string,(Service|null)[]>={
   R28:['R','R'],'232':['2'],'423':['4','5'],
   M21:['J',null,null,'Z'],'640':['6','4','5','6'],
   R23:['R',null,null,'W'],Q01:['Q','N'],M20:['J','Z',null],'639':['6','4','5','6'],
-  R25:['R','W'],A36:['A','C'],E01:['E','E'],'228':['2','3'],
+  R25:['R','W'],A36:['A','C'],E01:['E','E'],'228':['2','3'],'138':['1','1'],
   M18:['J','Z','M'],F15:['F','F'],
   S04:['SF','SF'],'239':['2','4','5','3'],S01:['SF'],A45:['C','A','A','C'],
   L10:['L','L'],G29:['G','G'],M08:['M','M'],L17:['L','L'],
@@ -159,7 +160,7 @@ class PlatformTraffic{
     if(this.terminal)for(const t of this.terminal.trains.values())visit(t)
     for(const t of this.shuttle.values())visit(t)
   }
-  update(elapsed:number){
+  update(elapsed:number,times?:DepartureTimes){
     const {line}=this,{st,batch}=line
     if(!line.drawn||!batch.group.visible)return
     this.terminal?.update(elapsed)
@@ -181,7 +182,7 @@ class PlatformTraffic{
         this.shuttle.delete(trip)
       }
     }
-    for(const t of this.through)t.update(t.run.marks[0].d,elapsed)
+    for(const t of this.through)t.update(t.run.marks[0].d,elapsed,times)
     const calls=line.calls??={near:false,far:false,trains:{uptown:[],downtown:[]}}
     calls.near=calls.far=false
     if(line.id==='635')calls.local=calls.express=0
@@ -222,12 +223,12 @@ export class HubTraffic{
   each(visit:(t:AdjacentTrain)=>void){
     for(const p of this.platforms.values())p.each(visit)
   }
-  update(elapsed:number){
+  update(elapsed:number,times?:DepartureTimes){
     for(const line of this.layout.lines.values()){
       if(line===this.layout.main||!line.batch.group.visible||!line.drawn)continue
       let p=this.platforms.get(line)
       if(!p)this.platforms.set(line,p=new PlatformTraffic(line,this.library,elapsed))
-      p.update(elapsed)
+      p.update(elapsed,times)
     }
   }
   dispose(){

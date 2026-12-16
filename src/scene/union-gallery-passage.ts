@@ -1,5 +1,6 @@
-import {type Batch} from './geometry.ts'
+import {HALF,type Batch} from './geometry.ts'
 import {squareLines} from './square-plan.ts'
+import {washroom} from './square-concourse.ts'
 import {ceramic} from './irt-surfaces.ts'
 import {heritageTablet,historicPier,tiledPartition} from './union-gallery-walls.ts'
 import type {GalleryPlan} from './union-gallery-layout.ts'
@@ -113,6 +114,13 @@ export function passage(b:Batch,g:GalleryPlan,hall:Hall,f:number,clear:number){
     b.box('paint',d,mid(l,r),f+2.13,r-l,.108,.178,0x455d69)
     b.box('base',d,mid(l,r),f+.128,r-l,.254,.183,0x534f48)
     b.box('column',d,x,mid(f,high),.195,clear,.22,iron)
+    if(squareLines.has(b)&&!hall.display&&z-a>9){
+      const sign=d===a?1:-1,at=mid(l,r)
+      const site=b.frame(d),yaw=site.yaw-HALF
+      b.onRail(t=>({...site,x:site.x-site.dz*(at+t),z:site.z+site.dx*(at+t),
+        yaw,dx:-Math.sin(yaw),dz:-Math.cos(yaw)}),()=>washroom(b,0,0,-sign,f,sign===g.dir))
+      g.posts.push({a:d-.244,z:d+.244,l:at-.647,r:at+.647})
+    }
   }
   for(let d=a+1.1;d<z-.3;d+=2.173){
     b.box('column',d,mid(l,r),high-.104,r-l,.21,.16,0x737973)

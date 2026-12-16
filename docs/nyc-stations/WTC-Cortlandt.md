@@ -1,0 +1,15 @@
+# WTC Cortlandt on the 1
+
+Both platforms follow the Greenwich Street alignment. The north end curves toward Vesey Street. On the paid side, two stairways, up escalator ES353 and two elevators lead to the northern crossunder. There is also a southern passage with stairs to the downtown platform only. EL736 reaches an enclosed lobby at Greenwich and Vesey. The station model ends at the interior public entrances. The glazing, signs and light beyond those doors suggest the Oculus. A walk through the full public concourse, PATH and its elevators is still outstanding. Connections to the E and R/W via the public mall require leaving fare control in real life.
+
+## Basis for the model
+
+* [Andrew Lynch's track map](https://www.vanshnookenraggen.com/_index/docs/NYC_full_trackmap.pdf) and OpenStreetMap platform outlines [907110754](https://www.openstreetmap.org/way/907110754) and [907110755](https://www.openstreetmap.org/way/907110755) establish the two tracks, two side platforms and bend. The game approximates the surveyed shape with a common eased curve. Aisles, floor seams and fare-room openings follow the actual rendered edges.
+* The [station walk](https://www.youtube.com/watch?v=roGy_8lruqM&t=28s), [station layout](https://en.wikipedia.org/wiki/WTC_Cortlandt_station#Station_layout) and [MTA entrance inventory](https://data.ny.gov/d/i9wp-a4ja) informed the separate station names, lighting strips, gray columns, grilles, polished finishes, stair destinations and controls. The pale raised text is an original procedural treatment using historic declarations. It approximates the relief effect without copying Ann Hamilton's artwork or its layout.
+* The [MTA elevator and escalator inventory](https://data.ny.gov/d/94fv-bak7) gives rises of 19 ft 9 in for EL712 and 19 ft 8¾ in for EL713. The common floor takes their mean. EL736 rises 20 ft 7½ in. ES353 runs up toward the uptown platform.
+* The [amenity inventory](https://data.ny.gov/d/6yjv-fk7g) and [historical turnstile records](https://data.ny.gov/d/uu7b-3kff) informed the 16 help points, 40 clock faces and 32 readers. R106, R107, R107D, R108 and R108A accounted for 7, 8, 9, 5 and 3 recorded devices respectively in the survey week. The split between openings, accessible lanes and reader positions is estimated. Fare-room footprints, ceiling heights, side rooms and the positions of the support columns are approximate.
+* [Port Authority campus maps](https://wtcprod.panynj.gov/en/local/plan-your-visit/campus---building-maps.html) and [the architect's description](https://calatrava.com/projects/world-trade-center-transportation-hub-new-york.html?image=8&view_mode=overview) provided context for public-side destinations. No external photographs or map images ship in the game.
+
+## Verification
+
+`tests/nyc-wtc-cortlandt.test.mjs` covers both approach directions, including viewing the 1 from the World Trade Center E station scene. Run with `ATLAS_RAYS=1` to include passenger and train clearances. The three elevator rides are also registered in `scripts/test-station-lifts.mjs` for desktop and mobile browser checks.

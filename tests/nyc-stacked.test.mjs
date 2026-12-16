@@ -6,6 +6,8 @@ import {stationLevels} from '../src/scene/atlas-levels.ts'
 import {local} from '../src/scene/hub-plan.ts'
 import {stationing} from '../src/scene/union-fillers.ts'
 import {doorCentres,getTrainSpec} from '../src/train/fleet.ts'
+import {crossing,point,pair} from './paid-crossing.mjs'
+import {hubRuns} from '../src/scene/hub-traffic.ts'
 import {fixture,close} from './atlas-station.mjs'
 
 function clear(data,p,q){
@@ -53,7 +55,7 @@ function trackApproach({batch,steps,stop,course}){
   // the station end. The last cable bracket sits 4.315 m over the rail.
   const points=[-120,-112,-104,-99,-stop.half,-42,0,42,stop.half,99,104,112,120]
   for(const [group,st,height] of [[batch.group,stop,0],[steps.group,alternate.platform,alternate.track.y]]){
-    assert.equal(st.nyc.decks.rails.length,['F12','232','L20'].includes(st.nyc.id)?1:2)
+    assert.equal(st.nyc.decks.rails.length,['F12','L20'].includes(st.nyc.id)?1:2)
     const half=stop.edge>1.5?1.482:1.318
     for(const rail of st.nyc.decks.rails)for(const x of [-half,0,half]){
       for(let i=1;i<points.length;i++){
@@ -177,7 +179,7 @@ test('four steps down to fare control on the upper platforms at 96 and 72 Street
   }
 })
 
-for(const [id,route,links,stairs] of [['621','6',5,3],['250','3',2,3],['232','2',2,2]]){
+for(const [id,route,links,stairs] of [['621','6',5,3],['250','3',2,3]]){
   test(id+' all stair and escalator landings on both floors are connected',t=>{
     for(const dir of [1,-1]){
       const data=fixture(t,id,route,dir)
@@ -220,34 +222,26 @@ for(const [id,route,links,stairs] of [['621','6',5,3],['250','3',2,3],['232','2'
   })
 }
 
-test('Borough Hall western escalator and eastern stair connect to different physical passages',t=>{
+test('Borough Hall uses separate Clark tracks with the east passage below Court Street',t=>{
   for(const dir of [1,-1]){
-    const data=fixture(t,'232','2',dir)
-    const {stop,batch,nyc}=data,plan=stationLevels(batch)
-    const north=-dir
-    const passage=plan.flights.find(q=>(q.foot-stop.d)*north< -60)
-    const motor=plan.flights.find(q=>q.o.motor===1)
-    const across=(p,target)=>{
-      const q=nyc.walk(p.d,p.x,0,target-p.x,p.height)
-      close(q.x,target,'walk through passage')
-      clear(data,p,q)
-      return q
-    }
-    const along=(p,offset)=>{
-      const d=stop.d+north*offset
-      const q=nyc.walk(p.d,p.x,d-p.d,0,p.height)
-      close(q.d,d,'walk to landing')
-      clear(data,p,q)
-      return q
-    }
-    const head=q=>({d:q.foot+q.dir*(q.o.z-q.o.a+.673),x:(q.o.l+q.o.r)/2,height:q.to})
-    const rear=-north*(stop.edge+4.12)
-    const point=across(along(head(passage),-77.29),rear-north*12.88)
-    assert.equal(nyc.transfer(point.d,point.x,point.height),'to-423')
-    assert.equal(nyc.transfer(point.d,point.x,passage.from),undefined)
-    const gate=along(across(head(motor),rear-north*3.94),74.03)
-    assert.equal(nyc.transfer(gate.d,gate.x,gate.height),'to-R28')
-    assert.equal(nyc.transfer(gate.d,gate.x,passage.to),undefined)
+    const {state,data,transfer,path}=crossing(t,'232','2',dir)
+    const upper=state.lines.get('232'),lower=state.lines.get('232-lower')
+    assert.equal(state.main,dir>0?lower:upper)
+    assert.equal(alternateLevel(data.course,data.stop),undefined)
+    const alternate=dir>0?upper:lower
+    assert.deepEqual(hubRuns(alternate).map(q=>[q.route,q.dir]),[['2',-dir]])
+    const stairs=lower.flights.filter(q=>q.to===upper.axis.h)
+    assert.equal(stairs.length,2)
+    for(const flight of stairs)path('Clark opposite platform',pair(lower,flight),true)
+    const escalator=lower.flights.find(q=>q.o.motor===1)
+    const [foot,head]=pair(lower,escalator)
+    path('ES303 to the BMT passage',[foot,head])
+    const exit=point(-16.84,68.941,head.h)
+    const east=point(-10.27,-77.292)
+    assert.equal(transfer(east),'to-423')
+    assert.equal(transfer({...east,h:foot.h}),undefined)
+    assert.equal(transfer(exit),'to-R28')
+    assert.equal(transfer({...exit,h:0}),undefined)
   }
 })
 

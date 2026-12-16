@@ -104,7 +104,8 @@ export function paving(kit:Surfaces){
 
 // The curb rolls down to road level at each pedestrian crossing. Build
 // only the portions owned by this track batch, even at a split corner.
-export function sidewalk(b:Batch,a:number,z:number,width:number,side:number,axis:(d:number)=>number,streets:Mouth[]){
+export function sidewalk(b:Batch,a:number,z:number,width:number,side:number,axis:(d:number)=>number,streets:Mouth[],
+                         shaft?:{d:number;half:number;inset:number}){
   streetDrainage(b,a,z,width,side,axis,streets)
   const edge=(d:number)=>axis(d)+width*side
   const openings=streets.filter(r=>r.side===side&&r.d+r.half+2>a&&r.d-r.half-2<z).sort((i,j)=>i.d-j.d)
@@ -121,8 +122,12 @@ export function sidewalk(b:Batch,a:number,z:number,width:number,side:number,axis
     slab(last,from)
     // Run the street material down onto the continuous atlas. The outer
     // sidewalk disappears at the intersection, leaving the actual kerb gap.
-    if(to>from)b.sweep(b.kit.has('asphalt')?'asphalt':'bed',from,to,
-      [[0,.001],[side*3,.001],[side*5.18,-.16]],0xc1c1be,1,2.24,edge)
+    const pave=(lo:number,hi:number,inset=0)=>b.sweep(b.kit.has('asphalt')?'asphalt':'bed',lo,hi,
+      [[inset*side,.001],[side*3,.001],[side*5.18,-.16]],0xc1c1be,1,2.24,edge)
+    if(shaft&&shaft.d+shaft.half>from&&shaft.d-shaft.half<to){
+      const l=Math.max(shaft.d-shaft.half,from),u=Math.min(shaft.d+shaft.half,to)
+      pave(from,l);pave(l,u,shaft.inset);pave(u,to)
+    }else pave(from,to)
     for(const bank of [-1,1]){
       const at=r.d+r.half*bank
       if(at>=a&&at<z){
@@ -137,7 +142,9 @@ export function sidewalk(b:Batch,a:number,z:number,width:number,side:number,axis
       const room=r.half-Math.abs(skew)*1.4
       for(const cross of crosswalkBars(room))
         b.ribbon(trafficPaint(b.kit),white,2,(t,k)=>{
-          const x=buffer+walk*t
+          const clipped=shaft&&Math.abs(r.d+cross-shaft.d)<shaft.half+ft+Math.abs(skew)*1.4
+          const start=clipped?Math.max(buffer,shaft.inset):buffer
+          const x=start+(buffer+walk-start)*t
           const d=r.d+cross+side*(skew*(x-2)+ft*(1-2*k))
           return [b.coord(d,edge(d)+side*x,.008),x,d]
         })

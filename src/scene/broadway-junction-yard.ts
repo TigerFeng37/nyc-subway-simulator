@@ -151,7 +151,7 @@ function pierClear(state:Plan){
   return (p:Frame)=>!frames.some(f=>f.y<p.y-.57&&Math.abs(f.x-p.x)<2.88&&Math.hypot(f.x-p.x,f.z-p.z)<2.81)
 }
 
-function tieSheet(b:Batch){
+export function tieSheet(b:Batch){
   const name='east-new-york-yard-ties'
   if(!b.kit.has(name)){
     const map=b.kit.keep(canvasMap(128,128,p=>{

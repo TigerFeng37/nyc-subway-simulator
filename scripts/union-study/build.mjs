@@ -48,10 +48,10 @@ const files=[
   'data/nyc-buildings.bin','data/nyc-districts.bin','data/nyc12.bin','data/nyc-parcels.bin','data/nyc-roofscape.bin',
   'data/nyc-tidal.bin',
   ...scenery?[]:['audio/field.wav','audio/regions.json','audio/nyc.wav','audio/nyc.json',
-    'audio/pa.wav','audio/pa.json','audio/pa.js','audio/rail.js'],
+    'audio/pa.wav','audio/pa.json','audio/pa.js','audio/traction.js','audio/rail.js'],
   'models/commuters.bin','models/commuters.webp',
   ...readdirSync('public/materials').filter(name=>/\.(jpg|hdr)$/.test(name)).sort().map(name=>'materials/'+name),
-  ...['posters','facades','nyc-facades','car-ads','riverside-trees'].map(name=>'art/'+name+'.png'),
+  ...['posters','facades','nyc-facades','car-ads','riverside-trees','windscreen-grime','side-window-grime'].map(name=>'art/'+name+'.png'),
   ...worldArt.map(name=>'art/nyc-'+name+'.webp'),
   ...series.flatMap(series=>['cab','coach'].map(kind=>'models/trains/'+series+'-'+kind+'.glb')),
   ...series.map(id=>'models/trains/lighting/'+id+'.bin').filter(file=>existsSync('public/'+file))

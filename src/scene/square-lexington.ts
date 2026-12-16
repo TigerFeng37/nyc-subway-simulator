@@ -6,12 +6,15 @@ import type {Batch} from './geometry.ts'
 import {galleryCirculation} from './union-gallery-layout.ts'
 import {connector} from './union-gallery-signs.ts'
 import {local,position,type Point,type Axis} from './hub-plan.ts'
-import {at,box,line,skin,wall,type XY} from './hub-room.ts'
+import {at,blade,box,line,run,skin,wall,type XY} from './hub-room.ts'
 import {flatGrid} from './hub-corridor.ts'
 import {landingCut,linkHall} from './hub-paid.ts'
 import {broadway,high,roof,type Plan,type SquareLine} from './square-plan.ts'
 import {broadWall,westPortal} from './square-broadway.ts'
 import {eastGate,eastGap} from './square-canarsie.ts'
+import {towerView,towers} from './square-zeckendorf.ts'
+import {passageFrames} from './square-fragments.ts'
+import {elevatorArrow} from './square-concourse.ts'
 
 const throat=3.24
 const outer=(line:SquareLine)=>{
@@ -24,6 +27,8 @@ export function eye(state:Plan,flat:ReturnType<typeof flatGrid>['view']){
     const straight=flat(d,x,h),lex=state.lines.get('635')
     if(!lex?.ctx.length)return straight
     const p=position(state.main.axis,d,x,h)
+    const corner=towerView(state,p,straight)
+    if(corner)return corner
     const {axis,batch:{course:c},ctx:[ctx]}=lex
     const q=local(axis,p),back=outer(lex),distance=(q.x-back)*c.dir
     if(p.h<-.27||distance>=throat||q.d<ctx.plan.a-1||q.d>ctx.plan.z+1)return straight
@@ -69,6 +74,10 @@ function connect(state:Plan,lex:SquareLine){
   for(const q of g.rooms)state.rooms.push(box(axis,q.a-.238,q.z+.238,q.l-.238,q.r+.238))
   for(const q of [...g.edges,...g.posts]){
     const cut=Math.abs(q.l-x)<.002&&Math.abs(q.r-x)<.002&&g.portals.find(p=>p.a>q.a&&p.z<q.z)
+    // The east wall of the south passage continues into the street
+    // room. The accessible lane and fixed gates have their own stops.
+    if(q.l===q.r&&Math.abs((q.a+q.z)/2-lex.axis.d-lex.batch.course.dir*25.3)<.01
+      &&(q.l-axis.x)*lex.batch.course.dir<0)continue
     if(cut)state.blocks.push(box(axis,q.a,cut.a,x,x),box(axis,cut.z,q.z,x,x))
     else state.blocks.push({...q,axis})
   }
@@ -78,6 +87,7 @@ function connect(state:Plan,lex:SquareLine){
 
 export function lexingtonHalls(state:Plan,b:Batch){
   const lex=state.lines.get('635')!,{g,axis}=connect(state,lex),y=roof(high)
+  towers(state,b,lex)
   const exit=(station:string)=>{
     const q=g.portals.find(p=>p.station===station)!
     return hinge(state,b,axis,lex,q.a,q.z)
@@ -89,8 +99,12 @@ export function lexingtonHalls(state:Plan,b:Batch){
   const low:XY=[-67.463,27.584],up:XY=[-67.463,35.915]
   linkHall(state,b,[south,north,up,low],high,y,undefined,undefined,0x3d6151,true)
   const start=at(broadway(high),westPortal[0],broadWall),end=at(broadway(high),westPortal[1],broadWall)
-  return linkHall(state,b,[low,up,end,start],high,y,
+  passageFrames(state,b,low,start,1)
+  passageFrames(state,b,up,end,-1)
+  const link=linkHall(state,b,[low,up,end,start],high,y,
     connector(b,'R20'),connector(b,'635'),0x416054)
+  run(state,b,link.axis,()=>blade(b,link.z/2,0,y,3.162,elevatorArrow(b,false),elevatorArrow(b,true)))
+  return link
 }
 
 export function inLexington(state:Plan,p:Point){

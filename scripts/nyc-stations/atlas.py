@@ -74,6 +74,9 @@ def station_data():
             stairs=access[k],clockReference='Graphic LCD')
         stops[k]=s
         complexes[cid]=dict(stops=[k],entrances=[],equipment=[])
+    # The archived handoff uses the earlier name. York College and
+    # the MTA unveiled the new signage on October 23, 2026.
+    stops['G05']['name']='Jamaica Center-York College'
     assert len(stops)==496 and len(complexes)==445
     return stops,complexes
 

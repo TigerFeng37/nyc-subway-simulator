@@ -9,7 +9,15 @@ import {prefs} from '../preferences.ts'
 import type {Course} from '../course.ts'
 import {streetHeight,spanAt,stationFront} from '../nyc-land.ts'
 import {plazaClearance} from '../nyc-plaza.ts'
+import {oldElClearance} from '../nyc-old-el.ts'
+import {fultonReach} from '../nyc-canarsie-fork.ts'
+import {yardReach} from '../nyc-canarsie-yard.ts'
+import {neckSpur} from '../nyc-brighton-spur.ts'
+import {manor} from '../nyc-queens-branch.ts'
+import {manorParcel} from './brooklyn-manor.ts'
+import {ozoneParcel} from './ozone-branch.ts'
 import {coneyClear,coneyDistrict,coneyWeight} from '../nyc-coney.ts'
+import {culverClearance} from './avenue-x-leads.ts'
 import {junctionOrigin,junctionClear,junctionWeight} from '../nyc-broadway-junction.ts'
 import {districtAt,districtClear,districtOrigins,districtWeight} from '../nyc-mixed-stations.ts'
 import {section,trackOffsets} from '../union.ts'
@@ -45,6 +53,34 @@ const masonry=[0xd5c4a8,0xffeacc,0xdcc2af,0xfff2d7,0xd39983,0xe0b598,0xf4f2e9]
 const modern=[0xced4da,0xd3cab9,0xecf0ee,0xece5d6,0xb1b7bd,0xc9d1d2]
 type Fit={x:number;z:number;d:number;dx:number;dz:number;len:number;step:number}
 type Patch={batch:Batch;detail:number;footprints:Footprint[]}
+// Refitting a different track changes the projection. The map, textures
+// and window-light uniforms stay with the renderer between services.
+async function loadCity(kit:Surfaces){
+  const [tiles,streets,frontage,roofCells]=await Promise.all([
+    loadDistricts(),
+    streetTiles(T.DefaultLoadingManager.resolveURL('/data/nyc12.bin')).catch(e=>{console.warn('city streets',e);return []}),
+    prefs.quality==='low'?undefined:new T.TextureLoader().loadAsync('/art/nyc-facades.png').catch(()=>undefined),
+    prefs.quality==='low'?undefined:loadRoofscape().catch(e=>{console.warn('Outer rooflines unavailable',e);return undefined}),
+    loadTrees(kit,prefs.quality!=='low'),loadGround(kit),
+    loadMasonry(kit,prefs.quality==='low'),
+    loadParcels(kit).catch(e=>console.warn('City ground cover unavailable',e))
+  ])
+  if(frontage){
+    frontage.colorSpace=T.SRGBColorSpace;frontage.anisotropy=8
+    kit.keep(frontage)
+  }
+  return {tiles,streets,frontage,roofCells,night:new T.Uniform(0)}
+}
+const cities=new WeakMap<Surfaces,ReturnType<typeof loadCity>>()
+export function cityAssets(kit:Surfaces){
+  let assets=cities.get(kit)
+  if(!assets){
+    assets=loadCity(kit).catch(error=>{cities.delete(kit);throw error})
+    cities.set(kit,assets)
+  }
+  return assets
+}
+
 export class NYCSkyline{
   private tiles?:Districts
   private scene:T.Scene
@@ -70,7 +106,9 @@ export class NYCSkyline{
   private frontage?:T.Texture
   private views:StationViews
   private plaza:ReturnType<typeof plazaClearance>
+  private oldEl:ReturnType<typeof oldElClearance>
   private coney:ReturnType<typeof coneyDistrict>
+  private culver:ReturnType<typeof culverClearance>
   private junction:ReturnType<typeof junctionOrigin>
   private districts:ReturnType<typeof districtOrigins>
   private previous=''
@@ -79,24 +117,15 @@ export class NYCSkyline{
     this.scene=scene;this.kit=kit;this.c=c
     this.views=new StationViews(scene,c,kit)
     this.plaza=plazaClearance(c)
+    this.oldEl=oldElClearance(c)
     this.coney=coneyDistrict(c)
+    this.culver=culverClearance(c)
     this.junction=junctionOrigin(c)
     this.districts=districtOrigins(c)
   }
   async load(){
-    const [tiles,streets,frontage,roofCells]=await Promise.all([
-      loadDistricts(),
-      streetTiles(T.DefaultLoadingManager.resolveURL('/data/nyc12.bin')).catch(e=>{console.warn('city streets',e);return []}),
-      prefs.quality==='low'?undefined:new T.TextureLoader().loadAsync('/art/nyc-facades.png').catch(()=>undefined),
-      prefs.quality==='low'?undefined:loadRoofscape().catch(e=>{console.warn('Outer rooflines unavailable',e);return undefined}),
-      loadTrees(this.kit,prefs.quality!=='low'),loadGround(this.kit),
-      loadMasonry(this.kit,prefs.quality==='low'),
-      loadParcels(this.kit).catch(e=>console.warn('City ground cover unavailable',e))
-    ])
-    if(frontage){
-      frontage.colorSpace=T.SRGBColorSpace;frontage.anisotropy=8
-      this.frontage=this.kit.keep(frontage)
-    }
+    const {tiles,streets,frontage,roofCells,night}=await cityAssets(this.kit)
+    this.night=night;this.frontage=frontage
     this.tiles=tiles;this.streets=streets;this.roofCells=roofCells
     curbSurvey(this.c,streets)
     const {line,dir}=this.c
@@ -188,6 +217,7 @@ export class NYCSkyline{
       const rail=trackOffsets(c,d,st)
       const axis=clamp((rail[0]+rail.at(-1)!)/2,-8.8,8.8)
       let x=p.x+dx-p.dz*axis,z=p.z+dz+p.dx*axis
+      if((c.line.code==='NYCA'||c.line.code==='NYCA2')&&ozoneParcel(c,d,x,z,w,l,yaw))continue
       const projection=Math.abs(Math.cos(yaw)*p.dz+Math.sin(yaw)*p.dx)*w*.5+
         Math.abs(Math.cos(yaw)*p.dx-Math.sin(yaw)*p.dz)*l*.5
       if(radius<145+Math.max(w,l)){
@@ -202,7 +232,13 @@ export class NYCSkyline{
           if(Math.abs(side+axis+1.93+band)-projection<19.3)continue
         }
         const clear=side>0?side-right:left-side
+        if(c.line.code==='NYCL'&&side*c.dir<0){
+          const pad=Math.max(w,l)/2
+          if(clear-projection<Math.max(fultonReach(c,d,pad),yardReach(c,d,pad)))continue
+        }
         const along=(st.d-d+(st.nyc!.decks?.stagger??0)/2)*c.dir
+        if(st.nyc!.id==='J14'&&Math.abs(-along-manor.crossing)<130&&manorParcel(c,st.d+c.dir*manor.crossing,x,z,w,l,yaw))continue
+        if(st.nyc!.id==='D38'&&neckSpur(-along,Math.max(w,l)/2)&&clear-projection<7.05)continue
         if(stationFront(st.nyc!.id,along,-side*c.dir,Math.hypot(w,l)/2,projection))continue
         // Replace the Rockaway Park fare building with the walkable
         // shell. At a terminal the nearest segment ends at the stop
@@ -241,7 +277,8 @@ export class NYCSkyline{
       const rawBase=street< -5.91?mix(floor-.152,surveyedBase,smoothstep(40,81,edge)):surveyedBase
       const district=districtAt(this.districts,east,south)
       const fit=district?districtWeight(district.site,east,south):0
-      const base=district?mix(rawBase,Math.max(rawBase,district.site.street-.083),fit):rawBase
+      const datumAtParcel=district?district.site.street+(district.site.grade?.(east,south)??0):0
+      const base=district?mix(rawBase,Math.max(rawBase,datumAtParcel-.083),fit):rawBase
       const top=base+h
       const clearance=this.plaza?.(x,z,w,l,yaw,top)
       if(clearance===null)continue
@@ -251,6 +288,7 @@ export class NYCSkyline{
         x=mix(x,east+anchor.x,weight)
         z=mix(z,south+anchor.z,weight)
         if(!coneyClear(x-anchor.x,z-anchor.z,w,l,yaw))continue
+        if(this.culver&&!this.culver(x,z,w,l,yaw))continue
       }
       if(this.junction){
         const t=junctionWeight(east,south)
@@ -258,9 +296,11 @@ export class NYCSkyline{
         z=mix(z,south+this.junction.z,t)
       }
       if(district){
-        x=mix(x,east+district.x,fit)
-        z=mix(z,south+district.z,fit)
+        const setback=district.site.setback?.(east,south)
+        x=mix(x,east+district.x+(setback?.x??0),fit)
+        z=mix(z,south+district.z+(setback?.z??0),fit)
       }
+      if(this.oldEl?.(x,z,w,l,yaw))continue
       footprints.push([east,south,w,l,yaw,h,x,z,base])
       const colors=year&&year<1965&&h<30?masonry:modern
       const paint=tint(colors[key%colors.length],.65+.44*rng())
@@ -269,11 +309,21 @@ export class NYCSkyline{
       // Keep foundations above the roof of a paid passage. These share
       // the same local street datum even from a train on another line.
       const stem=Math.max(8,base+28,base-floor+8)
-      const depth=district?mix(stem,Math.max(.034,base-district.site.street+.117),fit):stem
+      // The lowest corner may sit below the centre on a sloping block.
+      const footing=district?.site.grade ? .327+.014*Math.hypot(w,l) : .117
+      const depth=district?mix(stem,Math.max(.034,base-datumAtParcel+footing),fit):stem
       // The rectangular podium of One Court Square also covers the
       // recessed circular rooflight. Keep the tower on its own datum.
-      const recess=district?.site.site==='606'&&data[index]===15307&&data[index+1]===-5416?6.71:0
-      b.block('base',x-recess*Math.cos(yaw),base-depth/2,z+recess*Math.sin(yaw),
+      const recess=district?.site.site==='606'&&data[index]===15307&&data[index+1]===-5416?8.951:0
+      if(district?.site.site==='606'&&data[index]===15369&&data[index+1]===-5779){
+        // Skyline Tower retains the surveyed mass and facade. The street
+        // stair and EL482X occupy a notch in the 44 Drive foundation.
+        const footing=(a:number,c:number,dx:number,dz:number)=>
+          b.block('base',x+a*Math.cos(yaw)+c*Math.sin(yaw),base-depth/2,
+            z-a*Math.sin(yaw)+c*Math.cos(yaw),dx,depth+.05,dz,0x625d53,yaw)
+        footing(11.71,0,w-.04-23.42,l-.04)
+        footing(-w/2+11.73,11.727,23.42,l-.04-23.454)
+      }else b.block('base',x-recess*Math.cos(yaw),base-depth/2,z+recess*Math.sin(yaw),
         w-.04-recess*2,depth+.05,l-.04,0x625d53,yaw)
       const site=this.architecture?building(this.tiles!,index):undefined
       const inventory=this.tiles!.tanks?.get(index)
@@ -393,6 +443,15 @@ export class NYCSkyline{
           const dx=a-t*f.dx,dz=b-t*f.dz,sq=dx*dx+dz*dz
           if(sq<23**2)return true
           if(sq<best){best=sq;near={d:f.d+t*f.step,dx,dz}}
+        }
+        // The north and south bridges at Queensboro extend well past
+        // the ordinary 23 m tree clearance. Account for crown width.
+        if(near&&this.plaza){
+          const c=this.c,st=c.nearestScenery(near.d),id=st.nyc?.id
+          if(id==='718'||id==='R09'){
+            const p=c.frame(near.d),side=near.dz*p.dx-near.dx*p.dz
+            if(stationFront(id,(st.d-near.d)*c.dir,-side*c.dir,4.276,5.318))return true
+          }
         }
         return near??false
       })

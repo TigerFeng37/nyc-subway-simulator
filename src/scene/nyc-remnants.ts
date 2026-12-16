@@ -1,16 +1,18 @@
 // Historic platforms visible from running trains, separate from the
 // passenger decks. No boarding edge, arrival clock or walking surface.
 import {MeshStandardMaterial,RepeatWrapping} from 'three'
+import {hoytOuter} from './hoyt-platform.ts'
 import {measurements} from '../nyc-dimensions.ts'
-import {atlasStops} from '../nyc-atlas.ts'
 import {clamp} from '../lines.ts'
 import {type Batch,HALF,random,tint} from './geometry.ts'
 import {canvasMap} from './materials.ts'
-import {ceramicName} from './atlas-tiles.ts'
+import {chambersBand,chambersStair,chambersWest} from './chambers-closed.ts'
 import {porcelain} from './bmt-ceramic.ts'
 import {vaultHeight} from './atlas-vault.ts'
 import {fence} from './outdoor-walls.ts'
 import {oldSide} from './nyc-remnant-el.ts'
+import {bowlingShuttle} from './bowling-shuttle.ts'
+import {nassauIsland} from './disused-nassau.ts'
 import type {BayContext} from './nyc-bay.ts'
 
 const bay=4.572,iron=0x363837,bronze=0x755939
@@ -22,8 +24,11 @@ export function closedSections({plan,id,north}:Pick<BayContext,'plan'|'id'|'nort
   const live=measurements[id][plan.index].filter(p=>!!p)
   const center=live.reduce((n,p)=>n+p.along,0)/live.length
   for(const {left:l,right:r,outline} of plan.remnants){
-    const length=Math.min(z-a,outline?.length??(id==='120'?106.7:z-a))
-    const d=clamp((a+z)/2-north*((outline?.along??center)-center),a+length/2,z-length/2)
+    // The two short 1904 local platforms at 96 St line up with the north
+    // end of the extended islands. Only their enclosed remains survive.
+    const length=Math.min(z-a,id==='120'?60.96:outline?.length??z-a)
+    const d=id==='120'?(north>0?z-length/2:a+length/2):
+      clamp((a+z)/2-north*((outline?.along??center)-center),a+length/2,z-length/2)
     result.push({a:d-length/2,z:d+length/2,l,r})
   }
   return result
@@ -33,6 +38,7 @@ export function closedSections({plan,id,north}:Pick<BayContext,'plan'|'id'|'nort
 // Nassau Street platforms. U is vertical on all these swept surfaces.
 function stained(b:Batch){
   const key='old-bmt-porcelain'
+  b.ownSign(key)
   if(b.kit.has(key))return key
   const map=canvasMap(1024,1024,(p,w,h)=>{
     const rng=random(3511),step=32
@@ -123,19 +129,14 @@ function unlit(ctx:BayContext,q:Remnant,side:boolean){
       for(let d=u+1.19;d<v;d+=3.048)b.box('column',d,x,(y+f)/2,.102,y-f,.083,iron)
     }
   }
-  if(outer||id==='M19'||id==='M20'||old&&!side){
-    // Closed stair mouths and equipment enclosures, with mesh gates
-    // between the old support lines. Keep the edge itself unmarked.
-    for(const u of [north*38.86,north*3.04,north*-46.418]){
-      const d=(a+z)/2+u
-      const w=Math.min(r-l-1.127,2.349),wall=middle-sign*w/2
-      b.box('liner',d,middle,(y+f)/2,w,y-f,7.287,old?0x878173:outer?0x979d8c:0x5e544c)
-      b.sweep(tiled?porcelain(b):'cement',d-3.63,d+3.63,[[wall-sign*.011,f,.42],[wall-sign*.011,y,.72]],
-        old?0xd4c1a2:0xb9b4a3,1.8288)
-      for(const k of [-1,1]){
-        b.box('column',d+k*3.674,middle,f+1.283,w-.139,2.567,.028,iron)
-        for(let j=-4;j<=4;j++)b.box('steel',d+k*3.711,middle+j*.206,f+1.183,.033,2.359,.054,0x67675b)
-      }
+  if(id==='M19'||id==='M20')return nassauIsland(ctx,q,stained(b))
+  if(old){
+    const centre=(a+z)/2
+    if(side){
+      const x=sign>0?r-1.136:l+1.136
+      for(const k of [-1,1])chambersStair(b,centre+k*32.7,x,-k,f,roof,1.549,stained(b))
+    }else{
+      for(const k of [-1,1])chambersStair(b,centre+k*37.5,middle,-k,f,roof,1.648,stained(b))
     }
   }
 }
@@ -171,22 +172,6 @@ function columbus(ctx:BayContext,q:Remnant){
   }
 }
 
-function wallOffShuttle(ctx:BayContext,q:Remnant){
-  const {b,y,plan,f,deck}=ctx
-  const side=q.l>deck.right?1:-1
-  const edge=side>0?q.l:q.r
-  const x=edge+side*.675
-  for(const [a,z] of [[plan.a,q.a],[q.a,q.z],[q.z,plan.z]]){
-    if(z-a<.1)continue
-    const bay=a===q.a
-    b.sweep('liner',a,z,[[x,-.47,.28],[x,f,.69],[x,f+1.53],[x,y,.65]],bay?0x445463:0x3d3938,1.8288)
-    for(let d=a+1.124;d<z;d+=4.572){
-      b.pole('column',d,x-.158*side,y/2,.143,y,0x92877b)
-      if(bay&&d+2.3<z)b.box('paint',d+1.19,x-.029*side,f+1.47,.038,1.616,2.102,0x3e4953)
-    }
-  }
-}
-
 export function closedPlatforms(ctx:BayContext){
   const {b,f,id,plan,station}=ctx
   // The former IND express island is now the paid crossover between
@@ -204,8 +189,9 @@ export function closedPlatforms(ctx:BayContext){
       for(let d=a+.176;d<z;d+=1.524)b.box('column',d,x+k*.021,f-.106,.032,.129,.034,0x493e37)
     }
     if(deck)oldSide(ctx,q)
-    else if(id==='420')wallOffShuttle(ctx,q)
+    else if(id==='420')bowlingShuttle(ctx,q)
     else if(id==='A24')columbus(ctx,q)
+    else if(id==='A42')hoytOuter(ctx,q)
     else unlit(ctx,q,Math.abs(l-plan.left)<.05||Math.abs(r-plan.right)<.05)
   }
 }
@@ -215,8 +201,12 @@ export function closedPlatforms(ctx:BayContext){
 // enclosed below the mezzanines and opens into the taller center room.
 export function chambersWall(ctx:BayContext,x:number,s:number,a:number,z:number){
   const {id,b,f,y,plan}=ctx
-  if(id!=='M21'||s*ctx.north>0)return false
-  const mat=stained(b),w=ceramicName(b,atlasStops[id]),roof=y+vaultHeight(id,plan,(a+z)/2,x)
+  if(id!=='M21')return false
+  const mat=stained(b),roof=y+vaultHeight(id,plan,(a+z)/2,x)
+  if(s*ctx.north>0){
+    chambersWest(ctx,x,s,a,z,roof,mat)
+    return true
+  }
   const stripe=(h:number,height:number,tone:number,depth=.038)=>{
     b.sweep(mat,a,z,[[x+s*depth,f+h],[x+s*depth,f+h+height]],tone,4.8768,1.27)
   }
@@ -226,32 +216,32 @@ export function chambersWall(ctx:BayContext,x:number,s:number,a:number,z:number)
   for(const [h,height,tone] of [[.39,.089,0xcb986c],[.51,.057,0x9f8b5c],[2.09,.098,0xbe9f61],
     [2.203,.538,0xb98a55],[2.278,.391,0x527483],[2.747,.111,0xc7925d]])
     stripe(h,height,tone,h===2.278?.082:.067)
-  for(let d=a+.763,i=0;d<z-.31;d+=bay,i++){
+  const dir=-ctx.north
+  for(let i=0;i*bay+.763<z-a-.31;i++){
+    const d=(dir>0?a:z)+dir*(i*bay+.763)
     const column=x+s*.171
     b.box('cement',d,column,(f+roof)/2,.282,roof-f,.519,0x97836c)
     b.sweep(mat,d-.258,d+.258,[[x+s*.315,f+.309,.67],[x+s*.315,f+2.61],[x+s*.315,roof,.54]],0xdfccaf,4.8768)
     b.box('cement',d,column,f+.239,.436,.478,.62,0x846855)
     b.box('paint',d,column,f+2.85,.446,.138,.658,bronze)
-    if(d+bay>z)continue
-    const u=d+bay/2
-    b.sweep(mat,d+.753,d+bay-.753,[[x+s*.085,f+.612,.71],[x+s*.085,f+1.278],[x+s*.085,f+2.017]],0xfff5e5,4.8768)
+    const u=d+dir*bay/2
+    if(u+bay/2>z||u-bay/2<a)continue
+    b.sweep(mat,u-bay/2+.753,u+bay/2-.753,[[x+s*.085,f+.612,.71],[x+s*.085,f+1.278],[x+s*.085,f+2.017]],0xfff5e5,4.8768)
     for(const k of [-1,1]){
       b.box('paint',u+k*1.529,x+s*.091,f+1.31,.037,1.494,.07,0xbf9a66)
       b.box('paint',u+k*1.747,x+s*.09,f+2.477,.071,.231,.231,0xceab5b,0,Math.PI/4)
     }
-    if(i%2===0){
-      b.box('column',u,x+s*.094,f+2.471,.084,.611,2.973,0x765436)
-      b.face(w,u,x+s*.151,f+2.471,2.921,.582,s*HALF,0xcab7a7)
-    }
-    if(i%5===3){
-      // Sealed staircase and its rusting pair of handrails.
-      for(let j=0;j<10;j++){
-        const step=u-1.3+j*.26,h=(j+1)*.177
-        b.box('cement',step,x+s*1.057,f+h*.5,1.26,h,.274,0x675946)
-        if(j%3===0)b.pole('column',step,x+s*1.624,f+h+.483,.021,.975,0x51362c)
+    b.box('column',u,x+s*.094,f+2.471,.084,.599,3.672,0x765436)
+    b.face(chambersBand(b,i%2===0),u,x+s*.151,f+2.471,3.641,.592,s*HALF)
+    // Lost glaze and patches of mortar in the lower blank panels.
+    const rng=random(i*7151+73)
+    if(i%3===2){
+      const v=u+dir*(-1.374+rng()*2.67)
+      for(let j=0;j<9;j++){
+        const d=v+dir*Math.round(rng()*2-1)*.1524
+        const h=.774+Math.floor(rng()*8)*.1524
+        b.box('cement',d,x+s*.095,f+h,.028,.151,.151,rng()<.54?0x695847:0x958573)
       }
-      b.rod('column',b.coord(u-1.4,x+s*1.624,f+1.088),b.coord(u+1.189,x+s*1.624,f+2.835),.037,0x5b3927)
-      b.box('cement',u+1.369,x+s*1.046,f+1.561,1.38,3.122,.269,0xb6a88e)
     }
   }
   return true

@@ -1,0 +1,29 @@
+# Avenue M, Kings Highway and Avenue U
+
+The **Q** stops at all three stations. The **B** passes the two local stations on the inside tracks and meets the Q across the islands at Kings Highway. Use **Lookout** at a stop to visit an entrance, see the stair artwork or Quentin Road house, and return to the current platform. Each viewpoint is on the walking surface. The outer sidewalks end at the traffic lanes.
+
+## Avenue M
+
+The main brick entrance is on the south side of the avenue. The paid hall connects a narrow Manhattan stair with a divided Coney Island stair. The latter also has a direct exit through a one-way lane. Across the street the smaller entrance serves only the Manhattan platform. Its former western counterpart has a shutter at street level and a covered recess on the platform.
+
+The [station layout](https://en.wikipedia.org/wiki/Avenue_M_station#Station_layout) and the [Brighton Line photo archive](https://www.nycsubway.org/wiki/BMT_Brighton_Line#Avenue_M) informed the façades, stair widths and green steelwork. The red running hare and birds on the southbound staircase are original drawings inspired by Rita MacDonald’s [Hare Apparent](https://ritamacdonald.com/public-projects).
+
+## Kings Highway
+
+Both B and Q platforms connect to all three fare controls. The south side of Kings Highway has two flights per island and the only step-free entrance. EL760 goes to Manhattan-bound trains. EL761 goes to Brighton Beach and Coney Island trains. On the north side, a separate bank of high turnstiles leads to one flight per island. The East 16th Street station house near Quentin Road has its own bank of gates, booth and passage west to two stairs per island.
+
+The [MTA accessible station guide](https://www.mta.info/accessibility/stations), [equipment records](https://data.ny.gov/Transportation/MTA-Subway-Elevator-and-Escalator-Asset-Inventory/94fv-bak7), [elevator descriptions](https://mochipi.com/agents/stations/51-kings-hwy) and [city planning study](https://www.nyc.gov/assets/planning/download/pdf/plans/transportation/09_ssibk_kings_highway.pdf) informed the entrances and lift assignments. The [station history](https://en.wikipedia.org/wiki/Kings_Highway_station_(BMT_Brighton_Line)#Station_layout) identifies the disused switch tower beside the southbound local and the newer room above the express pair. The [Quentin Road photograph](https://commons.wikimedia.org/wiki/File:Quentin_Road_Stationhouse.JPG) guided the light brick, teal doors and raised SUBWAY letters. Original figures on blue enamel in the two Kings Highway halls interpret Rhoda Yohai Andors’s [Kings Highway Hieroglyphs](https://www.mta.info/agency/arts-design/collection/Kings-Highway-Hieroglyphs).
+
+## Avenue U
+
+The entrance is on the north side of the street. Its paid hall links the double-width Coney Island stair and two opposing Manhattan stairs. The west landing has a direct one-way exit. A locked door and elevated storage room remain on the Coney Island platform. The [station account](https://en.wikipedia.org/wiki/Avenue_U_station_(BMT_Brighton_Line)#Station_layout) informed the circulation and platform finishes. The climbing flowers and drifting seeds along the western stair are an original interpretation of Jason Middlebrook’s [Brooklyn Seeds](https://www.mta.info/agency/arts-design/collection/brooklyn-seeds), also shown in [MTA photographs](https://www.flickr.com/photos/mtaphotos/albums/72157630390991580/).
+
+## Measurements and limits
+
+The four running tracks, island arrangement and five south-end switches were checked against Andrew Lynch’s [October 2026 NYC full track map](https://www.vanshnookenraggen.com/_index/docs/NYC_full_trackmap.pdf) at vanshnookenraggen. Survey measurements come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. See the platforms at [Avenue M](https://www.openstreetmap.org/way/427044423), [Kings Highway](https://www.openstreetmap.org/way/427044410) and [Avenue U](https://www.openstreetmap.org/way/427044409), the [Quentin Road footprint](https://www.openstreetmap.org/way/249728318) and the [first](https://www.openstreetmap.org/way/127777309), [second](https://www.openstreetmap.org/way/127777300), [middle](https://www.openstreetmap.org/way/127777304), [fourth](https://www.openstreetmap.org/way/127777295) and [last](https://www.openstreetmap.org/way/127777306) turnouts south of the station. The game retains its 26 m offset between the two islands and uses matching clearances from either direction.
+
+The [November 2026 MTA amenities inventory](https://data.ny.gov/d/6yjv-fk7g) informed the turnstile and machine counts, including six pilot gates at Kings Highway. Gate leaves and turnstile arms are fixed, with a clear reader lane through each bank. The lifts operate in both directions. The precise gate arrangement, help point placement, heights, hall lengths, tower details, lamp positions and stair enclosures are fitted estimates. The Kings Highway lift inventory omits the rise, so both cars travel the modeled 5.863 m. The high bank has a clear central lane between two fixed rotors. The restroom doors and storefronts are scenery. Businesses are illustrative. The artwork and geometry are generated in the game. No source images or map artwork are bundled.
+
+## Verification
+
+Run `ATLAS_RAYS=1 node --test tests/nyc-brighton-kings.test.mjs` to check both directions, all 16 platform flights, both lift rides, paid walks, exit-only gates, local and express connections, the five switches, road openings, rail clearances and lookout surfaces. Run `ATLAS_RAYS=1 node --test --test-name-pattern='D3[45789]' tests/nyc-hub-pedestrians.test.mjs` for passenger flow at the five southern station halls from Avenue M to Sheepshead Bay. Browser checks also exercise the B passing Avenue M and Avenue U in each direction.

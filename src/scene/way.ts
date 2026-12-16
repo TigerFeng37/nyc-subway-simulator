@@ -1,14 +1,69 @@
+import {yardLimits,east180Junction} from '../nyc-bronx-180.ts'
+import {huntersBridge,huntersEnd} from '../nyc-hunters-point.ts'
+import {leadHeel,westLead} from '../nyc-avenue-x.ts'
+import {avenueXTurnouts} from './avenue-x-leads.ts'
 import {tubeAt,tubeSections} from '../nyc-tubes.ts'
 import {insideBore,portalView} from './nyc-bore.ts'
 import {shuttleBores} from './shuttle-track.ts'
 import {wilsonGround} from './wilson.ts'
 import {aquariumSection,coneyCuts,coneySection} from './outdoor-coney-approach.ts'
+import {bay50Power} from '../nyc-west-end.ts'
 import {coneyRunning} from '../nyc-coney.ts'
+import {flatbushCuts,flatbushBores} from './flatbush-tunnel.ts'
+import {hillsideSection} from './hillside-relay.ts'
+import {archerTail} from './archer-tails.ts'
+import {archerCuts,archerSection} from './archer-junction.ts'
+import {rogersCuts,rogersSection} from './rogers-junction.ts'
+import {coronaSection} from './willets-point-yard.ts'
+import {inwoodSwitch} from './broadway-el-points.ts'
+import {alley} from '../nyc-ind-harlem-rails.ts'
+import {harlemSection} from './ind-harlem-rails.ts'
+import {indInwoodSection} from './ind-inwood-track.ts'
+import {yardSpurs} from './broadway-el-spur.ts'
+import {upperShops} from './broadway-el-yard.ts'
+import {upperWest} from '../nyc-broadway-yard.ts'
+import {collegePowerGap,collegeTracks} from './broadway-yard.ts'
+import {jeromeJunction,jeromeGap} from '../nyc-jerome-yard.ts'
+import {jeromeTracks} from './jerome-yard.ts'
+import {yard as westchesterYard,here,switchGap} from '../nyc-westchester-yard.ts'
+import {westchesterTracks} from './pelham-yard.ts'
+import {wakefield,wtDivide,wtTower} from '../nyc-wakefield.ts'
+import {dyre} from '../nyc-dyre.ts'
+import {dyreGap,dyreTracks} from './dyre-junction.ts'
+import {dyrePortal,irtSubway} from './dyre-tunnel.ts'
+import {nereidTower} from './wakefield-tower.ts'
+import {wakefieldFan} from './wakefield-fan.ts'
+import {wakefieldGap,wakefieldRails} from './wakefield-el.ts'
+import {yardFan} from './pelham-storage.ts'
 import {plazaCuts,plazaSection} from './queensboro.ts'
 import {plazaRunning} from '../nyc-plaza.ts'
 import {crossovers} from '../nyc-crossovers.ts'
-import {crossingDetail} from './nyc-points.ts'
-import {junctionAt,junctionPlan} from '../nyc-junctions.ts'
+import {disused} from '../nyc-disused.ts'
+import {oldElevated} from './old-el.ts'
+import {fultonEl} from './fulton-el.ts'
+import {jamaicaRails} from './jamaica-yard.ts'
+import {churchAt,churchCuts} from '../nyc-church-yard.ts'
+import {churchRails,churchPowerGap} from './church-yard.ts'
+import {descent,jamaicaCuts,yardRamp} from '../nyc-jamaica-yard.ts'
+import {bedfordFork} from './ind-tails.ts'
+import {pitkinAt} from '../nyc-pitkin.ts'
+import {pitkinFork} from './pitkin.ts'
+import {libertyLeads} from './liberty-leads.ts'
+import {rockawayJunction} from './rockaway-junction.ts'
+import {bedfordLevel} from '../nyc-ind-tails.ts'
+import {culverCuts,culver,culverDistance} from '../nyc-culver.ts'
+import {culverTracks} from './culver-cut.ts'
+import {provisions} from '../nyc-provisions.ts'
+import {emptySeaBeachRoad,stationPoints} from '../nyc-station-points.ts'
+import {crossingDetail,stationPointDetail} from './nyc-points.ts'
+import {brightonCuts,emptyBrightonRoad,prospectMouth,shuttleCross} from '../nyc-brighton.ts'
+import {beachCuts,beachPowerGap} from '../nyc-brighton-yard.ts'
+import {prospectBores,shuttleTurnout} from './brighton-tunnel.ts'
+import {sidingAt,sidingCuts,sidingGap} from '../nyc-sidings.ts'
+import {sidingDetail} from './nyc-sidings.ts'
+import {fortSection} from './fort-washington-tracks.ts'
+import {washington} from '../nyc-fort-washington.ts'
+import {junctionAt,junctionPlan,branchLevel} from '../nyc-junctions.ts'
 import {junctionTrack} from './nyc-junction.ts'
 import {sump} from './nyc-cut-cover.ts'
 import {tunnelFinish} from './nyc-tunnel-finish.ts'
@@ -16,9 +71,12 @@ import {citySpans,spanAt} from '../nyc-land.ts'
 import {bridgeSection} from './nyc-bridges.ts'
 import {openTrack,cityPortal,streetScene,elevatedTrack} from './nyc-open.ts'
 import {terminalConcourse,terminalLimits,terminalCuts,terminalPowerGap,terminalRail} from './nyc-terminal.ts'
-import {crossover,eighthEnd,innerVoid,outerRail,railElevation,splitBroadway,switchProgress,trackCuts,trunk} from '../nyc-trackwork.ts'
+import {broadwayGap,crossover,eighthEnd,innerVoid,outerRail,railElevation,splitBroadway,switchProgress,trackCuts,trunk} from '../nyc-trackwork.ts'
 import {bridgeApproaches,section,trackOffsets} from '../union.ts'
 import {forkDistance,forkRail} from '../nyc-canarsie-fork.ts'
+import {ayToe,ayAnchor,canarsieU} from '../nyc-canarsie-yard.ts'
+import {canarsieFan} from './canarsie-yard.ts'
+import {batteryAt,ferryLeads} from './battery-junction.ts'
 import {Batch,tint} from './geometry.ts'
 import {guardSurface,railSeat,runningSurface,slabChannel} from './rail-seats.ts'
 import {ballastBed,tiePitch as pitch} from './track-ballast.ts'
@@ -139,8 +197,8 @@ function broadwaySwitch(b:Batch,a:number,z:number){
   const c=b.course
   for(const left of [false,true]){
     const at=(d:number)=>{
-      const t=switchProgress(trunk(c,d)),relative=c.line.code==='NYCN'?t:0
-      return 3.86*(relative+(left?t-3:-t))
+      const u=trunk(c,d),t=switchProgress(u),relative=c.line.code==='NYCN'?t:0
+      return broadwayGap(u)*(relative+(left?t-2:-t))-(left?3.86:0)
     }
     railsAt(b,a,z,false,false,false,at,0,true)
     interval(a,z,pitch,(d,i)=>{
@@ -166,14 +224,52 @@ function broadwaySwitch(b:Batch,a:number,z:number){
 
 export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
   const b=new Batch(c,kit,'Track '+Math.round(a))
+  if(c.line.code==='NYC1')upperShops(b,a,z)
   const split:number[]=[a,z]
+  if(c.line.code==='NYCL'){
+    const base=c.dir>0?c.length:0
+    const toe=base+c.dir*ayToe,anchor=base+c.dir*ayAnchor
+    if(toe>a&&toe<z)split.push(toe)
+    if(a<=anchor&&anchor<z)canarsieFan(b)
+  }
   const transitions:number[]=[]
+  const points=stationPoints(c).filter(p=>p.a<z&&a<p.z)
   const limits=c.line.nyc?terminalLimits(c):undefined
+  const harlem=alley(c)
+  if(harlem)for(const d of harlem.cuts)if(a<d&&d<z)split.push(d)
+  const fort=washington(c)
+  if(fort)for(const d of fort.cuts)if(a<d&&d<z)split.push(d)
+  const jerome=jeromeJunction(c)
+  if(jerome)for(const d of jerome.cuts)if(a<d&&d<z)split.push(d)
+  const westchester=westchesterYard(c)
+  const nereid=wakefield(c)
+  const branch5=dyre(c)
+  if(branch5)for(const d of branch5.cuts)if(a<d&&d<z)split.push(d)
+  if(nereid){
+    for(const d of nereid.cuts)if(a<d&&d<z)split.push(d)
+    const d=nereid.mark-nereid.k*wtDivide
+    if(a<=d&&d<z)wakefieldFan(b,nereid)
+    const tower=nereid.mark-nereid.k*wtTower
+    if(a<=tower&&tower<z)nereidTower(b,nereid)
+  }
+  if(westchester)for(const d of westchester.cuts)if(a<d&&d<z)split.push(d)
+  if(westchester){
+    const d=westchester.mark-westchester.k*336
+    if(a<=d&&d<z)yardFan(b,westchester)
+  }
   if(limits){
+    for(const d of provisions(c).cuts)if(d>a&&d<z)split.push(d)
+    sidingCuts(c,a,z,split)
+    beachCuts(c,a,z,split)
+    rogersCuts(c,a,z,split)
+    archerCuts(c,a,z,split)
+    jamaicaCuts(c,a,z,split)
+    churchCuts(c,a,z,split)
+    flatbushCuts(c,a,z,split)
     coneyCuts(c,a,z,split)
     plazaCuts(c,a,z,split)
     for(const d of junctionPlan(c).cuts)if(d>a&&d<z)split.push(d)
-    for(const section of crossovers(c))for(const d of [section.a,section.z])if(d>a&&d<z)split.push(d)
+    for(const section of [...crossovers(c),...points])for(const d of [section.a,section.z])if(d>a&&d<z)split.push(d)
     for(const u of [limits.start,limits.end,...terminalCuts(c)])if(u>a&&u<z)split.push(u)
     for(const {cut} of bridgeApproaches(c))if(cut>a&&cut<z)split.push(cut)
     for(const span of citySpans(c))for(const u of [span.from,span.to,span.shore,span.farShore])
@@ -182,10 +278,25 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
   for(const {from,to,begin,end} of tubeSections(c))for(const u of [begin,from,from+portalView,to-portalView,to,end])
     if(u>a&&u<z)split.push(u)
   if(c.stations[0].nyc)for(const u of trackCuts(c))if(u>a&&u<z)split.push(u)
+  if(c.stations[0].nyc)for(const u of disused(c).cuts)if(u>a&&u<z)split.push(u)
   for(const [index,st] of c.scenery.entries()){
     if(st.nyc){
       const {a:start,z:end}=section(st)
       const next=c.scenery[index+1]
+      if(st.nyc.id==='D26')brightonCuts(st,c,a,z,split)
+      if(st.nyc.id==='B12')culverCuts(c,st,a,z,split)
+      if(st.nyc.id==='720')for(const u of [huntersBridge,huntersEnd]){
+        const d=st.d-c.dir*u
+        if(d>a&&d<z)split.push(d)
+      }
+      if(st.nyc.id==='F38')for(const s of [westLead,leadHeel]){
+        const d=st.d+c.dir*s
+        if(a<d&&d<z)split.push(d)
+      }
+      if(st.nyc.id==='213')for(const u of yardLimits){
+        const d=st.d-c.dir*u
+        if(d>a&&d<z)split.push(d)
+      }
       if(st.nyc.id==='L20')for(const u of [-424,-326,-320,-309,231,259,330,470]){
         const d=st.d+c.dir*u
         if(d>a&&d<z)split.push(d)
@@ -230,6 +341,28 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
         if(outside)streetScene(b,start,end,true)
         continue
       }
+      if(st.nyc.id==='G05'&&c.archer&&c.archer.k*(mid-c.archer.edge)>0){
+        archerTail(b,c.archer,st.nyc.level==='upper',start,end,
+          (a,z,x,feed)=>railsAt(b,a,z,false,false,false,x,feed))
+        continue
+      }
+      if(st.nyc.id==='F01'&&!platform&&hillsideSection(b,start,end,
+        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
+      if((st.nyc.id==='A02'||st.nyc.id==='A03')&&indInwoodSection(b,start,end,points,
+        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
+      if(harlem&&harlemSection(b,harlem,start,end,points,
+        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
+      if(fort&&fortSection(b,start,end,points,
+        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
+      if(archerSection(b,start,end,
+        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
+      if(rogersSection(b,start,end,
+        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
+      if((c.line.code==='NYC7'||c.line.code==='NYC7X')&&coronaSection(b,start,end,
+        (x,feed,points)=>railsAt(b,start,end,false,true,true,x,feed,points))){
+        streetScene(b,start,end,false)
+        continue
+      }
       const coney=coneyRunning(c,mid)
       if(coney&&Math.abs(mid-coney.st.d)>coney.st.half){
         coneySection(b,start,end,coney)
@@ -249,7 +382,18 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
       const crossoverHere=splitBroadway(c)&&u>crossover[0]&&u<crossover[1]&&c.line.code!=='NYCQ'&&(!!c.line.nyc||c.line.stops[0].code==='R11')
       const side=site.section[0]==='S'
       const cross=crossovers(c).find(x=>x.a<mid&&mid<x.z)
-      const arms=junctionAt(c,mid)
+      const ramp=yardRamp(c,mid)
+      const church=churchAt(c,mid)
+      const turnout=ramp&&descent(ramp,mid)<0
+      const siding=sidingAt(c,mid)
+      const shuttle=shuttleCross(c,st,mid)
+      const empty=st.nyc.id[0]==='N'?emptySeaBeachRoad(st.nyc.id,(st.d-mid)*c.dir-st.half,c.dir):
+        emptyBrightonRoad(c,st,mid)
+      const yard=east180Junction(st.nyc.id,(st.d-mid)*c.dir)
+      const college=st.nyc.id==='115'||st.nyc.id==='114'?upperWest(c):undefined
+      const extras=points.filter(q=>q.a<mid&&mid<q.z)
+      // Inside Carroll the station itself encloses the rising pair.
+      const arms=platform&&st.nyc.id==='F21'?[]:junctionAt(c,mid)
       // Planks, ballast, rails and fittings project onto the same few
       // cross-sections. Resolve junctions once for each distance in a span.
       const axes=new Map<number,number[]>([[mid,rails]])
@@ -258,21 +402,61 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
         if(!row){row=trackOffsets(c,d,st,mid);axes.set(d,row)}
         return row
       }
+      if((st.nyc.id==='A61'||st.nyc.id==='A63'||st.nyc.id==='H01')&&
+        rockawayJunction(b,start,end,positions,(x,feed,points)=>railsAt(b,start,end,false,true,true,x,feed,points))){
+        streetScene(b,start,end,false)
+        continue
+      }
+      let northern=st.nyc.id==='101'||st.nyc.id==='109'?inwoodSwitch(b,start,end,positions,
+        x=>railsAt(b,start,end,false,true,true,x,0,true)):0
+      if(c.line.code==='NYC1')northern|=yardSpurs(b,start,end,
+        (x,feed,points)=>railsAt(b,start,end,false,true,true,x,feed,points))
       const tube=tubeAt(c,mid)
       const enclosed=tube&&insideBore(tube,mid)
+      const battery=batteryAt(c,mid)
+      if(battery)ferryLeads(b,battery,start,end,proportions(c).roof,
+        (x,power,points)=>railsAt(b,start,end,false,false,false,x,power,points))
+      const westEnd=st.nyc.id==='B12'&&culverDistance(c,st,mid)
+      if(westEnd&&westEnd>st.half&&westEnd<culver.points)
+        culverTracks(b,st,start,end,positions,(x,points)=>railsAt(b,start,end,false,false,true,x,0,points))
+      const leads=pitkinAt(c,mid)
+      const extension=leads&&pitkinFork(b,leads,start,end,positions,
+        x=>railsAt(b,start,end,false,false,false,x,0,true))
+      const forked=st.nyc.id==='G33'&&bedfordFork(b,st,start,end,positions,
+        x=>railsAt(b,start,end,false,false,false,x,0,true))
+      const avenueX=st.nyc.id==='F38'&&avenueXTurnouts(b,start,end,st,
+        (x,power,points)=>railsAt(b,start,end,false,true,true,x,power,points))
+      if(st.nyc.id==='A57'||st.nyc.id==='A65')northern|=libertyLeads(b,start,end,positions,
+        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points))
       for(let i=0;i<rails.length;i++){
-        if(enclosed&&rails[i]!==0)continue
+        if(enclosed&&rails[i]!==0||forked&&(i===1||i===2)||extension&&(i===2||i===3))continue
         const offset=(d:number)=>positions(d)[i]
         if(limits&&!terminalRail(c,mid,i))continue
-        const noPower=arms.some(p=>p.kind==='merge'&&p.target===i)
-        const power=crossoverHere||cross||noPower||limits&&terminalPowerGap(c,mid,i)?0:side?(i===0?-1:1):i%2===0?1:-1
+        // The third road continues into the storage fan on its own
+        // alignment once it leaves the pair of running tracks.
+        if(st.nyc.id==='L28'&&i===(c.dir>0?2:0)&&canarsieU(c,mid)>=ayToe)continue
+        if(i===empty){
+          roadbed(b,start,end,offset,deck,outside,(c.line.train.gauge+.068)*.5)
+          continue
+        }
+        const branch=jerome&&i===(c.dir>0?0:2)&&jeromeGap(jerome,mid)||
+          branch5&&dyreGap(branch5,mid)||
+          nereid&&wakefieldGap(nereid,mid,i)||
+          westchester&&switchGap(here(westchester,mid),i,c.dir)||
+          avenueX&&i===(c.dir>0?0:rails.length-1)
+        const noPower=bay50Power(c,mid,i)||(northern&(1<<i))!==0||battery?.switches||turnout||yard||branch||shuttle||church&&churchPowerGap(church,mid,i)||
+          college&&collegePowerGap(college,mid,i)||beachPowerGap(c,mid,i)||siding&&sidingGap(siding,mid,i)||arms.some(p=>p.kind==='merge'&&p.target===i)||extras.some(q=>q.i===i||q.j===i)
+        const splitCulver=westEnd&&westEnd>culver.fork&&westEnd<culver.points
+        const power=crossoverHere||cross||noPower||splitCulver||extension||limits&&terminalPowerGap(c,mid,i)?0:side?(i===0?-1:1):i%2===0?1:-1
         if(!outerRail(i)&&innerVoid(c,mid))continue
         const connection=arms.find(p=>p.index===i)
         if(connection){
           if(connection.kind==='merge'&&connection.into*(mid-connection.cut)>0)
             roadbed(b,start,end,offset,deck,outside,(c.line.train.gauge+.068)*.5)
-          junctionTrack(b,connection,start,end,positions,
+          const build=()=>junctionTrack(b,connection,start,end,positions,
             (x,feed,points)=>railsAt(b,start,end,false,deck,outside,x,feed,points),outside,power,proportions(c).roof)
+          if(connection.key==='G32/G33')b.grade(d=>bedfordLevel(c,st,d,mid),build)
+          else build()
           continue
         }
         const fork=i===1?forkDistance(c,mid):undefined
@@ -287,8 +471,44 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
           b.grade(d=>railElevation(c,d,i,mid),draw)
         else draw()
       }
-      if(crossoverHere)broadwaySwitch(b,start,end)
+      if(!outside)jamaicaRails(b,start,end,ramp,positions,
+        (x,power,points)=>railsAt(b,start,end,false,false,false,x,power,points))
+      if(church)churchRails(b,start,end,church,positions,
+        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points))
+      if(college)collegeTracks(b,start,end,college,positions,
+        (x,power,points)=>railsAt(b,start,end,false,false,false,x,power,points))
+      if(jerome)jeromeTracks(b,start,end,jerome,
+        (x,power,points)=>railsAt(b,start,end,false,true,true,x,power,points))
+      if(westchester)westchesterTracks(b,start,end,westchester,
+        (x,power,points)=>railsAt(b,start,end,false,true,true,x,power,points))
+      if(nereid)wakefieldRails(b,start,end,nereid,
+        (x,power,points)=>railsAt(b,start,end,false,true,true,x,power,points))
+      if(branch5)dyreTracks(b,start,end,branch5,
+        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points))
+      if(!platform&&!outside&&flatbushBores(b,start,end,positions))continue
+      if(shuttle)shuttleTurnout(b,start,end,shuttle,positions,
+        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points))
+      if(!outside&&st.nyc.id==='D26'&&prospectBores(b,start,end,st,positions,
+        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points)))continue
+      if(siding)sidingDetail(b,start,end,siding,positions,
+        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points),
+        x=>roadbed(b,start,end,x,deck,outside,(c.line.train.gauge+.068)*.5),
+        extras.some(p=>Math.min(p.i,p.j)===siding.pair))
+      // The full city model has both halves of the scissors on every
+      // Broadway service. Retain the running legs on the short preview.
+      if(crossoverHere&&!c.line.nyc)broadwaySwitch(b,start,end)
       if(cross)crossingDetail(b,start,end,cross,x=>railsAt(b,start,end,false,deck,outside,x,0,true))
+      // A second diagonal through the same pair of rails uses the
+      // first leg's long ties. This includes the two running F moves.
+      for(const [j,q] of extras.entries()){
+        const shared=cross&&cross.a===q.a&&cross.z===q.z||
+          extras.some((p,i)=>i<j&&p.i===q.j&&p.j===q.i&&p.a===q.a&&p.z===q.z)
+        const draw=()=>stationPointDetail(b,start,end,q,positions,x=>railsAt(b,start,end,false,deck,outside,x,0,true),!shared)
+        const relay=q.id==='A09'&&arms.find(p=>p.key==='A07/A09'&&p.index===q.i)
+        if(q.id==='204')b.grade(d=>railElevation(c,d,1),draw)
+        else if(relay)b.grade(d=>branchLevel(relay,d),draw)
+        else draw()
+      }
       const atWilson=(mid-st.d)*c.dir
       if(st.nyc.id==='L20'&&atWilson> -424&&atWilson<470){
         if(outside)wilsonGround(b,start,end,st,platform)
@@ -306,6 +526,8 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
           if(!(platform&&(st.nyc.id==='D42'||st.nyc.id==='D43'))&&
              (!span||span.kind!=='gowanus'||mid<span.shore||mid>span.farShore))streetScene(b,start,end,false)
         }
+      }else if(!platform&&(st.nyc.id==='504'||st.nyc.id==='505')){
+        irtSubway(b,start,end,positions)
       }else if(!platform&&(!limits||!terminalConcourse(c,mid))&&!shuttleBores(b,start,end,st))tunnel(b,start,end,false)
       continue
     }
@@ -320,8 +542,18 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
       else viaduct(b,start,end,gapAt)
     }
   }
+  if(c.line.nyc)oldElevated(b,a,z)
+  if(c.line.code==='NYCL')fultonEl(b,a,z)
   for(const d of transitions){
-    if(c.line.nyc)cityPortal(b,d)
+    if(c.line.nyc){
+      const st=c.nearestScenery(d)
+      if(st.nyc?.id==='504'||st.nyc?.id==='505'){
+        dyrePortal(b,d,st.nyc.id==='505')
+        continue
+      }
+      if(st.nyc?.id==='D26'&&Math.abs((st.d-d)*c.dir-prospectMouth)<.01)continue
+      cityPortal(b,d)
+    }
     else portal(b,d,isTube(c,d))
   }
   return b.finish(!c.tunnel(a)||!c.tunnel(z-.001)||transitions.length>0)

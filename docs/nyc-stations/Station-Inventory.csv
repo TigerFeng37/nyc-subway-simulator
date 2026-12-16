@@ -1,0 +1,494 @@
+Interior priority,First-pass order,Borough,Station,Services,Line,GTFS stops,MTA station ID,Complex ID,Circulation model,Shared stair basis,Model weekday entries per complex,Platform layout from atlas,Game query
+1,1,Manhattan,47-50 Sts-Rockefeller Ctr,B D F M,6th Av - Culver,D15,225,225,Shared platform access,Entrance-based fit,46737,2 islands · 4 tracks,?line=B&station=D15&dir=1
+1,2,Brooklyn,DeKalb Av,B Q R,Broadway - Brighton,R30,26,26,Shared platform access,Entrance-based fit,21736,2 islands · 4 boarding tracks plus 2 central bypass tracks,?line=R&station=R30&dir=1
+1,3,Queens,Queens Plaza,E F R,Queens Blvd,G21,273,273,Shared platform access,Entrance-based fit,16908,2 islands · 4 tracks,?line=E&station=G21&dir=1
+1,4,Manhattan,23 St,F M,6th Av - Culver,D18,228,228,Shared platform access,Entrance-based fit,25029,"2 side platforms flank local tracks. PATH between the tracks, with separate express tunnels below.",?line=F&station=D18&dir=1
+1,5,Manhattan,68 St-Hunter College,6,Lexington Av,628,399,399,Shared platform access,Station offsets,23133,2 side platforms · 2 tracks,?line=6&station=628&dir=1
+1,6,Manhattan,77 St,6,Lexington Av,627,398,398,Shared platform access,Entrance-based fit,24641,2 side platforms · 2 tracks,?line=6&station=627&dir=1
+1,7,Manhattan,Grand St,B D,6th Av - Culver,D22,231,231,Shared platform access,Entrance-based fit,19015,2 side platforms · 2 tracks,?line=B&station=D22&dir=1
+1,8,Manhattan,23 St,C E,8th Av - Fulton St,A30,165,165,Shared platform access,Entrance-based fit,18179,2 side platforms · 4 tracks,?line=C&station=A30&dir=1
+1,9,Manhattan,Bowling Green,4 5,Lexington Av,420,414,414,Shared platform access,Entrance-based fit,16833,Active downtown island and uptown side platform · 2 running tracks. Former shuttle area on the west.,?line=4&station=420&dir=1
+1,10,Manhattan,Canal St,A C E,8th Av - Fulton St,A34,169,169,Shared platform access,Entrance-based fit,15034,2 islands · 4 tracks,?line=A&station=A34&dir=1
+2,,Manhattan,96 St,6,Lexington Av,625,396,396,Shared platform access,Entrance-based fit,14965,2 side platforms · 2 tracks,?line=6&station=625&dir=1
+2,,Manhattan,Spring St,C E,8th Av - Fulton St,A33,168,168,Shared platform access,Entrance-based fit,14152,2 side platforms · 4 tracks,?line=C&station=A33&dir=1
+2,,Manhattan,Wall St,4 5,Lexington Av,419,413,413,Shared platform access,Entrance-based fit,13911,2 side platforms · 2 tracks,?line=4&station=419&dir=1
+2,,Brooklyn,Flatbush Av-Brooklyn College,2 5,Nostrand,247,359,359,Shared platform access,Entrance-based fit,13760,2 side platforms · 2 tracks,?line=2&station=247&dir=1
+2,,Manhattan,2 Av,F,6th Av - Culver,F14,232,232,Shared platform access,Station offsets,13664,2 islands · 4 tracks · 2 in regular service,?line=F&station=F14&dir=1
+2,,Manhattan,Houston St,1,Broadway - 7Av,134,324,324,Shared platform access,Entrance-based fit,13250,2 side platforms · 4 tracks,?line=1&station=134&dir=1
+2,,Brooklyn,36 St,D N R,4th Av,R36,32,32,Shared platform access,Entrance-based fit,12971,2 islands · 4 tracks,?line=R&station=R36&dir=1
+2,,Manhattan,East Broadway,F,6th Av - Culver,F16,234,234,Shared platform access,Entrance-based fit,12333,1 island · 2 tracks,?line=F&station=F16&dir=1
+2,,Queens,Astoria-Ditmars Blvd,N W,Astoria,R01,1,1,Shared platform access,Entrance-based fit,12091,1 island · 2 tracks,?line=N&station=R01&dir=1
+2,,Manhattan,125 St,2 3,Lenox - White Plains Rd,225,439,439,Shared platform access,Entrance-based fit,11865,2 side platforms · 2 tracks,?line=2&station=225&dir=1
+2,,Manhattan,23 St,1,Broadway - 7Av,130,320,320,Shared platform access,Entrance-based fit,11753,2 side platforms · 4 tracks,?line=1&station=130&dir=1
+2,,Manhattan,28 St,1,Broadway - 7Av,129,319,319,Shared platform access,Entrance-based fit,11379,2 side platforms · 4 tracks,?line=1&station=129&dir=1
+2,,Queens,30 Av,N W,Astoria,R04,3,3,Shared platform access,Entrance-based fit,11104,2 side platforms · 3 tracks · 2 in regular service,?line=N&station=R04&dir=1
+2,,Brooklyn,59 St,N R,4th Av,R41,35,35,Shared platform access,Station offsets,10870,2 islands · 4 tracks,?line=R&station=R41&dir=1
+2,,Manhattan,Christopher St-Stonewall,1,Broadway - 7Av,133,323,323,Shared platform access,Entrance-based fit,10718,2 side platforms · 4 tracks,?line=1&station=133&dir=1
+2,,Manhattan,116 St,6,Lexington Av,622,393,393,Shared platform access,Entrance-based fit,10662,2 side platforms · 2 tracks,?line=6&station=622&dir=1
+2,,Brooklyn,DeKalb Av,L,Canarsie,L16,127,127,Shared platform access,Entrance-based fit,10614,2 side platforms · 2 tracks,?line=L&station=L16&dir=1
+2,,Brooklyn,Marcy Av,M J Z,Jamaica,M16,101,101,Shared platform access,Station offsets,10550,2 side platforms · 3 tracks,?line=M&station=M16&dir=1
+2,,Brooklyn,Myrtle Av,M J Z,Jamaica,M11,97,97,Shared platform access,Mapped landings,10074,2 lower islands and 3 tracks · fragment of closed Myrtle upper deck,?line=M&station=M11&dir=1
+2,,Brooklyn,Canarsie-Rockaway Pkwy,L,Canarsie,L29,138,138,Shared platform access,Entrance-based fit,9840,1 island · 2 tracks,?line=L&station=L29&dir=1
+2,,Queens,Steinway St,M R,Queens Blvd,G19,271,271,Shared platform access,Entrance-based fit,9501,2 side platforms · 2 tracks,?line=M&station=G19&dir=1
+2,,Brooklyn,Greenpoint Av,G,Crosstown,G26,283,283,Shared platform access,Entrance-based fit,9258,2 side platforms · 2 tracks,?line=G&station=G26&dir=1
+2,,Brooklyn,8 Av,N,Sea Beach,N02,71,71,Shared platform access,Entrance-based fit,8617,2 side platforms · 4 trackways. Check inner rail continuity and out-of-service sections locally.,?line=N&station=N02&dir=1
+2,,Queens,Astoria Blvd,N W,Astoria,R03,2,2,Shared platform access,Entrance-based fit,8434,2 islands · 3 tracks · 2 in regular service,?line=N&station=R03&dir=1
+2,,Queens,21 St-Queensbridge,M,63rd St,B04,221,221,Shared platform access,Entrance-based fit,8133,2 side platforms · 2 tracks,?line=M&station=B04&dir=1
+2,,Brooklyn,Bedford-Nostrand Avs,G,Crosstown,G33,289,289,Shared platform access,Entrance-based fit,7431,2 islands · 3 tracks · 2 in regular service,?line=G&station=G33&dir=1
+2,,Queens,46 St,M R,Queens Blvd,G18,270,270,Shared platform access,Entrance-based fit,6881,2 side platforms · 2 tracks,?line=M&station=G18&dir=1
+2,,Bronx,Tremont Av,B D,Concourse,D07,215,215,Shared platform access,Entrance-based fit,6160,2 islands · 3 tracks,?line=B&station=D07&dir=1
+2,,Bronx,Fordham Rd,B D,Concourse,D05,213,213,Shared platform access,Entrance-based fit,5844,2 islands · 3 tracks,?line=B&station=D05&dir=1
+2,,Manhattan,Broad St,J Z,Jamaica,M23,107,107,Shared platform access,Entrance-based fit,5107,2 side platforms · 2 tracks,?line=J&station=M23&dir=1
+2,,Manhattan,City Hall,R W,Broadway,R24,20,20,Shared platform access,Entrance-based fit,5033,Upper island between 2 tracks · lower level with unfinished platform area and 3 trackways.,?line=R&station=R24&dir=1
+2,,Bronx,Bedford Park Blvd,B D,Concourse,D03,211,211,Shared platform access,Entrance-based fit,4727,2 islands · 3 tracks,?line=B&station=D03&dir=1
+2,,Brooklyn,9 Av,D,West End,B12,59,59,Shared platform access,Entrance-based fit,4577,"Upper pair of islands and 3 tracks · former Culver level below, 2 disused islands and 3 track positions",?line=D&station=B12&dir=1
+2,,Bronx,Norwood-205 St,D,Concourse,D01,210,210,Shared platform access,Entrance-based fit,4509,1 island · 2 tracks,?line=D&station=D01&dir=1
+2,,Brooklyn,Bay Ridge-95 St,R,4th Av,R45,39,39,Shared platform access,Entrance-based fit,4476,1 island · 2 tracks,?line=R&station=R45&dir=1
+2,,Brooklyn,Kings Hwy,N,Sea Beach,N08,77,77,Shared platform access,Entrance-based fit,4437,2 side platforms · 4 trackways. Check inner rail continuity and out-of-service sections locally.,?line=N&station=N08&dir=1
+2,,Brooklyn,New Lots Av,3,Eastern Pky,257,352,352,Shared platform access,Entrance-based fit,3712,1 island · 2 tracks,?line=3&station=257&dir=1
+2,,Queens,Far Rockaway-Mott Av,A,Rockaway,H11,209,209,Shared platform access,Entrance-based fit,3583,1 island · 2 tracks,?line=A&station=H11&dir=1
+2,,Queens,Middle Village-Metropolitan Av,M,Myrtle Av,M01,108,108,Shared platform access,Entrance-based fit,3353,1 island · 2 tracks,?line=M&station=M01&dir=1
+2,,Queens,65 St,M R,Queens Blvd,G15,268,268,Shared platform access,Entrance-based fit,2973,2 side platforms · 4 tracks,?line=M&station=G15&dir=1
+2,,Manhattan,Harlem-148 St,3,Lenox - White Plains Rd,301,436,436,Shared platform access,Entrance-based fit,2270,1 island · 2 tracks,?line=3&station=301&dir=1
+2,,Brooklyn,86 St,N,Sea Beach,N10,79,79,Shared platform access,Mapped landings,1556,2 side platforms · 4 trackways. Check inner rail continuity and out-of-service sections locally.,?line=N&station=N10&dir=1
+2,,Queens,Rockaway Park-Beach 116 St,A S,Rockaway,H15,203,203,Shared platform access,Entrance-based fit,427,1 island · 2 tracks,?line=SR&station=H15&dir=1
+2,,Queens,Broad Channel,A S,Rockaway,H04,199,199,Shared platform access,Station offsets,217,2 side platforms · 2 tracks,?line=A&station=H04&dir=1
+3,,Manhattan,103 St,6,Lexington Av,624,395,395,Shared platform access,Entrance-based fit,9970,2 side platforms · 4 tracks,?line=6&station=624&dir=1
+3,,Queens,Broadway,N W,Astoria,R05,4,4,Shared platform access,Entrance-based fit,9829,2 side platforms · 3 tracks · 2 in regular service,?line=N&station=R05&dir=1
+3,,Brooklyn,86 St,R,4th Av,R44,38,38,Shared platform access,Entrance-based fit,9291,1 island · 2 tracks,?line=R&station=R44&dir=1
+3,,Brooklyn,Nassau Av,G,Crosstown,G28,284,284,Shared platform access,Entrance-based fit,9067,2 side platforms · 2 tracks,?line=G&station=G28&dir=1
+3,,Manhattan,110 St,6,Lexington Av,623,394,394,Shared platform access,Entrance-based fit,8775,2 side platforms · 4 tracks,?line=6&station=623&dir=1
+3,,Manhattan,57 St,M,6th Av - Culver,B10,224,224,Shared platform access,Entrance-based fit,8704,1 island · 2 tracks,?line=M&station=B10&dir=1
+3,,Brooklyn,Graham Av,L,Canarsie,L11,122,122,Shared platform access,Entrance-based fit,8392,2 side platforms · 2 tracks,?line=L&station=L11&dir=1
+3,,Manhattan,135 St,2 3,Lenox - White Plains Rd,224,438,438,Shared platform access,Entrance-based fit,8378,2 side platforms · 3 tracks · 2 in regular service,?line=2&station=224&dir=1
+3,,Brooklyn,53 St,R,4th Av,R40,34,34,Shared platform access,Entrance-based fit,7760,2 side platforms · 4 tracks,?line=R&station=R40&dir=1
+3,,Brooklyn,Union St,R,4th Av,R32,28,28,Shared platform access,Entrance-based fit,7708,2 side platforms · 4 tracks,?line=R&station=R32&dir=1
+3,,Brooklyn,Jefferson St,L,Canarsie,L15,126,126,Shared platform access,Entrance-based fit,7686,2 side platforms · 2 tracks,?line=L&station=L15&dir=1
+3,,Brooklyn,Church Av,2 5,Nostrand,244,356,356,Shared platform access,Entrance-based fit,7553,2 side platforms · 2 tracks,?line=2&station=244&dir=1
+3,,Brooklyn,Winthrop St,2 5,Nostrand,243,355,355,Shared platform access,Entrance-based fit,7159,2 side platforms · 2 tracks,?line=2&station=243&dir=1
+3,,Manhattan,18 St,1,Broadway - 7Av,131,321,321,Shared platform access,Entrance-based fit,7121,2 side platforms · 4 tracks,?line=1&station=131&dir=1
+3,,Manhattan,116 St,2 3,Lenox - White Plains Rd,226,440,440,Shared platform access,Entrance-based fit,7102,2 side platforms · 2 tracks,?line=2&station=226&dir=1
+3,,Brooklyn,Bay Ridge Av,R,4th Av,R42,36,36,Shared platform access,Entrance-based fit,6792,2 side platforms · 2 tracks,?line=R&station=R42&dir=1
+3,,Brooklyn,45 St,R,4th Av,R39,33,33,Shared platform access,Entrance-based fit,6769,2 side platforms · 4 tracks,?line=R&station=R39&dir=1
+3,,Brooklyn,Flushing Av,M J,Jamaica,M12,98,98,Shared platform access,Entrance-based fit,6718,2 side platforms · 3 tracks,?line=M&station=M12&dir=1
+3,,Queens,Halsey St,L,Canarsie,L19,129,129,Shared platform access,Entrance-based fit,6710,2 side platforms · 2 tracks,?line=L&station=L19&dir=1
+3,,Brooklyn,Morgan Av,L,Canarsie,L14,125,125,Shared platform access,Entrance-based fit,6648,2 side platforms · 2 tracks,?line=L&station=L14&dir=1
+3,,Manhattan,Rector St,1,Broadway - 7Av,139,329,329,Shared platform access,Entrance-based fit,6460,2 side platforms · 2 tracks,?line=1&station=139&dir=1
+3,,Brooklyn,Fulton St,G,Crosstown,G36,292,292,Shared platform access,Entrance-based fit,6187,2 side platforms · 2 tracks,?line=G&station=G36&dir=1
+3,,Brooklyn,Montrose Av,L,Canarsie,L13,124,124,Shared platform access,Entrance-based fit,6121,2 side platforms · 2 tracks,?line=L&station=L13&dir=1
+3,,Manhattan,110 St-Malcolm X Plaza,2 3,Lenox - White Plains Rd,227,441,441,Shared platform access,Entrance-based fit,6006,1 island · 2 tracks,?line=2&station=227&dir=1
+3,,Queens,Northern Blvd,M R,Queens Blvd,G16,269,269,Shared platform access,Entrance-based fit,5816,"2 local tracks at the platforms, with the express pair below.",?line=M&station=G16&dir=1
+3,,Queens,36 Av,N W,Astoria,R06,5,5,Shared platform access,Entrance-based fit,5753,2 side platforms · 3 tracks · 2 in regular service,?line=N&station=R06&dir=1
+3,,Bronx,167 St,B D,Concourse,D10,218,218,Shared platform access,Entrance-based fit,5714,2 side platforms · 3 tracks,?line=B&station=D10&dir=1
+3,,Manhattan,Franklin St,1,Broadway - 7Av,136,326,326,Shared platform access,Entrance-based fit,5415,2 side platforms · 4 tracks,?line=1&station=136&dir=1
+3,,Brooklyn,Bay Pkwy,N,Sea Beach,N07,76,76,Shared platform access,Entrance-based fit,5362,2 side platforms · 4 trackways. Check inner rail continuity and out-of-service sections locally.,?line=N&station=N07&dir=1
+3,,Brooklyn,Clinton-Washington Avs,G,Crosstown,G35,291,291,Shared platform access,Entrance-based fit,5310,2 side platforms · 2 tracks,?line=G&station=G35&dir=1
+3,,Manhattan,Rector St,R W,Broadway,R26,22,22,Shared platform access,Entrance-based fit,5257,2 side platforms · 2 tracks,?line=R&station=R26&dir=1
+3,,Brooklyn,Fort Hamilton Pkwy,N,Sea Beach,N03,72,72,Shared platform access,Entrance-based fit,5249,2 side platforms · 4 trackways. Check inner rail continuity and out-of-service sections locally.,?line=N&station=N03&dir=1
+3,,Brooklyn,Prospect Av,R,4th Av,R34,30,30,Shared platform access,Entrance-based fit,5236,2 side platforms · 4 tracks,?line=R&station=R34&dir=1
+3,,Brooklyn,Gates Av,J Z,Jamaica,J30,95,95,Shared platform access,Entrance-based fit,5225,2 side platforms · 3 tracks · 2 in regular service,?line=J&station=J30&dir=1
+3,,Brooklyn,Newkirk Av-Little Haiti,2 5,Nostrand,246,358,358,Shared platform access,Entrance-based fit,5151,2 side platforms · 2 tracks,?line=2&station=246&dir=1
+3,,Manhattan,Canal St,1,Broadway - 7Av,135,325,325,Shared platform access,Entrance-based fit,5096,2 side platforms · 4 tracks,?line=1&station=135&dir=1
+3,,Brooklyn,Grand St,L,Canarsie,L12,123,123,Shared platform access,Entrance-based fit,5078,2 side platforms · 2 tracks,?line=L&station=L12&dir=1
+3,,Queens,Fresh Pond Rd,M,Myrtle Av,M04,109,109,Shared platform access,Mapped landings,5065,1 island · 2 tracks,?line=M&station=M04&dir=1
+3,,Brooklyn,Halsey St,J,Jamaica,J29,94,94,Shared platform access,Entrance-based fit,4830,2 side platforms · 3 tracks · 2 in regular service,?line=J&station=J29&dir=1
+3,,Bronx,170 St,B D,Concourse,D09,217,217,Shared platform access,Entrance-based fit,4823,2 side platforms · 3 tracks,?line=B&station=D09&dir=1
+3,,Brooklyn,Sterling St,2 5,Nostrand,242,354,354,Shared platform access,Station offsets,4781,2 side platforms · 2 tracks,?line=2&station=242&dir=1
+3,,Brooklyn,Classon Av,G,Crosstown,G34,290,290,Shared platform access,Station offsets,4740,2 side platforms · 2 tracks,?line=G&station=G34&dir=1
+3,,Brooklyn,77 St,R,4th Av,R43,37,37,Shared platform access,Entrance-based fit,4721,2 side platforms · 2 tracks,?line=R&station=R43&dir=1
+3,,Brooklyn,Sutter Av-Rutland Rd,3,Eastern Pky,251,346,346,Shared platform access,Entrance-based fit,4697,2 side platforms · 2 tracks,?line=3&station=251&dir=1
+3,,Bronx,Kingsbridge Rd,B D,Concourse,D04,212,212,Shared platform access,Entrance-based fit,4238,2 islands · 3 tracks,?line=B&station=D04&dir=1
+3,,Brooklyn,Kosciuszko St,J,Jamaica,J31,96,96,Shared platform access,Entrance-based fit,4132,2 side platforms · 3 tracks · 2 in regular service,?line=J&station=J31&dir=1
+3,,Queens,Forest Av,M,Myrtle Av,M05,110,110,Shared platform access,Mapped landings,4112,1 island · 2 tracks,?line=M&station=M05&dir=1
+3,,Brooklyn,Myrtle-Willoughby Avs,G,Crosstown,G32,288,288,Shared platform access,Entrance-based fit,4062,2 side platforms · 2 tracks,?line=G&station=G32&dir=1
+3,,Brooklyn,Broadway,G,Crosstown,G30,286,286,Shared platform access,Entrance-based fit,3985,2 side platforms · 2 tracks,?line=G&station=G30&dir=1
+3,,Brooklyn,Beverly Rd,2 5,Nostrand,245,357,357,Shared platform access,Entrance-based fit,3942,2 side platforms · 2 tracks,?line=2&station=245&dir=1
+3,,Brooklyn,18 Av,N,Sea Beach,N05,74,74,Shared platform access,Entrance-based fit,3919,2 side platforms · 4 trackways. Check inner rail continuity and out-of-service sections locally.,?line=N&station=N05&dir=1
+3,,Brooklyn,Knickerbocker Av,M,Myrtle Av,M09,113,113,Shared platform access,Mapped landings,3856,2 side platforms · 2 tracks,?line=M&station=M09&dir=1
+3,,Brooklyn,Lorimer St,M J,Jamaica,M13,99,99,Shared platform access,Entrance-based fit,3717,2 side platforms · 3 tracks,?line=M&station=M13&dir=1
+3,,Brooklyn,Saratoga Av,3,Eastern Pky,252,347,347,Shared platform access,Entrance-based fit,3714,2 side platforms · 2 tracks,?line=3&station=252&dir=1
+3,,Brooklyn,20 Av,N,Sea Beach,N06,75,75,Shared platform access,Entrance-based fit,3697,2 side platforms · 4 trackways. Check inner rail continuity and out-of-service sections locally.,?line=N&station=N06&dir=1
+3,,Brooklyn,Central Av,M,Myrtle Av,M10,114,114,Shared platform access,Mapped landings,3679,2 side platforms · 2 tracks,?line=M&station=M10&dir=1
+3,,Queens,Woodhaven Blvd,J Z,Jamaica,J15,83,83,Shared platform access,Entrance-based fit,3675,2 side platforms · 2 tracks,?line=J&station=J15&dir=1
+3,,Bronx,138 St-Grand Concourse,4 5,Jerome Av,416,391,391,Shared platform access,Station offsets,3659,2 side platforms · 3 tracks,?line=4&station=416&dir=1
+3,,Brooklyn,Rockaway Av,3,Eastern Pky,253,348,348,Shared platform access,Entrance-based fit,3379,2 side platforms · 2 tracks,?line=3&station=253&dir=1
+3,,Queens,36 St,M R,Queens Blvd,G20,272,272,Shared platform access,Entrance-based fit,3353,2 side platforms · 4 tracks,?line=M&station=G20&dir=1
+3,,Brooklyn,25 St,R,4th Av,R35,31,31,Shared platform access,Entrance-based fit,3335,2 side platforms · 4 tracks,?line=R&station=R35&dir=1
+3,,Queens,39 Av-Dutch Kills,N W,Astoria,R08,6,6,Shared platform access,Entrance-based fit,3260,2 side platforms · 3 tracks · 2 in regular service,?line=N&station=R08&dir=1
+3,,Bronx,182-183 Sts,B D,Concourse,D06,214,214,Shared platform access,Entrance-based fit,3216,2 side platforms · 3 tracks,?line=B&station=D06&dir=1
+3,,Manhattan,Bowery,J Z,Jamaica,M19,103,103,Shared platform access,Entrance-based fit,3201,"1 island in service · 3 tracks, one disused island and a vacant trackbed.",?line=J&station=M19&dir=1
+3,,Brooklyn,Avenue U,N,Sea Beach,N09,78,78,Shared platform access,Entrance-based fit,3101,2 side platforms · 4 trackways. Check inner rail continuity and out-of-service sections locally.,?line=N&station=N09&dir=1
+3,,Brooklyn,New Lots Av,L,Canarsie,L27,136,136,Shared platform access,Entrance-based fit,3059,2 side platforms · 2 tracks,?line=L&station=L27&dir=1
+3,,Queens,75 St-Elderts Ln,J Z,Jamaica,J17,85,85,Shared platform access,Entrance-based fit,3053,2 side platforms · 2 tracks,?line=J&station=J17&dir=1
+3,,Brooklyn,Crescent St,J Z,Jamaica,J20,87,87,Shared platform access,Entrance-based fit,2977,1 island · 2 tracks,?line=J&station=J20&dir=1
+3,,Queens,85 St-Forest Pkwy,J,Jamaica,J16,84,84,Shared platform access,Entrance-based fit,2873,2 side platforms · 2 tracks,?line=J&station=J16&dir=1
+3,,Bronx,174-175 Sts,B D,Concourse,D08,216,216,Shared platform access,Entrance-based fit,2871,2 side platforms · 3 tracks,?line=B&station=D08&dir=1
+3,,Brooklyn,Flushing Av,G,Crosstown,G31,287,287,Shared platform access,Entrance-based fit,2705,2 side platforms · 2 tracks,?line=G&station=G31&dir=1
+3,,Brooklyn,Pennsylvania Av,3,Eastern Pky,255,350,350,Shared platform access,Entrance-based fit,2698,2 side platforms · 2 tracks,?line=3&station=255&dir=1
+3,,Queens,Seneca Av,M,Myrtle Av,M06,111,111,Shared platform access,Mapped landings,2563,1 island · 2 tracks,?line=M&station=M06&dir=1
+3,,Brooklyn,Van Siclen Av,J Z,Jamaica,J23,90,90,Shared platform access,Entrance-based fit,2397,1 island · 2 tracks,?line=J&station=J23&dir=1
+3,,Brooklyn,East 105 St,L,Canarsie,L28,137,137,Shared platform access,Station offsets,2279,1 island · 2 boarding tracks plus a yard stub,?line=L&station=L28&dir=1
+3,,Brooklyn,Norwood Av,J Z,Jamaica,J21,88,88,Shared platform access,Entrance-based fit,2261,1 island · 2 tracks,?line=J&station=J21&dir=1
+3,,Brooklyn,Sutter Av,L,Canarsie,L25,134,134,Shared platform access,Entrance-based fit,2256,2 side platforms · 2 tracks,?line=L&station=L25&dir=1
+3,,Brooklyn,Bushwick Av-Aberdeen St,L,Canarsie,L21,131,131,Shared platform access,Entrance-based fit,2242,2 side platforms · 2 tracks,?line=L&station=L21&dir=1
+3,,Brooklyn,Chauncey St,J Z,Jamaica,J28,93,93,Shared platform access,Entrance-based fit,2229,2 side platforms · 3 tracks · 2 in regular service,?line=J&station=J28&dir=1
+3,,Brooklyn,Livonia Av,L,Canarsie,L26,135,135,Shared platform access,Entrance-based fit,2220,2 side platforms · 2 tracks,?line=L&station=L26&dir=1
+3,,Manhattan,145 St,3,Lenox - White Plains Rd,302,437,437,Shared platform access,Entrance-based fit,2215,2 side platforms · 2 tracks,?line=3&station=302&dir=1
+3,,Brooklyn,Hewes St,M J,Jamaica,M14,100,100,Shared platform access,Entrance-based fit,2199,2 side platforms · 3 tracks,?line=M&station=M14&dir=1
+3,,Queens,104 St,J Z,Jamaica,J14,82,82,Shared platform access,Entrance-based fit,2169,2 side platforms · 2 tracks,?line=J&station=J14&dir=1
+3,,Queens,111 St,J,Jamaica,J13,81,81,Shared platform access,Entrance-based fit,2149,2 side platforms · 3 tracks,?line=J&station=J13&dir=1
+3,,Brooklyn,Atlantic Av,L,Canarsie,L24,133,133,Shared platform access,Mapped landings,2032,1 active island · 2 tracks. Keep redundant structures separate.,?line=L&station=L24&dir=1
+3,,Manhattan,155 St,B D,Concourse,D12,220,220,Shared platform access,Entrance-based fit,1940,2 side platforms · 3 tracks,?line=B&station=D12&dir=1
+3,,Brooklyn,Junius St,3,Eastern Pky,254,349,349,Shared platform access,Entrance-based fit,1919,2 side platforms · 3 tracks,?line=3&station=254&dir=1
+3,,Brooklyn,Cleveland St,J,Jamaica,J22,89,89,Shared platform access,Entrance-based fit,1886,1 island · 2 tracks,?line=J&station=J22&dir=1
+3,,Queens,121 St,J Z,Jamaica,J12,80,80,Shared platform access,Entrance-based fit,1852,2 side platforms · 2 tracks,?line=J&station=J12&dir=1
+3,,Brooklyn,Van Siclen Av,3,Eastern Pky,256,351,351,Shared platform access,Entrance-based fit,1850,2 side platforms · 2 tracks,?line=3&station=256&dir=1
+3,,Queens,21 St,G,Crosstown,G24,282,282,Shared platform access,Entrance-based fit,1691,1 island · 2 tracks,?line=G&station=G24&dir=1
+3,,Brooklyn,Alabama Av,J Z,Jamaica,J24,91,91,Shared platform access,Entrance-based fit,1680,1 island · 2 tracks,?line=J&station=J24&dir=1
+3,,Queens,Beach 67 St,A,Rockaway,H06,204,204,Shared platform access,Entrance-based fit,1553,2 side platforms · 2 tracks,?line=A&station=H06&dir=1
+3,,Queens,Beach 60 St,A,Rockaway,H07,205,205,Shared platform access,Entrance-based fit,1304,2 side platforms · 2 tracks,?line=A&station=H07&dir=1
+3,,Queens,Beach 25 St,A,Rockaway,H10,208,208,Shared platform access,Entrance-based fit,1128,2 side platforms · 2 tracks,?line=A&station=H10&dir=1
+3,,Brooklyn,Cypress Hills,J,Jamaica,J19,86,86,Shared platform access,Entrance-based fit,990,2 side platforms · 2 tracks,?line=J&station=J19&dir=1
+3,,Queens,Beach 36 St,A,Rockaway,H09,207,207,Shared platform access,Entrance-based fit,725,2 side platforms · 2 tracks,?line=A&station=H09&dir=1
+3,,Queens,Aqueduct-N Conduit Av,A,Rockaway,H02,197,197,Shared platform access,Station offsets,686,"2 subway side platforms · 4 track positions, 2 in passenger use",?line=A&station=H02&dir=1
+3,,Queens,Aqueduct Racetrack,A,Rockaway,H01,196,196,Shared platform access,Station offsets,618,1 side platform for northbound service only · 4 track positions,?line=A&station=H01&dir=-1
+3,,Queens,Beach 90 St,A S,Rockaway,H12,200,200,Shared platform access,Entrance-based fit,465,2 side platforms · 2 tracks,?line=SR&station=H12&dir=1
+3,,Queens,Beach 44 St,A,Rockaway,H08,206,206,Shared platform access,Entrance-based fit,379,2 side platforms · 2 tracks,?line=A&station=H08&dir=1
+3,,Queens,Beach 98 St,A S,Rockaway,H13,201,201,Shared platform access,Entrance-based fit,286,2 side platforms · 2 tracks,?line=SR&station=H13&dir=1
+3,,Queens,Beach 105 St,A S,Rockaway,H14,202,202,Shared platform access,Entrance-based fit,170,2 side platforms · 2 tracks,?line=SR&station=H14&dir=1
+Separate system,,Staten Island,St George,SIR,Staten Island,S31,501,501,Shared platform access,Station offsets,7723,6 islands under ferry terminal,?line=SIR&station=S31&dir=1
+Separate system,,Staten Island,Tompkinsville,SIR,Staten Island,S30,502,502,Shared platform access,Station offsets,580,1 island,?line=SIR&station=S30&dir=1
+Separate system,,Staten Island,Tottenville,SIR,Staten Island,S09,522,522,Shared platform access,Station offsets,,1 island,?line=SIR&station=S09&dir=1
+Separate system,,Staten Island,Arthur Kill,SIR,Staten Island,S11,523,523,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S11&dir=1
+Separate system,,Staten Island,Richmond Valley,SIR,Staten Island,S13,519,519,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S13&dir=1
+Separate system,,Staten Island,Pleasant Plains,SIR,Staten Island,S14,518,518,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S14&dir=1
+Separate system,,Staten Island,Prince's Bay,SIR,Staten Island,S15,517,517,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S15&dir=1
+Separate system,,Staten Island,Huguenot,SIR,Staten Island,S16,516,516,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S16&dir=1
+Separate system,,Staten Island,Annadale,SIR,Staten Island,S17,515,515,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S17&dir=1
+Separate system,,Staten Island,Eltingville,SIR,Staten Island,S18,514,514,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S18&dir=1
+Separate system,,Staten Island,Great Kills,SIR,Staten Island,S19,513,513,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S19&dir=1
+Separate system,,Staten Island,Bay Terrace,SIR,Staten Island,S20,512,512,Shared platform access,Station offsets,,1 island,?line=SIR&station=S20&dir=1
+Separate system,,Staten Island,Oakwood Heights,SIR,Staten Island,S21,511,511,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S21&dir=1
+Separate system,,Staten Island,New Dorp,SIR,Staten Island,S22,510,510,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S22&dir=1
+Separate system,,Staten Island,Grant City,SIR,Staten Island,S23,509,509,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S23&dir=1
+Separate system,,Staten Island,Jefferson Av,SIR,Staten Island,S24,508,508,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S24&dir=1
+Separate system,,Staten Island,Dongan Hills,SIR,Staten Island,S25,507,507,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S25&dir=1
+Separate system,,Staten Island,Old Town,SIR,Staten Island,S26,506,506,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S26&dir=1
+Separate system,,Staten Island,Grasmere,SIR,Staten Island,S27,505,505,Shared platform access,Station offsets,,1 island,?line=SIR&station=S27&dir=1
+Separate system,,Staten Island,Clifton,SIR,Staten Island,S28,504,504,Shared platform access,Station offsets,,2 side platforms,?line=SIR&station=S28&dir=1
+Separate system,,Staten Island,Stapleton,SIR,Staten Island,S29,503,503,Shared platform access,Station offsets,,1 island,?line=SIR&station=S29&dir=1
+,,Manhattan,Times Sq-42 St,1 2 3,Broadway - 7Av,127,317,611,Dedicated circulation,,155459,2 islands · 4 tracks,?line=1&station=127&dir=1
+,,Manhattan,Times Sq-42 St,7,Flushing,725,467,611,Dedicated circulation,,155459,1 island · 2 tracks,?line=7&station=725&dir=1
+,,Manhattan,Times Sq-42 St,S,Lexington - Shuttle,902,468,611,Dedicated circulation,,155459,Single shuttle island serving tracks 1 and 4 since 2021 · about 110 × 8.5 m,?line=S&station=902&dir=1
+,,Manhattan,42 St-Port Authority Bus Terminal,A C E,8th Av - Fulton St,A27,163,611,Dedicated circulation,,155459,2 islands · 4 tracks in service on upper level. Former lower platform excluded.,?line=A&station=A27&dir=1
+,,Manhattan,Times Sq-42 St,N Q R W,Broadway - Brighton,R16,11,611,Dedicated circulation,,155459,2 islands · 4 tracks,?line=R&station=R16&dir=1
+,,Manhattan,Grand Central-42 St,4 5 6,Lexington Av,631,402,610,Dedicated circulation,,127935,2 islands · 4 tracks,?line=6&station=631&dir=1
+,,Manhattan,Grand Central-42 St,7,Flushing,723,465,610,Dedicated circulation,,127935,1 island · 2 tracks,?line=7&station=723&dir=1
+,,Manhattan,Grand Central-42 St,S,Lexington - Shuttle,901,469,610,Dedicated circulation,,127935,1 island · 2 tracks,?line=S&station=901&dir=1
+,,Manhattan,34 St-Herald Sq,B D F M,6th Av - Culver,D17,227,607,Dedicated circulation,,88227,2 islands · 4 tracks,?line=B&station=D17&dir=1
+,,Manhattan,34 St-Herald Sq,N Q R W,Broadway - Brighton,R17,12,607,Dedicated circulation,,88227,2 islands · 4 tracks,?line=R&station=R17&dir=1
+,,Manhattan,14 St-Union Sq,4 5 6,Lexington Av,635,406,602,Dedicated circulation,,83782,2 staggered islands · 4 tracks with former outer side platforms. Moving plates at both downtown faces.,?line=6&station=635&dir=1
+,,Manhattan,14 St-Union Sq,L,Canarsie,L03,117,602,Dedicated circulation,,83782,1 island · 2 tracks,?line=L&station=L03&dir=1
+,,Manhattan,14 St-Union Sq,N Q R W,Broadway - Brighton,R20,15,602,Dedicated circulation,,83782,2 islands · 4 tracks. Approx. 187.5 × 5.69 m per island in historical descriptions.,?line=N&station=R20&dir=1
+,,Manhattan,Fulton St,2 3,Clark St,229,332,628,Dedicated circulation,,69789,1 island · 2 tracks,?line=2&station=229&dir=1
+,,Manhattan,Fulton St,4 5,Lexington Av,418,412,628,Dedicated circulation,,69789,2 side platforms · 2 tracks,?line=4&station=418&dir=1
+,,Manhattan,Fulton St,A C,8th Av - Fulton St,A38,172,628,Dedicated circulation,,69789,1 island · 2 tracks,?line=A&station=A38&dir=1
+,,Manhattan,Fulton St,J Z,Jamaica,M22,106,628,Dedicated circulation,,69789,"One side platform per level, on the left in the direction of travel.",?line=J&station=M22&dir=1
+,,Manhattan,34 St-Penn Station,A C E,8th Av - Fulton St,A28,164,164,Dedicated circulation,,66436,Outer local side platforms and center express island · 4 tracks,?line=A&station=A28&dir=1
+,,Manhattan,59 St-Columbus Circle,1,Broadway - 7Av,125,315,614,Dedicated circulation,,61009,2 side platforms · 4 tracks,?line=1&station=125&dir=1
+,,Manhattan,59 St-Columbus Circle,A C B D,8th Av - Fulton St,A24,161,614,Dedicated circulation,,61009,"2 active islands, closed center island · 4 tracks",?line=A&station=A24&dir=1
+,,Manhattan,34 St-Penn Station,1 2 3,Broadway - 7Av,128,318,318,Dedicated circulation,,59791,Outer local side platforms and center express island · 4 tracks,?line=1&station=128&dir=1
+,,Manhattan,51 St,6,Lexington Av,630,401,612,Dedicated circulation,,54271,2 side platforms · 4 tracks,?line=6&station=630&dir=1
+,,Manhattan,Lexington Av/53 St,E F,Queens Blvd,F11,275,612,Dedicated circulation,,54271,1 island · 2 tracks,?line=E&station=F11&dir=1
+,,Manhattan,Park Place,2 3,Clark St,228,331,624,Dedicated circulation,,51808,1 island · 2 tracks,?line=2&station=228&dir=1
+,,Manhattan,Chambers St,A C,8th Av - Fulton St,A36,170,624,Dedicated circulation,,51808,1 island · 2 tracks,?line=A&station=A36&dir=1
+,,Manhattan,World Trade Center,E,8th Av - Fulton St,E01,171,624,Dedicated circulation,,51808,1 island · 2 tracks,?line=E&station=E01&dir=1
+,,Manhattan,Cortlandt St,R W,Broadway,R25,21,624,Dedicated circulation,,51808,2 side platforms · 2 tracks,?line=R&station=R25&dir=1
+,,Queens,74 St-Broadway,7,Flushing,710,454,616,Dedicated circulation,,47715,2 side platforms · 3 tracks,?line=7&station=710&dir=1
+,,Queens,Jackson Hts-Roosevelt Av,E F M R,Queens Blvd,G14,267,616,Dedicated circulation,,47715,2 islands · 4 tracks,?line=E&station=G14&dir=1
+,,Queens,Flushing-Main St,7,Flushing,701,447,447,Dedicated circulation,,47154,2 islands · 3 tracks,?line=7&station=701&dir=1
+,,Manhattan,5 Av,7,Flushing,724,466,609,Dedicated circulation,,45580,1 island · 2 tracks,?line=7&station=724&dir=1
+,,Manhattan,42 St-Bryant Pk,B D F M,6th Av - Culver,D16,226,609,Dedicated circulation,,45580,2 islands · 4 tracks,?line=B&station=D16&dir=1
+,,Manhattan,W 4 St-Wash Sq,A C E B D F M,8th Av - Fulton St / 6th Av - Culver,A32 / D20,167,167,Stacked levels,,41118,Upper Eighth Avenue · 2 islands and 4 tracks / Lower Sixth Avenue · 2 islands and 4 tracks,?line=A&station=A32&dir=1
+,,Manhattan,59 St,4 5 6,Lexington Av,629,400,613,Dedicated circulation,,41061,Stacked · 2 side platforms and 2 tracks per level,?line=6&station=629&dir=1
+,,Manhattan,Lexington Av/59 St,N R W,Astoria,R11,7,613,Dedicated circulation,,41061,1 island · 2 tracks,?line=R&station=R11&dir=1
+,,Manhattan,14 St,1 2 3,Broadway - 7Av,132,322,601,Dedicated circulation,,40973,2 islands · 4 tracks,?line=1&station=132&dir=1
+,,Manhattan,14 St,F M,6th Av - Culver,D19,229,601,Dedicated circulation,,40973,2 local tracks with left-side boarding. PATH is behind the platform walls. Express pair in separate tunnels below.,?line=F&station=D19&dir=1
+,,Manhattan,6 Av,L,Canarsie,L02,116,601,Dedicated circulation,,40973,1 island · 2 tracks,?line=L&station=L02&dir=1
+,,Manhattan,14 St,A C E,8th Av - Fulton St,A31,166,618,Dedicated circulation,,39112,2 islands · 4 tracks,?line=A&station=A31&dir=1
+,,Manhattan,8 Av,L,Canarsie,L01,115,618,Dedicated circulation,,39112,1 island · 2 tracks,?line=L&station=L01&dir=1
+,,Brooklyn,Atlantic Av-Barclays Ctr,2 3 4 5,Eastern Pky,235,338,617,Dedicated circulation,,37248,Outer local side platforms and center express island · 4 tracks,?line=2&station=235&dir=1
+,,Brooklyn,Atlantic Av-Barclays Ctr,B Q,Broadway - Brighton,D24,40,617,Dedicated circulation,,37248,1 island · 2 tracks,?line=B&station=D24&dir=1
+,,Brooklyn,Atlantic Av-Barclays Ctr,D N R,4th Av,R31,27,617,Dedicated circulation,,37248,2 islands · 4 tracks,?line=R&station=R31&dir=1
+,,Manhattan,Canal St,6,Lexington Av,639,410,623,Dedicated circulation,,37164,2 side platforms · 4 tracks,?line=6&station=639&dir=1
+,,Manhattan,Canal St,J Z,Jamaica,M20,104,623,Dedicated circulation,,37164,"1 island in service · 3 tracks, one disused island and a vacant trackbed.",?line=J&station=M20&dir=1
+,,Manhattan,Canal St,N Q,Manhattan Bridge,Q01,19,623,Dedicated circulation,,37164,Lower bridge crossing · 2 side platforms and 2 tracks,?line=N&station=Q01&dir=1
+,,Manhattan,Canal St,R W,Broadway,R23,18,623,Dedicated circulation,,37164,"Broadway upper local level · 2 side platforms, 4 tracks including 2 non-boarding",?line=R&station=R23&dir=1
+,,Manhattan,86 St,4 5 6,Lexington Av,626,397,397,Stacked levels,,36866,Stacked · 2 side platforms and 2 tracks per level,?line=6&station=626&dir=1
+,,Manhattan,Bleecker St,6,Lexington Av,637,408,619,Dedicated circulation,,35407,2 side platforms · 4 tracks,?line=6&station=637&dir=1
+,,Manhattan,Broadway-Lafayette St,B D F M,6th Av - Culver,D21,230,619,Dedicated circulation,,35407,2 islands · 4 tracks,?line=B&station=D21&dir=1
+,,Brooklyn,Jay St-MetroTech,A C F,8th Av - Fulton St,A41,174,636,Dedicated circulation,,32842,2 islands · 4 tracks,?line=A&station=A41&dir=1
+,,Brooklyn,Jay St-MetroTech,R,Broadway,R29,25,636,Dedicated circulation,,32842,1 island · 2 tracks,?line=R&station=R29&dir=1
+,,Manhattan,72 St,1 2 3,Broadway - 7Av,123,313,313,Dedicated circulation,,32394,2 islands · 4 tracks,?line=1&station=123&dir=1
+,,Brooklyn,Bedford Av,L,Canarsie,L08,120,120,Line-specific interior,,30036,1 island · 2 tracks,?line=L&station=L08&dir=1
+,,Manhattan,57 St-7 Av,N Q R W,Broadway - Brighton,R14,9,9,Line-specific interior,,29838,2 islands · 4 tracks,?line=R&station=R14&dir=1
+,,Manhattan,96 St,1 2 3,Broadway - 7Av,120,310,310,Dedicated circulation,,29179,2 active islands · 4 tracks. Retain traces of former side platforms.,?line=1&station=120&dir=1
+,,Manhattan,72 St,Q,Second Av,Q03,477,477,Dedicated site,,25914,1 island · 2 tracks,?line=Q&station=Q03&dir=1
+,,Manhattan,Delancey St-Essex St,F,6th Av - Culver,F15,233,625,Dedicated circulation,,25723,2 side platforms · 2 tracks,?line=F&station=F15&dir=1
+,,Manhattan,Delancey St-Essex St,M J Z,Jamaica,M18,102,625,Dedicated circulation,,25723,1 side and 1 island · 3 tracks. Island serves eastbound trains.,?line=M&station=M18&dir=1
+,,Manhattan,34 St-Hudson Yards,7,Flushing,726,471,471,Dedicated circulation,,25714,1 island · 2 tracks,?line=7&station=726&dir=1
+,,Queens,Sutphin Blvd-Archer Av-JFK Airport,E J Z,Queens - Archer,G06,279,279,Stacked levels,,24447,Stacked · 1 island and 2 tracks per level,?line=E&station=G06&dir=1
+,,Brooklyn,Borough Hall,2 3,Clark St,232,335,620,Dedicated circulation,,24422,"Both split side platforms southwest of tracks, one per level.",?line=2&station=232&dir=1
+,,Brooklyn,Borough Hall,4 5,Eastern Pky,423,415,620,Dedicated circulation,,24422,2 side platforms · 2 tracks,?line=4&station=423&dir=1
+,,Brooklyn,Court St,R,Broadway,R28,24,620,Dedicated circulation,,24422,1 island · 2 tracks,?line=R&station=R28&dir=1
+,,Queens,Court Sq,7,Flushing,719,462,606,Dedicated circulation,,24231,2 side platforms · 2 tracks,?line=7&station=719&dir=1
+,,Queens,Court Sq-23 St,E F,Queens Blvd,F09,274,606,Dedicated circulation,,24231,2 side platforms · 2 tracks,?line=E&station=F09&dir=1
+,,Queens,Court Sq,G,Crosstown,G22,281,606,Dedicated circulation,,24231,"Single island, roughly 19.5 ft wide. Both tracks continue beyond the G terminal.",?line=G&station=G22&dir=1
+,,Manhattan,23 St-Baruch College,6,Lexington Av,634,405,405,Line-specific interior,,24138,2 side platforms · 4 tracks,?line=6&station=634&dir=1
+,,Manhattan,49 St,N R W,Broadway - Brighton,R15,10,10,Line-specific interior,,23419,2 side platforms · 4 tracks,?line=R&station=R15&dir=1
+,,Manhattan,33 St,6,Lexington Av,632,403,403,Line-specific interior,,23124,2 side platforms · 4 tracks,?line=6&station=632&dir=1
+,,Manhattan,1 Av,L,Canarsie,L06,119,119,Line-specific interior,,22919,2 side platforms · 2 tracks,?line=L&station=L06&dir=1
+,,Manhattan,Brooklyn Bridge-City Hall,4 5 6,Lexington Av,640,411,622,Dedicated circulation,,22910,2 active islands · 4 tracks. Retain traces of former side platforms.,?line=6&station=640&dir=1
+,,Manhattan,Chambers St,J Z,Jamaica,M21,105,622,Dedicated circulation,,22910,"2 working islands flank a disused center island · 4 tracks. Eastern side platform closed, western largely demolished.",?line=J&station=M21&dir=1
+,,Queens,Forest Hills-71 Av,E F M R,Queens Blvd,G08,261,261,Dedicated circulation,,22699,2 islands · 4 tracks,?line=E&station=G08&dir=1
+,,Manhattan,South Ferry,1,Broadway - 7Av,142,330,635,Dedicated circulation,,22348,Current stub terminal · 1 island and 2 tracks. Earlier loop excluded.,?line=1&station=142&dir=1
+,,Manhattan,Whitehall St-South Ferry,R W,Broadway,R27,23,635,Dedicated circulation,,22348,2 islands · 3 tracks,?line=R&station=R27&dir=1
+,,Manhattan,125 St,A C B D,8th Av - Fulton St,A15,153,153,Dedicated circulation,,21838,2 islands · 4 tracks,?line=A&station=A15&dir=1
+,,Queens,Jamaica Center-York College,E J Z,Queens - Archer,G05,278,278,Stacked levels,,21732,Stacked · 1 island and 2 tracks per level,?line=E&station=G05&dir=1
+,,Manhattan,50 St,1,Broadway - 7Av,126,316,316,Dedicated circulation,,21476,2 side platforms · 4 tracks,?line=1&station=126&dir=1
+,,Manhattan,86 St,Q,Second Av,Q04,476,476,Dedicated site,,20704,1 island · 2 tracks,?line=Q&station=Q04&dir=1
+,,Queens,Junction Blvd,7,Flushing,707,451,451,Dedicated circulation,,19942,2 islands · 3 tracks,?line=7&station=707&dir=1
+,,Manhattan,125 St,4 5 6,Lexington Av,621,392,392,Stacked levels,,18862,Stacked · 1 island and 2 tracks per level,?line=6&station=621&dir=1
+,,Manhattan,66 St-Lincoln Center,1,Broadway - 7Av,124,314,314,Dedicated circulation,,18730,2 side platforms · 4 tracks,?line=1&station=124&dir=1
+,,Manhattan,5 Av/53 St,E F,Queens Blvd,F12,276,276,Stacked levels,,18718,"One track per deck, with both platforms on the south side.",?line=E&station=F12&dir=1
+,,Manhattan,145 St,A C B D,8th Av - Fulton St / Concourse,A12 / D13,151,151,Stacked levels,,18658,Upper Eighth Avenue · 2 islands and 4 tracks / Lower Concourse · 2 islands and 3 tracks,?line=A&station=A12&dir=1
+,,Queens,Kew Gardens-Union Tpke,E F,Queens Blvd,F06,259,259,Dedicated circulation,,18598,2 islands · 4 tracks,?line=E&station=F06&dir=1
+,,Bronx,161 St-Yankee Stadium,4,Jerome Av,414,389,604,Dedicated circulation,,18371,2 side platforms · 3 tracks,?line=4&station=414&dir=1
+,,Bronx,161 St-Yankee Stadium,B D,Concourse,D11,219,604,Dedicated circulation,,18371,2 side platforms · 3 tracks,?line=B&station=D11&dir=1
+,,Manhattan,168 St-Washington Hts,1,Broadway - 7Av,112,302,605,Dedicated circulation,,18189,2 side platforms · 2 tracks,?line=1&station=112&dir=1
+,,Manhattan,168 St,A C,8th Av - Fulton St,A09,148,605,Dedicated circulation,,18189,2 islands · 4 tracks,?line=A&station=A09&dir=1
+,,Brooklyn,Crown Hts-Utica Av,3 4,Eastern Pky,250,345,345,Stacked levels,,18128,Stacked · 1 island and 2 tracks per level,?line=3&station=250&dir=1
+,,Manhattan,50 St,C E,8th Av - Fulton St,A25,162,162,Stacked levels,,17956,"2 side platforms per level · 4 tracks above including 2 through expresses, 2 below",?line=C&station=A25&dir=1
+,,Brooklyn,Myrtle-Wyckoff Avs,L,Canarsie,L17,128,630,Dedicated circulation,,17805,1 island · 2 tracks,?line=L&station=L17&dir=1
+,,Brooklyn,Myrtle-Wyckoff Avs,M,Myrtle Av,M08,112,630,Dedicated circulation,,17805,1 broad island · 2 active tracks. Former gap between platforms decked over.,?line=M&station=M08&dir=1
+,,Manhattan,23 St,R W,Broadway - Brighton,R19,14,14,Line-specific interior,,16990,2 side platforms · 4 tracks,?line=R&station=R19&dir=1
+,,Manhattan,28 St,6,Lexington Av,633,404,404,Line-specific interior,,16893,2 side platforms · 4 tracks,?line=6&station=633&dir=1
+,,Queens,103 St-Corona Plaza,7,Flushing,706,450,450,Dedicated circulation,,16856,2 side platforms · 3 tracks,?line=7&station=706&dir=1
+,,Manhattan,Chambers St,1 2 3,Broadway - 7Av,137,327,327,Dedicated circulation,,16640,2 islands · 4 tracks,?line=1&station=137&dir=1
+,,Manhattan,WTC Cortlandt,1,Broadway - 7Av,138,328,328,Dedicated circulation,,16295,2 side platforms · 2 tracks,?line=1&station=138&dir=1
+,,Manhattan,Wall St,2 3,Clark St,230,333,333,Dedicated circulation,,16057,1 island · 2 tracks,?line=2&station=230&dir=1
+,,Queens,Vernon Blvd-Jackson Av,7,Flushing,721,464,464,Dedicated circulation,,15871,2 side platforms · 2 tracks,?line=7&station=721&dir=1
+,,Brooklyn,Kings Hwy,B Q,Broadway - Brighton,D35,51,51,Dedicated circulation,,15748,2 islands · 4 tracks,?line=B&station=D35&dir=1
+,,Queens,Grand Av-Newtown,M R,Queens Blvd,G12,265,265,Dedicated circulation,,15518,2 side platforms · 4 tracks,?line=M&station=G12&dir=1
+,,Queens,Woodhaven Blvd,M R,Queens Blvd,G11,264,264,Dedicated circulation,,15097,2 side platforms · 4 tracks,?line=M&station=G11&dir=1
+,,Brooklyn,Nostrand Av,A C,8th Av - Fulton St,A46,179,179,Stacked levels,,14992,Stacked · 2 side platforms and 2 tracks per level,?line=A&station=A46&dir=1
+,,Manhattan,8 St-NYU,R W,Broadway - Brighton,R21,16,16,Line-specific interior,,14898,2 side platforms · 4 tracks,?line=R&station=R21&dir=1
+,,Manhattan,96 St,Q,Second Av,Q05,475,475,Dedicated site,,14787,1 island · 2 tracks,?line=Q&station=Q05&dir=1
+,,Manhattan,7 Av,E B D,Queens Blvd,D14,277,277,Stacked levels,,14755,Stacked · 1 island and 2 tracks per level,?line=E&station=D14&dir=1
+,,Manhattan,116 St-Columbia University,1,Broadway - 7Av,117,307,307,Dedicated circulation,,14436,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=117&dir=1
+,,Manhattan,86 St,1,Broadway - 7Av,121,311,311,Dedicated circulation,,14425,2 side platforms · 4 tracks,?line=1&station=121&dir=1
+,,Brooklyn,Metropolitan Av,G,Crosstown,G29,285,629,Dedicated circulation,,14421,2 side platforms · 2 tracks,?line=G&station=G29&dir=1
+,,Brooklyn,Lorimer St,L,Canarsie,L10,121,629,Dedicated circulation,,14421,2 side platforms · 2 tracks,?line=L&station=L10&dir=1
+,,Queens,90 St-Elmhurst Av,7,Flushing,708,452,452,Dedicated circulation,,14200,2 side platforms · 3 tracks,?line=7&station=708&dir=1
+,,Queens,Jamaica-179 St,F,Queens Blvd,F01,254,254,Dedicated circulation,,14111,2 islands · 4 tracks,?line=F&station=F01&dir=1
+,,Manhattan,Lexington Av/63 St,M Q,63rd St,B08,223,223,Stacked levels,,13873,Stacked · 1 island and 2 tracks per level,?line=M&station=B08&dir=1
+,,Bronx,3 Av-149 St,2 5,Lenox - White Plains Rd,221,434,434,Dedicated circulation,,13687,2 side platforms · 2 tracks,?line=2&station=221&dir=1
+,,Queens,61 St-Woodside,7,Flushing,712,456,456,Dedicated circulation,,13325,2 islands · 3 tracks,?line=7&station=712&dir=1
+,,Manhattan,5 Av/59 St,N R W,Astoria,R13,8,8,Line-specific interior,,13239,2 side platforms · 2 tracks,?line=R&station=R13&dir=1
+,,Brooklyn,York St,F,6th Av - Culver,F18,235,235,Dedicated circulation,,13184,1 island · 2 tracks,?line=F&station=F18&dir=1
+,,Manhattan,Astor Pl,6,Lexington Av,636,407,407,Line-specific interior,,13131,2 side platforms · 4 tracks,?line=6&station=636&dir=1
+,,Brooklyn,Franklin Av-Medgar Evers College,2 3 4 5,Eastern Pky,239,342,626,Dedicated circulation,,12885,2 islands · 4 tracks,?line=2&station=239&dir=1
+,,Brooklyn,Botanic Garden,S,Franklin Shuttle,S04,142,626,Dedicated circulation,,12885,2 side platforms · 2 tracks,?line=SF&station=S04&dir=1
+,,Manhattan,79 St,1,Broadway - 7Av,122,312,312,Dedicated circulation,,12561,2 side platforms · 4 tracks,?line=1&station=122&dir=1
+,,Queens,111 St,7,Flushing,705,449,449,Dedicated circulation,,12334,"2 side platforms, 2 locals and 2 yard leads, with an express track overhead",?line=7&station=705&dir=1
+,,Queens,Queensboro Plaza,7 N W,Flushing / Astoria,718 / R09,461,461,Stacked levels,,12109,Shared structure · 1 island and 2 tracks per level. IRT and BMT share each deck. Build once.,?line=7&station=718&dir=1
+,,Queens,82 St-Jackson Hts,7,Flushing,709,453,453,Dedicated circulation,,12089,2 side platforms · 3 tracks,?line=7&station=709&dir=1
+,,Manhattan,Prince St,R W,Broadway - Brighton,R22,17,17,Line-specific interior,,11972,2 side platforms · 4 tracks,?line=R&station=R22&dir=1
+,,Brooklyn,Church Av,B Q,Broadway - Brighton,D28,44,44,Dedicated circulation,,11920,2 islands · 4 tracks,?line=B&station=D28&dir=1
+,,Brooklyn,Utica Av,A C,8th Av - Fulton St,A48,181,181,Dedicated circulation,,11634,2 islands · 4 tracks,?line=A&station=A48&dir=1
+,,Brooklyn,Carroll St,F G,6th Av - Culver,F21,237,237,Dedicated circulation,,11429,2 side platforms · 4 tracks,?line=F&station=F21&dir=1
+,,Queens,46 St-Bliss St,7,Flushing,714,458,458,Dedicated circulation,,11191,2 side platforms · 3 tracks,?line=7&station=714&dir=1
+,,Queens,63 Dr-Rego Park,M R,Queens Blvd,G10,263,263,Dedicated circulation,,11071,2 side platforms · 4 tracks,?line=M&station=G10&dir=1
+,,Brooklyn,4 Av-9 St,F G,6th Av - Culver,F23,239,608,Dedicated circulation,,10912,2 side platforms · 4 tracks,?line=F&station=F23&dir=1
+,,Brooklyn,4 Av-9 St,R,4th Av,R33,29,608,Dedicated circulation,,10912,2 side platforms · 4 tracks,?line=R&station=R33&dir=1
+,,Queens,Elmhurst Av,M R,Queens Blvd,G13,266,266,Dedicated circulation,,10908,2 side platforms · 4 tracks,?line=M&station=G13&dir=1
+,,Manhattan,Cathedral Pkwy (110 St),1,Broadway - 7Av,118,308,308,Dedicated circulation,,10762,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=118&dir=1
+,,Bronx,149 St-Hostos,2 5,Lenox - White Plains Rd,222,435,603,Dedicated circulation,,10722,2 side platforms · 2 tracks,?line=2&station=222&dir=1
+,,Bronx,149 St-Hostos,4,Jerome Av,415,390,603,Dedicated circulation,,10722,2 islands · 3 tracks,?line=4&station=415&dir=1
+,,Brooklyn,Bergen St,F G,6th Av - Culver,F20,236,236,Dedicated circulation,,10433,Upper local side platforms · 2 tracks on each level. Lower express platforms closed.,?line=F&station=F20&dir=1
+,,Brooklyn,Hoyt-Schermerhorn Sts,A C G,8th Av - Fulton St,A42,175,175,Dedicated circulation,,10430,2 inner islands in service · 6 tracks. Outer 2 platforms closed.,?line=A&station=A42&dir=1
+,,Manhattan,28 St,R W,Broadway - Brighton,R18,13,13,Line-specific interior,,10364,2 side platforms · 4 tracks,?line=R&station=R18&dir=1
+,,Brooklyn,7 Av,F G,6th Av - Culver,F24,240,240,Dedicated circulation,,10340,2 islands · 4 tracks,?line=F&station=F24&dir=1
+,,Manhattan,81 St-Museum of Natural History,C B,8th Av - Fulton St,A21,159,159,Stacked levels,,10292,"Both platforms on the west side, one on each level. Express bypass to the east.",?line=C&station=A21&dir=1
+,,Brooklyn,Sheepshead Bay,B Q,Broadway - Brighton,D39,54,54,Dedicated circulation,,10255,2 islands · 4 tracks,?line=B&station=D39&dir=1
+,,Manhattan,Spring St,6,Lexington Av,638,409,409,Line-specific interior,,10092,2 side platforms · 4 tracks,?line=6&station=638&dir=1
+,,Manhattan,137 St-City College,1,Broadway - 7Av,115,305,305,Dedicated circulation,,9972,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=115&dir=1
+,,Manhattan,103 St,1,Broadway - 7Av,119,309,309,Dedicated circulation,,9879,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=119&dir=1
+,,Brooklyn,Coney Island-Stillwell Av,D F N Q,Sea Beach / West End / Culver / Brighton,D43,58,58,Dedicated circulation,,9819,4 islands · 8 tracks under the trainshed,?line=D&station=D43&dir=1
+,,Manhattan,86 St,C B,8th Av - Fulton St,A20,158,158,Stacked levels,,9758,"Both platforms on the west side, one on each level. Express bypass to the east.",?line=C&station=A20&dir=1
+,,Brooklyn,High St,A C,8th Av - Fulton St,A40,173,173,Dedicated circulation,,9723,1 island · 2 tracks,?line=A&station=A40&dir=1
+,,Queens,33 St-Rawson St,7,Flushing,716,460,460,Dedicated circulation,,9621,2 side platforms · 3 tracks,?line=7&station=716&dir=1
+,,Bronx,Parkchester,6,Pelham,608,366,366,Dedicated circulation,,9391,2 islands · 3 tracks,?line=6&station=608&dir=1
+,,Manhattan,72 St,C B,8th Av - Fulton St,A22,160,160,Stacked levels,,9091,"Both platforms on the west side, one on each level. Express bypass to the east.",?line=C&station=A22&dir=1
+,,Queens,40 St-Lowery St,7,Flushing,715,459,459,Dedicated circulation,,8961,2 side platforms · 3 tracks,?line=7&station=715&dir=1
+,,Brooklyn,Brighton Beach,B Q,Broadway - Brighton,D40,55,55,Dedicated site,,8917,2 islands · 4 tracks,?line=B&station=D40&dir=1
+,,Brooklyn,7 Av,B Q,Broadway - Brighton,D25,41,41,Dedicated circulation,,8541,2 side platforms · 2 tracks,?line=B&station=D25&dir=1
+,,Brooklyn,Nevins St,2 3 4 5,Eastern Pky,234,337,337,Dedicated circulation,,8507,2 islands · 4 tracks. Keep the unused lower level separate.,?line=2&station=234&dir=1
+,,Manhattan,96 St,C B,8th Av - Fulton St,A19,157,157,Stacked levels,,8322,"Both platforms on the west side, one on each level. Express bypass to the east.",?line=C&station=A19&dir=1
+,,Brooklyn,Newkirk Plaza,B Q,Broadway - Brighton,D31,47,47,Dedicated circulation,,8255,2 islands · 4 tracks,?line=B&station=D31&dir=1
+,,Manhattan,181 St,1,Broadway - 7Av,111,301,301,Dedicated circulation,,8244,2 side platforms · 2 tracks,?line=1&station=111&dir=1
+,,Manhattan,157 St,1,Broadway - 7Av,113,303,303,Dedicated circulation,,8149,2 side platforms · 2 tracks,?line=1&station=113&dir=1
+,,Manhattan,175 St,A,8th Av - Fulton St,A07,147,147,Dedicated circulation,,8115,1 island · 2 tracks,?line=A&station=A07&dir=1
+,,Brooklyn,Prospect Park,B Q S,Broadway - Brighton,D26,42,42,Dedicated circulation,,7918,"Two islands, 4 tracks. Western outer track for storage. Eastern outer track serves the shuttle.",?line=B&station=D26&dir=1
+,,Manhattan,181 St,A,8th Av - Fulton St,A06,146,146,Dedicated circulation,,7901,2 side platforms · 2 tracks,?line=A&station=A06&dir=1
+,,Manhattan,Roosevelt Island,M,63rd St,B06,222,222,Dedicated site,,7157,2 side platforms · 2 tracks,?line=M&station=B06&dir=1
+,,Manhattan,125 St,1,Broadway - 7Av,116,306,306,Dedicated circulation,,7079,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=116&dir=1
+,,Bronx,231 St,1,Broadway - 7Av,104,295,295,Dedicated circulation,,7065,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=104&dir=1
+,,Bronx,Hunts Point Av,6,Pelham,613,371,371,Dedicated circulation,,7051,2 islands · 3 tracks,?line=6&station=613&dir=1
+,,Brooklyn,Church Av,F G,6th Av - Culver,F27,243,243,Dedicated circulation,,6995,2 islands · 4 tracks,?line=F&station=F27&dir=1
+,,Brooklyn,Clinton-Washington Avs,C,8th Av - Fulton St,A44,177,177,Dedicated circulation,,6965,2 side platforms · 4 tracks,?line=C&station=A44&dir=1
+,,Bronx,E 180 St,2 5,Lenox - White Plains Rd,213,426,426,Dedicated circulation,,6910,2 islands · 3 tracks,?line=2&station=213&dir=1
+,,Bronx,Fordham Rd,4,Jerome Av,407,382,382,Dedicated circulation,,6881,2 side platforms · 3 tracks · 2 in regular service,?line=4&station=407&dir=1
+,,Manhattan,145 St,1,Broadway - 7Av,114,304,304,Dedicated circulation,,6806,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=114&dir=1
+,,Queens,67 Av,M R,Queens Blvd,G09,262,262,Dedicated circulation,,6761,2 side platforms · 4 tracks,?line=M&station=G09&dir=1
+,,Bronx,Kingsbridge Rd,4,Jerome Av,406,381,381,Dedicated circulation,,6509,2 side platforms · 3 tracks · 2 in regular service,?line=4&station=406&dir=1
+,,Brooklyn,Broadway Junction,A C,8th Av - Fulton St,A51,184,621,Dedicated circulation,,6429,2 islands · 4 tracks,?line=A&station=A51&dir=1
+,,Brooklyn,Broadway Junction,J Z,Jamaica,J27,92,621,Dedicated circulation,,6429,2 islands · 3 tracks,?line=J&station=J27&dir=1
+,,Brooklyn,Broadway Junction,L,Canarsie,L22,132,621,Dedicated circulation,,6429,1 island and 1 side platform · 2 tracks. Side serves southbound trains.,?line=L&station=L22&dir=1
+,,Manhattan,Inwood-207 St,A,8th Av - Fulton St,A02,143,143,Dedicated circulation,,6425,1 island · 2 tracks,?line=A&station=A02&dir=1
+,,Queens,169 St,F,Queens Blvd,F02,255,255,Dedicated circulation,,6308,2 side platforms · 4 tracks,?line=F&station=F02&dir=1
+,,Bronx,167 St,4,Jerome Av,413,388,388,Dedicated circulation,,6307,2 side platforms · 3 tracks · 2 in regular service,?line=4&station=413&dir=1
+,,Manhattan,Cathedral Pkwy (110 St),C B,8th Av - Fulton St,A17,155,155,Dedicated circulation,,6298,2 side platforms · 4 tracks,?line=C&station=A17&dir=1
+,,Bronx,3 Av-138 St,6,Pelham,619,377,377,Dedicated circulation,,6083,2 islands · 3 tracks,?line=6&station=619&dir=1
+,,Manhattan,3 Av,L,Canarsie,L05,118,118,Line-specific interior,,6027,2 side platforms · 2 tracks,?line=L&station=L05&dir=1
+,,Brooklyn,Grand Army Plaza,2 3,Eastern Pky,237,340,340,Dedicated circulation,,5935,"1 island on local level, separate IRT express pair and Brighton tracks under it",?line=2&station=237&dir=1
+,,Manhattan,191 St,1,Broadway - 7Av,110,300,300,Dedicated circulation,,5873,2 side platforms · 2 tracks,?line=1&station=110&dir=1
+,,Brooklyn,Bay Pkwy,D,West End,B21,68,68,Dedicated circulation,,5859,2 islands · 3 tracks · 2 in regular service,?line=D&station=B21&dir=1
+,,Brooklyn,Hoyt St,2 3,Eastern Pky,233,336,336,Dedicated circulation,,5744,2 side platforms · 4 tracks,?line=2&station=233&dir=1
+,,Brooklyn,Kingston-Throop Avs,C,8th Av - Fulton St,A47,180,180,Dedicated circulation,,5586,2 side platforms · 4 tracks,?line=C&station=A47&dir=1
+,,Manhattan,207 St,1,Broadway - 7Av,108,298,298,Dedicated circulation,,5568,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=108&dir=1
+,,Brooklyn,Clark St,2 3,Clark St,231,334,334,Dedicated circulation,,5543,1 island · 2 tracks,?line=2&station=231&dir=1
+,,Bronx,Mosholu Pkwy,4,Jerome Av,402,379,379,Dedicated circulation,,5504,2 side platforms · 3 tracks · 2 in regular service,?line=4&station=402&dir=1
+,,Bronx,Simpson St,2 5,Lenox - White Plains Rd,217,430,430,Dedicated circulation,,5422,2 side platforms · 3 tracks,?line=2&station=217&dir=1
+,,Queens,Parsons Blvd,F,Queens Blvd,F03,256,256,Dedicated circulation,,5352,2 islands · 4 tracks,?line=F&station=F03&dir=1
+,,Brooklyn,Euclid Av,A C,8th Av - Fulton St,A55,188,188,Dedicated circulation,,5343,2 islands · 4 tracks,?line=A&station=A55&dir=1
+,,Brooklyn,Avenue U,Q,Broadway - Brighton,D37,52,52,Dedicated circulation,,5317,2 side platforms · 4 tracks,?line=Q&station=D37&dir=1
+,,Manhattan,Dyckman St,1,Broadway - 7Av,109,299,299,Dedicated circulation,,5307,2 side platforms · 2 tracks,?line=1&station=109&dir=1
+,,Bronx,170 St,4,Jerome Av,412,387,387,Dedicated circulation,,5273,2 side platforms · 3 tracks,?line=4&station=412&dir=1
+,,Bronx,Burnside Av,4,Jerome Av,409,384,384,Dedicated circulation,,5174,2 islands · 3 tracks,?line=4&station=409&dir=1
+,,Manhattan,Dyckman St,A,8th Av - Fulton St,A03,144,144,Dedicated circulation,,5157,2 side platforms · 4 tracks,?line=A&station=A03&dir=1
+,,Manhattan,116 St,C B,8th Av - Fulton St,A16,154,154,Dedicated circulation,,5081,2 side platforms · 4 tracks,?line=C&station=A16&dir=1
+,,Bronx,174 St,2 5,Lenox - White Plains Rd,215,428,428,Dedicated circulation,,5064,2 side platforms · 3 tracks,?line=2&station=215&dir=1
+,,Bronx,Van Cortlandt Park-242 St,1,Broadway - 7Av,101,293,293,Dedicated circulation,,4919,1 working island · 2 tracks. Former side platforms closed or repurposed.,?line=1&station=101&dir=1
+,,Bronx,Prospect Av,2 5,Lenox - White Plains Rd,219,432,432,Dedicated circulation,,4886,2 side platforms · 3 tracks,?line=2&station=219&dir=1
+,,Bronx,Pelham Pkwy,2 5,Lenox - White Plains Rd,211,424,424,Dedicated circulation,,4881,2 side platforms · 3 tracks,?line=2&station=211&dir=1
+,,Queens,Rockaway Blvd,A,Liberty Av,A61,192,192,Dedicated circulation,,4877,"2 sides · 3 tracks, center track bypasses local platforms",?line=A&station=A61&dir=1
+,,Brooklyn,15 St-Prospect Park,F G,6th Av - Culver,F25,241,241,Dedicated circulation,,4842,1 island · 2 tracks,?line=F&station=F25&dir=1
+,,Brooklyn,79 St,D,West End,B18,65,65,Dedicated circulation,,4815,2 side platforms · 3 tracks · 2 in regular service,?line=D&station=B18&dir=1
+,,Brooklyn,Cortelyou Rd,Q,Broadway - Brighton,D30,46,46,Dedicated circulation,,4814,2 side platforms · 4 tracks,?line=Q&station=D30&dir=1
+,,Bronx,Woodlawn,4,Jerome Av,401,378,378,Dedicated circulation,,4801,1 working island · 2 tracks. Former side platforms closed or repurposed.,?line=4&station=401&dir=1
+,,Manhattan,135 St,C B,8th Av - Fulton St,A14,152,152,Dedicated circulation,,4765,2 side platforms · 6 tracks including 2 non-revenue positions,?line=C&station=A14&dir=1
+,,Brooklyn,Avenue M,Q,Broadway - Brighton,D34,50,50,Dedicated circulation,,4732,2 side platforms · 4 tracks,?line=Q&station=D34&dir=1
+,,Brooklyn,18 Av,D,West End,B19,66,66,Dedicated circulation,,4697,2 side platforms · 3 tracks · 2 in regular service,?line=D&station=B19&dir=1
+,,Brooklyn,Fort Hamilton Pkwy,F G,6th Av - Culver,F26,242,242,Dedicated circulation,,4680,2 side platforms and 2 local tracks. Separate express pair below.,?line=F&station=F26&dir=1
+,,Brooklyn,Parkside Av,Q,Broadway - Brighton,D27,43,43,Dedicated circulation,,4616,2 side platforms · 4 tracks,?line=Q&station=D27&dir=1
+,,Brooklyn,Franklin Av,C,8th Av - Fulton St,A45,178,627,Dedicated circulation,,4579,2 side platforms · 4 tracks,?line=C&station=A45&dir=1
+,,Brooklyn,Franklin Av,S,Franklin Shuttle,S01,139,627,Dedicated circulation,,4579,1 side platform · 1 track,?line=SF&station=S01&dir=1
+,,Brooklyn,Lafayette Av,C,8th Av - Fulton St,A43,176,176,Dedicated circulation,,4448,2 side platforms · 4 tracks,?line=C&station=A43&dir=1
+,,Brooklyn,Avenue J,Q,Broadway - Brighton,D33,49,49,Dedicated circulation,,4427,2 side platforms · 4 tracks,?line=Q&station=D33&dir=1
+,,Queens,Ozone Park-Lefferts Blvd,A,Liberty Av,A65,195,195,Dedicated circulation,,4363,1 island · 2 tracks,?line=A2&station=A65&dir=1
+,,Brooklyn,Ralph Av,C,8th Av - Fulton St,A49,182,182,Dedicated circulation,,4321,2 side platforms · 4 tracks,?line=C&station=A49&dir=1
+,,Bronx,Bedford Park Blvd-Lehman College,4,Jerome Av,405,380,380,Dedicated circulation,,4316,2 side platforms · 3 tracks · 2 in regular service,?line=4&station=405&dir=1
+,,Bronx,Jackson Av,2 5,Lenox - White Plains Rd,220,433,433,Dedicated circulation,,4308,2 side platforms · 3 tracks,?line=2&station=220&dir=1
+,,Brooklyn,20 Av,D,West End,B20,67,67,Dedicated circulation,,4265,2 side platforms · 3 tracks · 2 in regular service,?line=D&station=B20&dir=1
+,,Queens,Briarwood,E F,Queens Blvd,F05,258,258,Dedicated circulation,,4246,2 side platforms · 4 tracks,?line=F&station=F05&dir=1
+,,Bronx,West Farms Sq-E Tremont Av,2 5,Lenox - White Plains Rd,214,427,427,Dedicated circulation,,4175,2 side platforms · 3 tracks,?line=2&station=214&dir=1
+,,Bronx,176 St,4,Jerome Av,410,385,385,Dedicated circulation,,4174,2 side platforms · 3 tracks,?line=4&station=410&dir=1
+,,Bronx,Gun Hill Rd,2 5,Lenox - White Plains Rd,208,421,421,Dedicated circulation,,4154,2 islands · 3 tracks,?line=2&station=208&dir=1
+,,Bronx,Elder Av,6,Pelham,611,369,369,Dedicated circulation,,4127,2 side platforms · 3 tracks,?line=6&station=611&dir=1
+,,Brooklyn,Kingston Av,3,Eastern Pky,249,344,344,Stacked levels,,4088,"One side platform per deck. From north to south on each level, express, local and platform.",?line=3&station=249&dir=1
+,,Brooklyn,62 St,D,West End,B16,63,615,Dedicated circulation,,4081,2 islands · 3 tracks,?line=D&station=B16&dir=1
+,,Brooklyn,New Utrecht Av,N,Sea Beach,N04,73,615,Dedicated circulation,,4081,2 side platforms · 4 trackways. Check inner rail continuity and out-of-service sections locally.,?line=N&station=N04&dir=1
+,,Brooklyn,71 St,D,West End,B17,64,64,Dedicated circulation,,4060,2 side platforms · 3 tracks · 2 in regular service,?line=D&station=B17&dir=1
+,,Brooklyn,Wilson Av,L,Canarsie,L20,130,130,Stacked levels,,3994,"One side platform per deck. Both face southwest. Daylight above, enclosed level beneath.",?line=L&station=L20&dir=1
+,,Bronx,183 St,4,Jerome Av,408,383,383,Dedicated circulation,,3976,2 side platforms · 3 tracks · 2 in regular service,?line=4&station=408&dir=1
+,,Bronx,Morrison Av-Soundview,6,Pelham,610,368,368,Dedicated circulation,,3937,2 side platforms · 3 tracks,?line=6&station=610&dir=1
+,,Manhattan,Marble Hill-225 St,1,Broadway - 7Av,106,296,296,Dedicated circulation,,3915,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=106&dir=1
+,,Queens,52 St,7,Flushing,713,457,457,Dedicated circulation,,3878,2 side platforms · 3 tracks,?line=7&station=713&dir=1
+,,Brooklyn,Smith-9 Sts,F G,6th Av - Culver,F22,238,238,Dedicated circulation,,3861,2 side platforms · 4 tracks,?line=F&station=F22&dir=1
+,,Brooklyn,Grant Av,A,Liberty Av,A57,189,189,Dedicated circulation,,3855,1 island · 2 tracks,?line=A&station=A57&dir=1
+,,Brooklyn,Rockaway Av,C,8th Av - Fulton St,A50,183,183,Dedicated circulation,,3831,2 side platforms · 4 tracks,?line=C&station=A50&dir=1
+,,Brooklyn,Bergen St,2 3,Eastern Pky,236,339,339,Dedicated circulation,,3829,2 side platforms · 6 tracks including 2 Brighton tracks inside the IRT express pair,?line=2&station=236&dir=1
+,,Bronx,Castle Hill Av,6,Pelham,607,365,365,Dedicated circulation,,3779,2 side platforms · 3 tracks · 2 in regular service,?line=6&station=607&dir=1
+,,Bronx,Brook Av,6,Pelham,618,376,376,Dedicated circulation,,3766,2 side platforms · 3 tracks,?line=6&station=618&dir=1
+,,Manhattan,103 St,C B,8th Av - Fulton St,A18,156,156,Stacked levels,,3759,"West side platforms, one per deck. One of the 4 tracks changes grade between levels.",?line=C&station=A18&dir=1
+,,Bronx,Pelham Bay Park,6,Pelham,601,360,360,Dedicated circulation,,3725,1 working island · 2 tracks. Former side platforms closed or repurposed.,?line=6&station=601&dir=1
+,,Brooklyn,Fort Hamilton Pkwy,D,West End,B13,60,60,Dedicated circulation,,3707,2 side platforms · 3 tracks · 2 in regular service,?line=D&station=B13&dir=1
+,,Bronx,238 St,1,Broadway - 7Av,103,294,294,Dedicated circulation,,3702,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=103&dir=1
+,,Queens,Hunters Point Av,7,Flushing,720,463,463,Dedicated circulation,,3689,2 side platforms · 2 tracks,?line=7&station=720&dir=1
+,,Queens,Jamaica-Van Wyck,E,Queens - Archer,G07,280,280,Dedicated site,,3680,1 island · 2 tracks,?line=E&station=G07&dir=1
+,,Brooklyn,Eastern Pkwy-Brooklyn Museum,2 3,Eastern Pky,238,341,341,Dedicated circulation,,3650,2 side platforms on local level · 2 additional tracks on a separate level,?line=2&station=238&dir=1
+,,Queens,Mets-Willets Point,7,Flushing,702,448,448,Dedicated circulation,,3611,2 side platforms plus an island · 3 tracks. Service pattern varies by event.,?line=7&station=702&dir=1
+,,Manhattan,190 St,A,8th Av - Fulton St,A05,145,145,Dedicated circulation,,3596,2 side platforms · 2 tracks,?line=A&station=A05&dir=1
+,,Brooklyn,Neck Rd,Q,Broadway - Brighton,D38,53,53,Dedicated circulation,,3482,2 side platforms · 4 tracks,?line=Q&station=D38&dir=1
+,,Bronx,Westchester Sq-E Tremont Av,6,Pelham,604,363,363,Dedicated circulation,,3313,2 side platforms · 3 tracks · 2 in regular service,?line=6&station=604&dir=1
+,,Queens,Sutphin Blvd,F,Queens Blvd,F04,257,257,Dedicated circulation,,3311,2 side platforms · 4 tracks,?line=F&station=F04&dir=1
+,,Bronx,Mt Eden Av,4,Jerome Av,411,386,386,Dedicated circulation,,3288,2 side platforms · 3 tracks,?line=4&station=411&dir=1
+,,Bronx,Eastchester-Dyre Av,5,Dyre Av,501,442,442,Dedicated circulation,,3273,1 island · 2 tracks,?line=5&station=501&dir=1
+,,Bronx,Freeman St,2 5,Lenox - White Plains Rd,216,429,429,Dedicated circulation,,3254,2 side platforms · 3 tracks,?line=2&station=216&dir=1
+,,Brooklyn,25 Av,D,West End,B22,69,69,Dedicated circulation,,3222,2 side platforms · 3 tracks · 2 in regular service,?line=D&station=B22&dir=1
+,,Queens,80 St,A,Liberty Av,A59,190,190,Dedicated circulation,,3201,"2 sides · 3 tracks, center track bypasses local platforms",?line=A&station=A59&dir=1
+,,Brooklyn,Ditmas Av,F,6th Av - Culver,F29,244,244,Dedicated circulation,,3125,2 side platforms · 3 tracks · 2 in regular service,?line=F&station=F29&dir=1
+,,Queens,Howard Beach-JFK Airport,A,Rockaway,H03,198,198,Dedicated site,,3123,"2 subway side platforms · 4 track positions, 2 in passenger use",?line=A&station=H03&dir=1
+,,Bronx,E 149 St,6,Pelham,615,373,373,Dedicated circulation,,3089,2 side platforms · 3 tracks,?line=6&station=615&dir=1
+,,Brooklyn,President St-Medgar Evers College,2 5,Nostrand,241,353,353,Dedicated circulation,,3070,1 island · 2 tracks,?line=2&station=241&dir=1
+,,Brooklyn,Beverley Rd,Q,Broadway - Brighton,D29,45,45,Dedicated circulation,,3004,2 side platforms · 4 tracks,?line=Q&station=D29&dir=1
+,,Manhattan,163 St-Amsterdam Av,C,8th Av - Fulton St,A10,149,149,Dedicated circulation,,2950,2 side platforms on local level · 2 additional tracks on a separate level,?line=C&station=A10&dir=1
+,,Brooklyn,Bay 50 St,D,West End,B23,70,70,Dedicated circulation,,2906,2 side platforms · 3 tracks · 2 in regular service,?line=D&station=B23&dir=1
+,,Bronx,Wakefield-241 St,2,Lenox - White Plains Rd,201,416,416,Dedicated circulation,,2873,1 working island · 2 tracks. Former side platforms closed or repurposed.,?line=2&station=201&dir=1
+,,Brooklyn,18 Av,F,6th Av - Culver,F30,245,245,Dedicated circulation,,2815,2 islands · 3 tracks · 2 in regular service,?line=F&station=F30&dir=1
+,,Bronx,Gun Hill Rd,5,Dyre Av,503,444,444,Dedicated circulation,,2810,2 side platforms · 3 tracks remain. One additional trackway lost its rails.,?line=5&station=503&dir=1
+,,Brooklyn,Nostrand Av,3,Eastern Pky,248,343,343,Stacked levels,,2796,"One side platform per deck. From north to south on each level, express, local and platform.",?line=3&station=248&dir=1
+,,Queens,75 Av,E F,Queens Blvd,F07,260,260,Dedicated circulation,,2790,2 side platforms · 4 tracks,?line=F&station=F07&dir=1
+,,Bronx,Allerton Av,2 5,Lenox - White Plains Rd,210,423,423,Dedicated circulation,,2750,2 side platforms · 3 tracks,?line=2&station=210&dir=1
+,,Bronx,St Lawrence Av,6,Pelham,609,367,367,Dedicated circulation,,2720,2 side platforms · 3 tracks,?line=6&station=609&dir=1
+,,Bronx,Buhre Av,6,Pelham,602,361,361,Dedicated circulation,,2691,2 side platforms · 3 tracks · 2 in regular service,?line=6&station=602&dir=1
+,,Bronx,Pelham Pkwy,5,Dyre Av,504,445,445,Dedicated circulation,,2607,2 islands · 4 tracks · 2 in regular service,?line=5&station=504&dir=1
+,,Brooklyn,Kings Hwy,F,6th Av - Culver,F35,250,250,Dedicated circulation,,2589,2 islands · 3 tracks,?line=F&station=F35&dir=1
+,,Bronx,Intervale Av,2 5,Lenox - White Plains Rd,218,431,431,Dedicated circulation,,2561,2 side platforms · 3 tracks,?line=2&station=218&dir=1
+,,Brooklyn,50 St,D,West End,B14,61,61,Dedicated circulation,,2547,2 side platforms · 3 tracks · 2 in regular service,?line=D&station=B14&dir=1
+,,Bronx,233 St,2 5,Lenox - White Plains Rd,205,418,418,Dedicated circulation,,2544,2 side platforms · 3 tracks · 2 in regular service,?line=2&station=205&dir=1
+,,Brooklyn,Van Siclen Av,C,8th Av - Fulton St,A53,186,186,Dedicated circulation,,2534,2 side platforms · 4 tracks,?line=C&station=A53&dir=1
+,,Bronx,Baychester Av,5,Dyre Av,502,443,443,Dedicated circulation,,2412,2 side platforms · 3 tracks remain. One additional trackway lost its rails.,?line=5&station=502&dir=1
+,,Brooklyn,Liberty Av,C,8th Av - Fulton St,A52,185,185,Dedicated circulation,,2352,2 side platforms · 4 tracks,?line=C&station=A52&dir=1
+,,Bronx,Longwood Av,6,Pelham,614,372,372,Dedicated circulation,,2326,2 side platforms · 3 tracks,?line=6&station=614&dir=1
+,,Brooklyn,Avenue H,Q,Broadway - Brighton,D32,48,48,Dedicated circulation,,2217,2 side platforms · 4 tracks,?line=Q&station=D32&dir=1
+,,Brooklyn,Shepherd Av,C,8th Av - Fulton St,A54,187,187,Dedicated circulation,,2204,2 side platforms · 4 tracks,?line=C&station=A54&dir=1
+,,Bronx,Morris Park,5,Dyre Av,505,446,446,Dedicated circulation,,2199,2 side platforms · 4 tracks · 2 in regular service,?line=5&station=505&dir=1
+,,Queens,69 St,7,Flushing,711,455,455,Dedicated circulation,,2198,2 side platforms · 3 tracks,?line=7&station=711&dir=1
+,,Queens,88 St,A,Liberty Av,A60,191,191,Dedicated circulation,,2143,"2 sides · 3 tracks, center track bypasses local platforms",?line=A&station=A60&dir=1
+,,Bronx,Cypress Av,6,Pelham,617,375,375,Dedicated circulation,,2138,2 side platforms · 3 tracks,?line=6&station=617&dir=1
+,,Brooklyn,Ocean Pkwy,Q,Broadway - Brighton,D41,56,56,Dedicated site,,2076,2 islands · 4 tracks · 2 in regular service,?line=Q&station=D41&dir=1
+,,Bronx,Nereid Av,2 5,Lenox - White Plains Rd,204,417,417,Dedicated circulation,,2072,2 side platforms · 3 tracks · 2 in regular service,?line=2&station=204&dir=1
+,,Manhattan,215 St,1,Broadway - 7Av,107,297,297,Dedicated circulation,,2044,2 side platforms · 3 tracks · 2 in regular service,?line=1&station=107&dir=1
+,,Bronx,225 St,2 5,Lenox - White Plains Rd,206,419,419,Dedicated circulation,,2041,2 side platforms · 3 tracks · 2 in regular service,?line=2&station=206&dir=1
+,,Brooklyn,Avenue N,F,6th Av - Culver,F33,248,248,Dedicated circulation,,2020,2 side platforms · 3 tracks · 2 in regular service,?line=F&station=F33&dir=1
+,,Brooklyn,Avenue X,F,6th Av - Culver,F38,252,252,Dedicated circulation,,1932,2 side platforms · 3 tracks · 2 in regular service,?line=F&station=F38&dir=1
+,,Bronx,219 St,2 5,Lenox - White Plains Rd,207,420,420,Dedicated circulation,,1927,2 side platforms · 3 tracks · 2 in regular service,?line=2&station=207&dir=1
+,,Brooklyn,Avenue P,F,6th Av - Culver,F34,249,249,Dedicated circulation,,1900,2 side platforms · 3 tracks · 2 in regular service,?line=F&station=F34&dir=1
+,,Manhattan,155 St,C,8th Av - Fulton St,A11,150,150,Dedicated circulation,,1843,2 side platforms · 2 tracks,?line=C&station=A11&dir=1
+,,Bronx,Burke Av,2 5,Lenox - White Plains Rd,209,422,422,Dedicated circulation,,1736,2 side platforms · 3 tracks,?line=2&station=209&dir=1
+,,Brooklyn,W 8 St-NY Aquarium,F Q,Broadway - Brighton,D42,57,57,Stacked levels,,1736,2 side platforms and 2 tracks per level · Brighton above Culver,?line=F&station=D42&dir=1
+,,Bronx,Bronx Park East,2 5,Lenox - White Plains Rd,212,425,425,Dedicated circulation,,1679,2 side platforms · 3 tracks,?line=2&station=212&dir=1
+,,Bronx,Zerega Av,6,Pelham,606,364,364,Dedicated circulation,,1679,2 side platforms · 3 tracks · 2 in regular service,?line=6&station=606&dir=1
+,,Brooklyn,Avenue U,F,6th Av - Culver,F36,251,251,Dedicated circulation,,1600,2 side platforms · 3 tracks · 2 in regular service,?line=F&station=F36&dir=1
+,,Brooklyn,55 St,D,West End,B15,62,62,Dedicated circulation,,1588,2 side platforms · 3 tracks · 2 in regular service,?line=D&station=B15&dir=1
+,,Queens,111 St,A,Liberty Av,A64,194,194,Dedicated circulation,,1539,"2 sides · 3 tracks, center track bypasses local platforms",?line=A2&station=A64&dir=1
+,,Brooklyn,Park Pl,S,Franklin Shuttle,S03,141,141,Dedicated circulation,,1399,1 side platform · 1 track,?line=SF&station=S03&dir=1
+,,Bronx,Middletown Rd,6,Pelham,603,362,362,Dedicated circulation,,1395,2 side platforms · 3 tracks · 2 in regular service,?line=6&station=603&dir=1
+,,Queens,104 St,A,Liberty Av,A63,193,193,Dedicated circulation,,1364,"2 sides · 3 tracks, center track bypasses local platforms",?line=A2&station=A63&dir=1
+,,Brooklyn,Neptune Av,F,6th Av - Culver,F39,253,253,Dedicated circulation,,1256,1 island · 2 tracks,?line=F&station=F39&dir=1
+,,Bronx,E 143 St-St Mary's St,6,Pelham,616,374,374,Dedicated circulation,,1254,2 side platforms · 3 tracks,?line=6&station=616&dir=1
+,,Bronx,Whitlock Av,6,Pelham,612,370,370,Dedicated circulation,,1226,2 side platforms · 3 tracks,?line=6&station=612&dir=1
+,,Brooklyn,Avenue I,F,6th Av - Culver,F31,246,246,Dedicated circulation,,1122,2 side platforms · 3 tracks · 2 in regular service,?line=F&station=F31&dir=1
+,,Brooklyn,Bay Pkwy,F,6th Av - Culver,F32,247,247,Dedicated circulation,,829,2 side platforms · 3 tracks · 2 in regular service,?line=F&station=F32&dir=1

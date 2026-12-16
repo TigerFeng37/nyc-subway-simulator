@@ -146,7 +146,10 @@ function pole(copy:string):Paint{
     if(numeric){
       const cap=second?4.05:7.2
       textLine(p,first,.42,top,room,cap)
-      if(second)textLine(p,second,.42,top+cap+.68,room,3.15)
+      if(words.length>2){
+        textLine(p,second,.42,top+cap+.67,room,2.425)
+        textLine(p,words.slice(2).join(' '),.42,top+cap+3.635,room,2.425)
+      }else if(second)textLine(p,second,.42,top+cap+.68,room,3.15)
     }else{
       // Move a whole word to the next line on narrow posts. For
       // instance New / Utrecht / Avenue and Grand / Army / Plaza.
@@ -550,13 +553,13 @@ export function clearance(b:Batch){
   })
 }
 
-export function noExit(b:Batch){
-  return plate(b,'nyc-other-end',1344,218,panel((p)=>{
+export function noExit(b:Batch,middle=false){
+  return plate(b,middle?'nyc-middle-exit':'nyc-other-end',1344,218,panel((p)=>{
     dot(p,6,center,5,red)
     p.fillStyle=white;p.fillRect(1.8,center-.68,8.4,1.36)
     p.fillStyle=red;p.fillRect(12,field,13,12)
     lines(p,['No','Exit'],12.6,11.8,4.25)
-    lines(p,['Exit at','other end','of platform'],25.8,42,3)
+    lines(p,['Exit at',middle?'middle':'other end','of platform'],25.8,42,3)
     p.translate(27,2.4);p.scale(.55,.55)
     p.fillStyle=white
     p.fill(new Path2D('M72 12.625V6.58A3.955 3.955 0 0 1 79.91 6.58V10L81.4 8.51L82.3 9.41L79.16 12.55L76.02 9.41L76.92 8.51L78.41 10V6.58A2.455 2.455 0 0 0 73.5 6.58V12.625Z'))

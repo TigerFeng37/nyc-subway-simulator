@@ -15,6 +15,7 @@ import {gateLine} from './outdoor-vestibule.ts'
 export type Hall={
   start:number;end:number;left:number;right:number
   door:Array<[number,number,number]>
+  openEnd?:number
   color:number;pane:number;base:number
 }
 export function concourse(ctx:BayContext,drop:number){
@@ -34,7 +35,7 @@ export function concourse(ctx:BayContext,drop:number){
 // The side position is explicit, so the stadium flare, the Brighton
 // islands and the narrow IRT side platforms use different clearances.
 export function concourseStair(ctx:BayContext,drop:number,offset:number,dir:number,x:number,w:number,
-                               title:string,lower:string,paint:number){
+                               title:string,lower:string,paint:number,passage=0){
   const {b,north,f,y,deck,labels}=ctx
   const {origin,h}=concourse(ctx,drop)
   const bay=accessBay(b,origin,x,f,y,north,labels,paint,false,deck.uptown,true,true)
@@ -51,10 +52,20 @@ export function concourseStair(ctx:BayContext,drop:number,offset:number,dir:numb
     b.box('steel',d,u,center(high,y),.038,y-high,.039,paint)
     b.box('steel',foot,u,low+.215,.039,.47,.039,paint)
     const v=x+k*(w/2+.03)
-    b.sweep('paint',o.a,o.z,[[v,h],[v,h+1.015],[v,h+2.103],[v,f-.111]],0xcecbbd,1.31)
-    for(const t of [.123,1.033,2.21])b.sweep('column',o.a,o.z,[[v+k*.02,h+t-.041],[v+k*.02,h+t+.041]],paint)
+    const a=o.a+(s<0?passage:0),z=o.z-(s>0?passage:0)
+    b.sweep('paint',a,z,[[v,h],[v,h+1.015],[v,h+2.103],[v,f-.111]],0xcecbbd,1.31)
+    for(const t of [.123,1.033,2.21])b.sweep('column',a,z,[[v+k*.02,h+t-.041],[v+k*.02,h+t+.041]],paint)
+    if(passage){
+      // At 125 St the passage to Broadway runs under the upper half
+      // of the northern stair. Its enclosure continues over the opening.
+      const u=s>0?z:a
+      b.sweep('paint',s>0?z:o.a,s>0?o.z:a,[[v,h+2.287],[v,f-.111]],0xcecbbd,1.31)
+      b.box('column',u,v,h+1.179,.115,2.358,.111,paint)
+      b.box('column',u+s*passage/2,v,h+2.287,.117,.146,passage,paint)
+    }
   }
-  b.box('column',s>0?o.z:o.a,x,center(h,f),w,f-h,.119,paint)
+  const sill=passage?h+2.287:h
+  b.box('column',s>0?o.z:o.a,x,center(sill,f),w,f-sill,.119,paint)
   ctx.openings.push(o)
 }
 
@@ -82,6 +93,7 @@ function cladding(ctx:BayContext,room:Hall,h:number,q:Rect){
         if(i<count)b.box('paint',d+(z-a)/(count*2),x,h+1.596,.055,1.456,.041,color)
       }
     })
+    if(room.openEnd===k*north)continue
     const d=k<0?a:z
     b.box('paint',d,center(l,r),h+.398,r-l,.99,.134,base)
     b.box('paint',d,center(l,r),h+2.548,r-l,.538,.128,color)
@@ -96,20 +108,26 @@ function cladding(ctx:BayContext,room:Hall,h:number,q:Rect){
   }
 }
 
-export function enclosedHall(ctx:BayContext,drop:number,room:Hall){
+export function enclosedHall(ctx:BayContext,drop:number,room:Hall,below:Rect[]=[]){
   const {b,openings}=ctx
   const {rect,h}=concourse(ctx,drop),top=h+2.713
   const q=rect(room.start,room.end,room.left,room.right)
   const {a,z,l,r}=q
-  b.sweep('cement',a,z,[[l,h-.327],[l,h-.008],[r,h-.008],[r,h-.327],[l,h-.327]],0x928674,1.37)
-  b.sweep('granite',a,z,[[l,h],[r,h]],0xbeb8ab,1.524)
+  spans(a,z,l,r,below,(a,z,l,r)=>{
+    b.sweep('cement',a,z,[[l,h-.327],[l,h-.008],[r,h-.008],[r,h-.327],[l,h-.327]],0x928674,1.37)
+    b.sweep('granite',a,z,[[l,h],[r,h]],0xbeb8ab,1.524)
+  })
   spans(a,z,l,r,openings,(a,z,l,r)=>{
     b.sweep(exteriorSkin(b,'board'),a,z,[[l,top],[r,top]],0xc9c7b6,1.846)
   })
+  // Leave a clear reveal in front of the lower landing sign of a
+  // through elevator. The fixture would otherwise obscure its legend.
+  const clear=ctx.id==='F35'?openings.map(o=>!o.rise?{...o,a:o.a-1.159,z:o.z+1.159}:o):
+    below.length?openings.map(o=>o.opening==='both'?{...o,a:o.a-.83,z:o.z+.83}:o):openings
   const count=Math.ceil((r-l)/3.27),step=(r-l)/count
   for(let j=0;j<count;j++){
     const x=l+step*(j+.5)
-    spans(a,z,x-.171,x+.171,openings,(start,end,left,right)=>{
+    spans(a,z,x-.171,x+.171,clear,(start,end,left,right)=>{
       if(right-left<.257)return
       const n=Math.ceil((end-start)/2.421)
       for(let i=0;i<n;i++){
@@ -122,7 +140,9 @@ export function enclosedHall(ctx:BayContext,drop:number,room:Hall){
     })
   }
   for(let d=a+.186;d<z;d+=3.048){
-    across(b,d,l,r,h-.436,.295,.323,room.color)
+    spans(d-.15,d+.15,l,r,below,(a,z,l,r)=>{
+      if(z-a>.193)across(b,d,l,r,h-.436,.295,.323,room.color)
+    })
     spans(d-.14,d+.14,l,r,openings,(a,z,l,r)=>{
       if(z-a>.193)across(b,d,l,r,top-.065,.164,.15,room.color)
     })

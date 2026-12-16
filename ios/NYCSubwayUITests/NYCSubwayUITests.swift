@@ -7,10 +7,17 @@ final class NYCSubwayUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         let web = app.webViews.firstMatch
-        let ride = web.buttons["Ride"]
-        XCTAssertTrue(ride.waitForExistence(timeout: 20))
         // WebKit maps aria-haspopup to Other and aria-pressed to Switch.
         let controls = web.descendants(matching: .any)
+        let gallery = controls.matching(NSPredicate(format: "label BEGINSWITH %@", "View all ")).firstMatch
+        XCTAssertTrue(gallery.waitForExistence(timeout: 20))
+        let ride = web.buttons["Ride"]
+        XCTAssertFalse(ride.exists)
+        gallery.tap()
+        let unionSquare = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "14 St–Union Sq")).firstMatch
+        XCTAssertTrue(unionSquare.waitForExistence(timeout: 10))
+        unionSquare.tap()
+        XCTAssertTrue(ride.waitForExistence(timeout: 10))
         controls["Settings"].firstMatch.tap()
         controls["High"].firstMatch.tap()
         XCTAssertEqual(controls["High"].firstMatch.value as? String, "1")

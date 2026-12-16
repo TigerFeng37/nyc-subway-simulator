@@ -1,6 +1,9 @@
 import type {BayContext} from './nyc-bay.ts'
 import {accessBay} from './union-stairs.ts'
 import {registerAlcove} from './union-gallery-layout.ts'
+import type {Line} from './hub-plan.ts'
+import {wells} from './paid-wells.ts'
+import {longRise} from './ind-ridge-plan.ts'
 import {axes,createPlan,deepStation,deepPlan,rect,type DeepPlan} from './atlas-deep-layout.ts'
 export {deepStation} from './atlas-deep-layout.ts'
 
@@ -35,7 +38,6 @@ function makeLandings(ctx:BayContext,q:DeepPlan){
   if(id==='110'){
     add(-28.8,-23.2)
     add(-33.5,-18.5,west,west-north*7.81)
-    add(-23.271,-19.91,west-north*7.81,west-north*31.93)
   }else if(id==='111'){
     add(3.65,7.94)
     add(-2.28,13.87,east,east+north*5.913)
@@ -50,7 +52,8 @@ function makeLandings(ctx:BayContext,q:DeepPlan){
   }else if(id==='231'){
     add(-2.629,2.629,x-1.77,x+1.77)
     add(-1.835,1.835,x+north*1.77,x+north*18.26)
-    add(-5.291,5.291,x+north*18.26,x+north*24.345)
+    // The stair shaft between EL310 and EL311 occupies its own bay.
+    add(-6.246,6.246,x+north*18.26,x+north*24.345)
   }else if(id==='A05'){
     add(22.48,41.36)
     add(25.23,38.26,east,east+north*6.578)
@@ -67,11 +70,12 @@ function makeLandings(ctx:BayContext,q:DeepPlan){
   }
 }
 
-export function deepAccess(ctx:BayContext){
+export function deepAccess(ctx:BayContext,ridge?:Line){
   const {id,b,north,deck,f,labels,openings}=ctx
   if(!deepStation(id))return false
   const {at,x}=axes(ctx)
   const q=deepPlan(b)??createPlan(ctx)
+  if(ridge)q.ridge=true
   if(!q.landings.length)makeLandings(ctx,q)
   const {left,right,inward:s}=deck
   const rear=s>0?right:left
@@ -81,7 +85,7 @@ export function deepAccess(ctx:BayContext){
     const steps=2*Math.round(q.rise/.346)
     const foot=head-ascent*(steps*.284+1.16)
     const stair={...rect(foot,head,p-width*.5,p+width*.5),opening:'up' as const,ascent,
-      side:s,head,foot,steps,rise:q.rise}
+      side:s,head,foot,steps,rise:q.rise,sideWall:id==='231'||id==='110'?0:undefined}
     openings.push(stair)
     q.flights.push(stair)
   }
@@ -104,13 +108,20 @@ export function deepAccess(ctx:BayContext){
     for(const [offset,dir] of [[-63.2,-1],[-30.457,-1],[30.457,1],[62.3,1]]){
       flight(offset,dir,1.874,.695)
     }
-    const car=accessBay(b,at(68.83),rear-s*1.697,f,q.h,north,labels,0x315042)
-    car.elevator(0,-1,deck.uptown?'EL517':'EL518')
-    openings.push(...car.openings)
-    q.risers.push(...car.openings)
+    const code=deck.uptown?'EL517':'EL518'
+    if(ridge){
+      const side=(rear-s*1.697-(left+right)/2)*north
+      const bank=wells(ctx,ridge,ridge.axis.h+q.rise,2.868,deck.uptown?'Inwood–207 St':'Downtown & Brooklyn','A')
+      q.risers.push(bank.ride(68.83,-1,code,side,2.39,2.48))
+    }else{
+      const car=accessBay(b,at(68.83),rear-s*1.697,f,q.h,north,labels,0x315042)
+      car.elevator(0,-1,code)
+      openings.push(...car.openings)
+      q.risers.push(...car.openings)
+    }
     if(!deck.opposite){
       const up=accessBay(b,at(-79.8),x,q.h,q.h+3.02,north,labels,0x244437,false,false,false,true)
-      const height=5.626,length=(Math.ceil(height/.196)+6)*.35
+      const height=ridge?longRise:5.626,length=(Math.ceil(height/.196)+6)*.35
       for(let j=0;j<3;j++)up.escalator(-length*.5,-1,'ES'+(117+j),height,(j-1)*1.714,1.68,undefined,j===0)
       q.upper.push(...up.openings)
     }

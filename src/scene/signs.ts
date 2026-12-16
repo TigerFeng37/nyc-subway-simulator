@@ -100,7 +100,9 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
   const sheets=new Map<string,Paint>()
   const make=(id:string,w:number,h:number,draw:Paint,brightness=.95)=>{
     if(overrides?.[id])return overrides[id]
-    const key=st.stop.code+'_'+st.index+'_'+id
+    // Two services can share a stop index while the connecting platform
+    // is being prepared. Each owns its train-specific notices.
+    const key=c.line.code+'_'+c.dir+'_'+st.stop.code+'_'+st.index+'_'+id
     sheets.set(key,draw)
     const paint=()=>kit.sign(key,canvasMap(w,h,draw),brightness)
     if(queue)queue.push(paint)

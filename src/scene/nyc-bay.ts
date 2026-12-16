@@ -8,7 +8,12 @@ import type {unionStairs} from './union-stairs.ts'
 
 export type Opening=ReturnType<typeof unionStairs>[number]
 export type Rect={a:number;z:number;l:number;r:number}
-export type Deck=Island&{a:number;z:number;uptown:boolean;panels:ReturnType<typeof unionSigns>}
+export type Deck=Island&{a:number;z:number;uptown:boolean;panels:ReturnType<typeof unionSigns>
+  // Some elevated platforms have a deep sill or screen inside the deck edge.
+  rearScreen?:{a:number;z:number;face:number;end:number}
+  // Raised name tablets and piers can leave only part of a tile bay usable.
+  rearPanel?:(d:number)=>number|undefined
+}
 export interface BayContext {
   station:Station
   plan:ReturnType<typeof section>

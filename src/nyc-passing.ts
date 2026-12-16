@@ -4,9 +4,14 @@
 import type {Course,Frame,Platform} from './course.ts'
 import type {Dir} from './lines.ts'
 import {atlasRoutes} from './nyc-atlas.ts'
-import {cityDecks} from './nyc-decks.ts'
+import {cityDecks,hoytCrosstown} from './nyc-decks.ts'
 import {serviceRails} from './nyc-stacks.ts'
 import {crossovers} from './nyc-crossovers.ts'
+import {churchEast,churchWest} from './nyc-brooklyn-points.ts'
+import {prospectMouth} from './nyc-brighton.ts'
+import {diverge,layup,flyover,spread} from './nyc-corona-yard.ts'
+import {alley,chain,within,occupant,concourseMerge} from './nyc-ind-harlem-rails.ts'
+import {willetsDistance} from './nyc-flushing.ts'
 import {bridgeApproaches,section,trackOffsets} from './union.ts'
 import {junctionPlan} from './nyc-junctions.ts'
 import {isPlaza,oppositeDivision,plazaRail,plazaSite} from './nyc-plaza.ts'
@@ -60,12 +65,19 @@ function counterpart(c:Course,st:Platform,route:Service,dir:Dir):ParallelMark|un
   if(call){
     // Only assign a boarding side that has an actual open platform face.
     const edge=key==='718'?1.459:key==='R09'?1.642:st.edge
-    if(!plan.decks.some(t=>Math.abs((side>0?t.left:t.right)-x-side*edge)<.02))return
+    const platform=plan.decks.find(t=>Math.abs((side>0?t.left:t.right)-x-side*edge)<.02)
+    if(!platform)return
+    return {st,index,call,d:platform.d,side,id:key}
   }
   return {st,index,call,d:st.d,side,id:key}
 }
 
 function sameTrack(c:Course,a:ParallelMark,z:ParallelMark){
+  if((c.dir>0?a:z).id==='239')return false
+  if((c.dir>0?a:z).id==='236'&&(c.dir>0?z:a).id==='239')return false
+  // The outer roads leave the box after Seventh. In the two-track
+  // shortcut the same array slot belongs to the express itself.
+  if(c.line.code==='NYCFX'&&(c.dir>0?a:z).id==='F24')return false
   const mid=c.sceneryBoundary(a.st,z.st)
   const x=trackOffsets(c,mid,a.st,mid-.001)[a.index],y=trackOffsets(c,mid,z.st,mid+.001)[z.index]
   if(!(Math.abs(x-y)<.02))return false
@@ -77,13 +89,24 @@ function sameTrack(c:Course,a:ParallelMark,z:ParallelMark){
   return true
 }
 
-function limit(c:Course,mark:ParallelMark,k:number){
+function limit(c:Course,mark:ParallelMark,k:number,route:Service){
   const {st,index}=mark
   const next=c.scenery[c.scenery.indexOf(st)+k],plan=section(st)
   const edge=k<0?plan.a:plan.z
   if(!next)return edge
   let d=k<0?c.sceneryBoundary(next,st):c.sceneryBoundary(st,next)
   const trim=(v:number)=>{if((v-edge)*k>0&&(v-d)*k<0)d=v}
+  if(st.nyc?.id==='A14'&&(c.line.code==='NYCB'&&route==='D'||c.line.code==='NYCD'&&route==='B'))
+    trim(st.d-c.dir*concourseMerge(c.dir<0))
+  if(st.nyc?.id==='F05')trim(st.d-c.dir*194)
+  if(st.nyc?.id==='D26')trim(st.d-c.dir*prospectMouth)
+  if(st.nyc?.id==='F27')trim(st.d+c.dir*(c.dir>0?churchWest:churchEast).a)
+  if(st.nyc?.id==='236')trim(st.d+c.dir*344)
+  if(st.nyc?.id==='239'){
+    trim(st.d-c.dir*216)
+    trim(st.d+c.dir*180)
+  }
+  if(st.nyc?.id==='248')trim(st.d-c.dir*148)
   for(const p of junctionPlan(c).arms)if(p.stop===st&&(p.index===index||p.target===index)){
     trim(p.a);trim(p.z)
   }
@@ -104,22 +127,32 @@ export function parallelRuns(c:Course){
     // when the player's service also uses it. The M changes its compass
     // direction relative to J/Z at their shared stations.
     if(route===player||route==='A2'||route==='W'||route==='SF'||route==='SR')continue
+    // The G and Fulton trains run alongside each other through Hoyt
+    // but use opposite timetable directions on that one-stop section.
+    const direction=(id:string):Dir=>hoytCrosstown(id,route)!==hoytCrosstown(id,player)?-c.dir as Dir:c.dir
     let run:ParallelMark[]=[]
     const finish=()=>{
       if(!run.length)return
       const plaza=isPlaza(run[0].id)?plazaSite(c):undefined
-      const start=plaza?plaza.st.d-348:limit(c,run[0],-1)
-      const end=plaza?plaza.st.d+348:limit(c,run.at(-1)!,1)
-      if(end-start>423||run.length>1&&end-start>304){
-        list.push({route,marks:run,dir:c.dir,start,end})
+      const start=plaza?plaza.st.d-348:limit(c,run[0],-1,route)
+      const end=plaza?plaza.st.d+348:limit(c,run.at(-1)!,1,route)
+      // From the Franklin shuttle the Brighton tracks are visible only
+      // between the portals at Prospect Park. A complete B or Q still
+      // fits on this island. Never extend its path onto the shuttle fork.
+      const brighton=player==='SF'&&run.length===1&&run[0].id==='D26'&&(route==='B'||route==='Q')
+      if(end-start>423||run.length>1&&end-start>304||brighton){
+        list.push({route,marks:run,dir:direction(run[0].id),start,end})
       }
       run=[]
     }
     for(const st of c.scenery){
+      // The 7X has no platform record at 111 St. It continues above
+      // the storage tracks on a single unbroken center road.
+      if(player==='7'&&route==='7X'&&st.nyc!.id==='705')continue
       if(route==='M'&&['J','Z'].includes(player)||['J','Z'].includes(route)&&player==='M'||
         route==='6X'&&st.nyc!.id>'619'||route==='7X'&&st.nyc!.id>'709'||
         route==='FX'&&!/^F2[1-7]$/.test(st.nyc!.id)){finish();continue}
-      const slot=counterpart(c,st,route,c.dir)
+      const slot=counterpart(c,st,route,direction(st.nyc!.id))
       if(!slot){finish();continue}
       if(run.length&&!sameTrack(c,run.at(-1)!,slot))finish()
       run.push(slot)
@@ -165,6 +198,17 @@ export function levelRuns(c:Course,st:Platform):ParallelRun[]{
 }
 
 export function parallelPosition(c:Course,p:ParallelRun,d:number){
+  if(!p.path&&!p.level&&/^(A2?|B|C|D)$/.test(p.route)){
+    const q=alley(c)
+    if(q&&within(q,chain(q,d))){
+      const v=chain(q,d),own=occupant(q,v),other=occupant(q,v,p.route,p.dir<0)
+      return c.place(d,(own.x-other.x)*q.dir,other.y-own.y)
+    }
+  }
+  if(c.line.code==='NYC7'&&p.route==='7X'){
+    const s=willetsDistance(c,d)
+    if(s>=layup&&s<=diverge)return c.place(d,-spread(s),flyover(s))
+  }
   if(p.path)return p.path(d)
   if(p.level&&p.marks[0].id==='D42'){
     const site=coneySite(c)

@@ -9,7 +9,7 @@ import {deepPlan} from './atlas-deep-layout.ts'
 import {liftWall} from './atlas-deep-lobby.ts'
 import {local,position,roomFrame,type Layout,type Line,type Point} from './hub-plan.ts'
 import {at,blade,box,run} from './hub-room.ts'
-import {gate,incline,linkHall,paidHall} from './hub-paid.ts'
+import {incline,linkHall,paidHall} from './hub-paid.ts'
 import {installLift} from './hub-lift.ts'
 import {wells,stationLifts,cuts} from './paid-wells.ts'
 import {galleryWalk,registerSharedGallery} from './union-gallery-layout.ts'
@@ -17,10 +17,13 @@ import {connector} from './union-gallery-signs.ts'
 import {towardTransfer} from './union-signs.ts'
 import {wayfinding} from './union-stairs.ts'
 
-const angle=.10611,ind=26,mid=30.635,upper=31.174,lip=.672,y=3.051
-const broadway=roomFrame(0,0,0,angle)
-const nicholas=roomFrame(40.05,55.76,ind,-.213)
-const west={...broadway,h:upper},east={...nicholas,h:mid}
+import {angle,broadway,east,ind,mid,nicholas,upper,west,y,surface} from './fort-washington-plan.ts'
+import {indVestibules,broadwayVestibule} from './fort-washington-halls.ts'
+import {cabCut,streetCar} from './fort-washington-fares.ts'
+import {curb168} from './fort-washington-street.ts'
+import {daylightRamp} from './hub-light.ts'
+
+const lip=.672
 const center=21.695,pitch=3.913
 const width=4.437,half=width/2
 const irtMouth=28,irtWall=4.85,indMouth=-26,indWall=-12.8
@@ -56,6 +59,7 @@ function elevators(state:Layout,b:Batch){
       rise:upper-lip,startUp:state.main.id==='A09'})
   }
   stationLifts(state,b)
+  streetCar(state,b)
 }
 
 function top(state:Layout,b:Batch){
@@ -63,15 +67,15 @@ function top(state:Layout,b:Batch){
   const wall=edge(irt)
   const hall=box(west,10.226,41.917,wall,irtWall)
   const a=center-2*pitch,z=center+2*pitch
-  paidHall(state,b,hall,y,[],[],[[-1,a,z],[-1,31.621,40.261],
+  paidHall(state,b,hall,y,[],[],[[-1,a,z],[-1,36.721,41.761],
     [1,irtMouth-half,irtMouth+half]],[-9.911,-4.126,1.726],0x195b48)
   state.blocks.push(box(west,a,z,wall-.771,wall+.111))
-  gate(state,b,irt,west,35.941,wall,1,8.64,'168 St & Broadway',5,y)
+  broadwayVestibule(state,b,wall)
   run(state,b,west,()=>{
     liftWall({...irt.ctx[0],b,north:1},center,wall,-1,0,pitch,y,true,true)
     // The stair and the closed passage to the rear of the bank do not
     // connect to the IND. Only the paid side opens into the ramp.
-    for(const d of [15.593,23.338,35.577]){
+    for(const d of [15.593,23.338,37.774]){
       const x=-5.997
       state.blocks.push(box(west,d-.297,d+.297,x-.297,x+.297))
       b.box('column',d,x,y/2,.354,y,.354,0x234c3c)
@@ -90,7 +94,7 @@ function top(state:Layout,b:Batch){
     portals.push({...box(ac.axis,q.d-.432,q.d+.432,q.x-.88,q.x+.88),station:'to-112' as const})
   }
   registerSharedGallery(ac.batch,upper-ind,[],[],[],portals)
-  return [{axis:west,a:11.917,z:40.779,lanes:[-8.663,-2.058],spacing:14.5}]
+  return [{axis:west,a:11.917,z:32.719,lanes:[-8.663,-2.058],spacing:14.5}]
 }
 
 function ramp(state:Layout,b:Batch){
@@ -108,14 +112,11 @@ function ramp(state:Layout,b:Batch){
 }
 
 function concourse(state:Layout,b:Batch){
-  const l=state.lines.get('A09')!
   const hall=box(east,-66.21,84.3,indWall,12.788)
   const {holes,above}=cuts(state,mid)
-  paidHall(state,b,hall,y,holes,above,[[-1,indMouth-half,indMouth+half],[-1,-37.214,-29.906],
-    [1,-15.041,-1.337],[-1,70.647,81.559]],[-10.03,-3.788,0,3.788,10.03],0x505c5a)
-  gate(state,b,l,east,-33.56,indWall,1,7.308,'Mitchel Square Park',3,y)
-  gate(state,b,l,east,-8.189,hall.r,-1,13.704,'168 St & St Nicholas Av',7,y,'EL139')
-  gate(state,b,l,east,76.103,indWall,1,10.912,'169 St & Broadway',5,y)
+  paidHall(state,b,hall,y,holes,[...above,cabCut],[[-1,indMouth-half,indMouth+half],[-1,-7.659,-5.765],
+    [1,-15.041,-1.337],[2,-2.841,2.841]],[-10.03,-3.788,0,3.788,10.03],0x505c5a)
+  indVestibules(state,b)
   run(state,b,east,()=>{
     // Keep the center two column lines and their bearing beams above
     // the express tracks, clear of the island shaft guards.
@@ -157,8 +158,10 @@ export const washington168:Crossing={
     {name:'168 St elevator motors',make:elevators},
     {name:'Broadway upper lobby',make:top,show:up},
     {name:'Paid ramp',make:ramp,show:up},
-    {name:'St Nicholas Avenue mezzanine',make:concourse,show:up}
+    {name:'St Nicholas Avenue mezzanine',make:concourse,show:up},
+    {name:'168 St and 169 St entrances',make:curb168,show:p=>p.h>=mid-.11}
   ],
   walking:{step:lower},
+  daylight:p=>daylightRamp(p.h,upper+.669,surface),
   exposed:(line,p)=>line.id==='112'?p.h<9:up(p)
 }

@@ -5,20 +5,22 @@ import type {Crossing} from './paid-station.ts'
 import {avenue,roomFrame,street,position,type Line,type Layout,type Flight,type Room} from './hub-plan.ts'
 import {blade,run,skin,strip,type XY} from './hub-room.ts'
 import {convex} from './hub-corridor.ts'
-import {aperture,spanFlight} from './hub-paid.ts'
+import {expressPair,low,mid,high,ramps,shafts,upperRoof} from './herald-north.ts'
+import {spanFlight} from './hub-paid.ts'
 import {perimeter,type Entrance} from './paid-boundary.ts'
-import {cuts,wells} from './paid-wells.ts'
+import {cuts,wells,stationLifts} from './paid-wells.ts'
 import {connector} from './union-gallery-signs.ts'
 import type {Batch} from './geometry.ts'
 import type {BayContext} from './nyc-bay.ts'
 import {wayfinding} from './union-stairs.ts'
 import {heraldTrim} from './herald-finish.ts'
+import {heraldCopper} from './herald-tile.ts'
 
 // The Sixth Avenue platform ends do not line up. Use their midpoint,
 // with positive v toward 42 St. The Broadway tracks swing NW overhead.
-const low=4.06,mid=7,high=9.94,bmt=high-low
-const lowerRoof=2.768,upperRoof=3.397
-const broadway=(h:number)=>roomFrame(2.513,-24.931,h,-20.875*Math.PI/180)
+const bmt=high-low
+const lowerRoof=2.768
+const broadway=(h:number)=>roomFrame(-1.44,-21.08,h,-22.645*Math.PI/180)
 const ind='to-D17',broad='to-R17'
 const streetNorth='Exit 34 St & Broadway',streetSouth='Exit 32 St & Broadway'
 const center=(q:Flight,line:Line)=>position(line.axis,(q.o.a+q.o.z)/2,(q.o.l+q.o.r)/2)
@@ -32,33 +34,31 @@ function access(ctx:BayContext,line:Line){
     q.stairs(-85.56,1,2.173)
     q.stairs(15.073,-1,2.318)
     q.stairs(29.87,1,2.34)
-    q.lift(58.71,-1,up?'EL212':'EL211')
+    q.ride(57.4,-1,up?'EL212':'EL211')
     q.stairs(66.104,-1,2.359)
     return
   }
   const stair=wells(ctx,line,low,lowerRoof,up?'Uptown, The Bronx & Queens':title,'BDFM',broad)
   const express=wells(ctx,line,high,upperRoof,title,'BDFM',broad,'Exit 34 & 35 Sts')
-  function pair(v:number,dir:number,id:number){
-    for(const j of [0,1])express.belt(v,dir,'ES'+(id+j),j?.849:-.849,j?-1:1,1.678)
-  }
   if(up){
     stair.stairs(-110.92,-1,2.051)
     stair.stairs(-99.92,1,2.11)
     stair.stairs(-88.65,-1,2.077)
-    pair(23.38,-1,229)
-    stair.stairs(39.19,-1,2.135)
-    stair.stairs(49.83,1,2.111)
-    pair(65.76,1,233)
-    stair.stairs(82.93,-1,2.129)
-    express.lift(91.37,-1,'EL210')
+    expressPair(ctx,line,23.38,-1,229)
+    stair.stairs(39.19,1,2.135)
+    stair.stairs(49.83,-1,2.111)
+    expressPair(ctx,line,65.76,1,233)
+    stair.stairs(82.93,1,2.129)
+    express.ride(92.37,1,'EL210')
   }else{
     stair.stairs(-85.316,1,2.049)
     stair.stairs(-71.691,-1,2.13)
-    stair.stairs(-54.326,-1,2.086)
-    pair(59.673,1,231)
-    stair.stairs(75.364,-1,2.122)
-    pair(91.193,-1,235)
-    express.lift(105.61,-1,'EL209')
+    stair.stairs(-57.35,-1,2.086)
+    expressPair(ctx,line,45.46,1,231,16.982)
+    stair.stairs(59.74,1,2.122)
+    expressPair(ctx,line,74.11,-1,235,16.982)
+    stair.stairs(88.49,1,2.092)
+    express.ride(95.97,1,'EL209')
   }
 }
 
@@ -70,56 +70,31 @@ function floor(state:Layout,b:Batch,outline:XY[],h:number,y:number,holes:Room[],
   perimeter(state,b,outline,h,y,band,entrances)
 }
 
-// A direct escalator is a shaft, not another stair landing, on both
-// intervening floors. The upper landing exposes only the final treads.
-function shafts(state:Layout,b:Batch,d:Line){
-  const through:Room[]=[]
-  for(const q of d.flights){
-    if(q.to!==high)continue
-    const r=aperture(d,q)
-    through.push(r)
-    for(const h of [low,mid])state.blocks.push({...r,axis:{...r.axis,h}})
-    if(q.lift){
-      run(state,b,{...r.axis,h:low},()=>{
-        const {a,z,l,r:x}=r
-        b.box('steel',(a+z)/2,(l+x)/2,(high-low)/2,x-l,high-low,z-a,0x797e77)
-      })
-    }
-  }
-  return through
-}
-
 function northern(state:Layout,b:Batch){
   const d=state.lines.get('D17')!
   const through=shafts(state,b,d)
   const lower=cuts(state,low,north),upper=cuts(state,high,north)
-  const first:Room[]=[],second:Room[]=[]
-  for(const [v,k] of [[40.92,1],[97.2,-1]]){
-    const a=roomFrame(0,v,low,k===1?0:Math.PI)
-    const one=spanFlight(state,b,d,a,0,0,2.749,mid,lowerRoof)
-    const two=spanFlight(state,b,d,{...a,h:mid},10.114,0,2.749,high,lowerRoof)
-    lower.above.push(one.low)
-    first.push(one.high);second.push(two.low)
-    upper.holes.push(two.high)
-  }
-  const narrow:XY[]=[[-14.69,64.185],[5.857,10.354],[14.87,10.354],[14.87,113.201],[-14.69,113.201]]
-  floor(state,b,narrow,low,lowerRoof,[...lower.holes,...through],[...lower.above,...through],0xae5426)
-  floor(state,b,narrow,mid,lowerRoof,[...first,...through],[...second,...through],0x985326)
-  const full:XY[]=[[-37.66,39.1],[-15.87,-30.328],[8.887,-21.31],[14.87,2.8],[14.87,113.201],[-14.69,113.201]]
+  const {bottom,top}=ramps(state,b,d)
+  const narrow:XY[]=[[-14.69,50.185],[2.212,10.354],[14.87,10.354],[14.87,113.201],[-14.69,113.201]]
+  floor(state,b,narrow,low,lowerRoof,[...lower.holes,...through],[...bottom,...through],0x2e746b)
+  floor(state,b,narrow,mid,lowerRoof,[...bottom,...through],[...top,...through],0x367368)
+  const full:XY[]=[[-42.91,43.12],[-17.89,-30.328],[8.887,-21.31],[14.87,2.8],[14.87,113.201],[-14.69,113.201]]
+  upper.holes.push(...top)
   const green=broadway(high)
   const r=state.lines.get('R17')!
   floor(state,b,full,high,upperRoof,upper.holes,[],0x35533f,[
-    {edge:0,fraction:.51,width:12.84,street:'34 St & Broadway • PATH',lanes:7,line:r},
+    {edge:0,fraction:.51,width:12.84,street:'34 St & Broadway • PATH',lanes:7,line:r,lift:'EL213'},
     {edge:3,fraction:.312,width:12.082,street:'34 St & 6 Av',lanes:6,line:d},
-    {edge:4,fraction:.5,width:15.04,street:'35 St & 6 Av',lanes:8,lift:'EL213',line:d}
+    {edge:4,fraction:.5,width:15.04,street:'35 St & 6 Av',lanes:8,line:d}
   ])
   const west=connector(b,broad),east=connector(b,ind)
   for(const h of [low,mid,high]){
     const y=h===high?upperRoof:lowerRoof
     run(state,b,avenue(h),()=>{
-      for(const x of [-12.51,-3.806,3.893,12.59])
-        strip(b,Math.max(11,26.651-2.62*x),112.62,x,y-.042)
-      for(const v of [36.2,76.98,101.1]){
+      if(h===high)heraldCopper(b,y)
+      for(const x of [-12.51,-4.609,4.601,12.59])
+        strip(b,Math.max(11,16.651-2.37*x),112.62,x,y-.042)
+      for(const v of [30.213,60.875,101.1]){
         if(h===high&&v<40)continue
         const x=v<41?3.941:0
         blade(b,v,x,y,2.767,h===high?wayfinding(b,'Exit 35 St & 6 Av'):west,h===high?west:east)
@@ -145,8 +120,8 @@ function southern(state:Layout,b:Batch){
   const first=cuts(state,low,south),last=cuts(state,high,south)
   const cross=spanFlight(state,b,d,street(low),3.787,118.339,3.783,high,lowerRoof)
   first.above.push(cross.low);last.holes.push(cross.high)
-  const below:XY[]=[[-14.28,-123.02],[16.186,-123.02],[16.186,-104.9],[-6.312,-46.105],[-14.28,-46.105]]
-  const above:XY[]=[[1.841,-123.02],[29.34,-123.02],[48.13,-113.618],[41.243,-90.11],[19.286,-96.721],[1.841,-106.832]]
+  const below:XY[]=[[-14.28,-123.02],[16.186,-123.02],[16.186,-104.9],[-7.324,-46.105],[-14.28,-46.105]]
+  const above:XY[]=[[1.841,-123.02],[29.34,-123.02],[46.13,-111.618],[40.243,-84.11],[18.286,-91.721],[1.841,-106.832]]
   floor(state,b,below,low,lowerRoof,first.holes,first.above,0xab572c,[
     {edge:4,fraction:.591,width:10.67,street:'32 St & 6 Av • PATH',lanes:5,line:d}
   ])
@@ -177,6 +152,7 @@ export const herald:Crossing={
   access,
   parts:[
     {name:'34 and 35 Streets',make:northern,show:p=>p.v> -75},
-    {name:'32 Street and PATH',make:southern,show:p=>p.v<15}
+    {name:'32 Street and PATH',make:southern,show:p=>p.v<15},
+    {name:'Herald Square elevators',make:stationLifts}
   ]
 }

@@ -1,9 +1,9 @@
+import {wallHelpPoint} from './nyc-help-points.ts'
 import {transferArcade} from './shuttle-arcade.ts'
 import {madisonLobby,vanderbiltLobby} from './shuttle-mezzanine.ts'
 import {fareControl} from './fare-control.ts'
 import {exitSign,label,plate,gateArrow} from './union-signs.ts'
 import {flushPanel} from './nyc-sign-placement.ts'
-import {helpPoint} from './nyc-furniture.ts'
 import {cross,legend,ticker} from './shuttle-signs.ts'
 import {charcoal,faceWall,ivory,iron,lightRun,panel,pavement,screen,steel,wall} from './shuttle-finish.ts'
 import {eastHall,landingHeight,madison,vanderbilt,pitch,type Hall} from './shuttle-plan.ts'
@@ -45,6 +45,7 @@ export function madisonHall(h:Hall){
     wall(h,-39.423,-31.665,v,f,top+.467)
     b.box('base',d(-35.52),x(v),f+1.862,.086,3.73,7.76,ivory)
     b.box('paint',d(-35.52),x(v+s*.051),f+.135,.03,.256,7.718,charcoal)
+    wallHelpPoint(h,d(-35.52),x(v+s*.043),-s*dir)
     wall(h,-40.351,-31.47,v,top+.413,roof)
     b.box('column',d(-35.38),x(v),top+.484,.196,.207,7.755,iron)
     wall(h,-40.133,-39.347,s*4.079,top,roof)
@@ -86,7 +87,6 @@ function staffOffice(h:Hall){
     label(p,'FIELD OFFICE',282,149,57,512,'#292723','center')
   })
   flushPanel(b,key,d(foot+5.914),x(v),y-.523,1.297,.481,-dir*.063)
-  helpPoint(b,d(foot+4.702),x(v-.136),f,-dir)
   h.block(foot,foot+6.149,v-.933,v+.933)
   const caution=gateArrow(b,'Vanderbilt Av',0,true,'4567')
   cross(h,8.476,5.115,2.369,caution,legend(b,'shuttle'),y-.264,f,.503)

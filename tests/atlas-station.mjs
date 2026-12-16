@@ -20,10 +20,10 @@ export function fixture(t,id,route,dir){
   const stop=course.stations.find(st=>st.nyc?.id===id)
   const station=new Station(course,kit,stop,{[line.code]:line},new T.Scene())
   const {nyc,batch,steps}=station,plan=section(stop)
-  const {children}=batch.group
   batch.group.updateMatrixWorld(true)
   steps.group.updateMatrixWorld(true)
-  const keys=new Set(children.map(q=>q.material.name))
+  const keys=new Set()
+  batch.group.traverse(m=>{if(m.material)keys.add(m.material.name)})
   t.after(()=>{
     station.dispose()
     for(const k of keys)if(/^atlas-(roosevelt|sas|lexington|deep)/.test(k))assert.ok(!kit.has(k),'leak '+k)

@@ -5,8 +5,8 @@ import type {Terminal} from './nyc-terminal-plan.ts'
 import {porcelain} from './bmt-ceramic.ts'
 
 const silver=0x979890,iron=0x404741
-const housed=new Set(['S31','S09','L29','H15'])
-const skyline=new Set(['101','201','401','601','R01','H11','A65','M01'])
+const housed=new Set(['101','201','S31','S09','L29','H15','S01','A65'])
+const skyline=new Set(['401','601','R01','H11','M01'])
 
 function rail(ctx:BayContext,q:Terminal,d:number,l:number,r:number,h:number,paint:number){
   const {b}=ctx
@@ -84,7 +84,7 @@ function concourse(ctx:BayContext,q:Terminal){
   // The two Flatbush side platforms join just behind the two stops. Both
   // Flushing islands similarly open into one high eastern entrance hall.
   for(const deck of decks)pavement(edge,front,deck.left,deck.right)
-  pavement(front,wall,left,right)
+  if(!flushing)pavement(front,wall,left,right)
   b.sweep('bed',...span(edge,front),[[left,-.384],[right,-.384]],0x49423b,1.84)
   const tracks=trackOffsets(b.course,end,q.st)
   if(flatbush){
@@ -97,7 +97,7 @@ function concourse(ctx:BayContext,q:Terminal){
       b.box('cement',front,center,(f+.109)*.5,3.063,f+.209,.18,0x7c7063)
     }
   }
-  const [a,z]=span(edge,wall)
+  const [a,z]=span(edge,flushing?front:wall)
   b.sweep('cement',a,z,[[left,y-.157],[left,top],[right,top],[right,y-.157]],0x898070)
   if(flushing)b.box('cement',edge,x,(top+y)/2,w,top-y,.243,0xbab7a6)
   for(const s of [-1,1]){
@@ -112,6 +112,8 @@ function concourse(ctx:BayContext,q:Terminal){
       b.box('lamp',d,u,top-.357,2.61,.062,.146,0xffefdc)
     }
   }
+  // At Main Street the full-width hall beyond the buffers belongs to the station model.
+  if(flushing)return
   headwall(ctx,q,wall,left,right,top)
   if(!flatbush){
     const gate=wall-k*2.418
@@ -146,7 +148,7 @@ function outside(ctx:BayContext,q:Terminal){
   }
   const mid=(left+right)/2
   // Extend the end deck only under the track area. There is already
-  // a walking bridge to each of the four houses beyond the buffers.
+  // a walking bridge to each of the houses beyond the buffers.
   if(housed.has(id)){
     for(const x of ctx.plan.rails){
       b.sweep('cement',l,r,[[x-1.624,-.634],[x-1.624,-.391],[x+1.624,-.391],[x+1.624,-.634]],0x6a6151)
@@ -160,9 +162,9 @@ function outside(ctx:BayContext,q:Terminal){
   const span=Math.min(21.72,width)
   const wall=d+k*2.016
   b.box('cement',wall,mid,.134,span,.956,3.197,0x6d675d)
-  const paint=id==='101'||id==='H11'?0x39605b:id==='401'?0x7c3934:0x6b7365
-  if(id==='A65'||id==='R01'||id==='401'||id==='101'||id==='201'){
-    const h=id==='101'?4.76:3.24
+  const paint=id==='H11'?0x39605b:id==='401'?0x7c3934:0x6b7365
+  if(id==='R01'||id==='401'){
+    const h=3.24
     b.box('column',wall,mid,.569+h/2,span-.221,h,.214,paint)
     for(let u=mid-span*.5+1.132;u<mid+span*.5-.816;u+=1.8288){
       b.box('column',wall-k*.14,u,f+1.384,1.675,1.669,.169,0x323435)
@@ -200,6 +202,7 @@ export function terminalEnds(ctx:BayContext,q:Terminal){
   }else if(q.st.outside)outside(ctx,q)
   else{
     const xs=trackOffsets(b.course,q.end,q.st)
-    headwall(ctx,q,q.end+q.k*.094,xs.at(-1)!-2.73,xs[0]+2.73,y+.31)
+    const walk=q.id==='G05'?3.42:2.73
+    headwall(ctx,q,q.end+q.k*.094,xs.at(-1)!-walk,xs[0]+walk,y+.31)
   }
 }

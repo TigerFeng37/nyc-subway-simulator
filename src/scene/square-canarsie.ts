@@ -50,7 +50,7 @@ function universityPlace(state:Plan,b:Batch,holes:ReturnType<typeof landingCut>[
   const upper=box(u,-18.073,-1.81,-144.95,-118.475)
   paidHall(state,b,upper,roof(0),[top],[],[[-2,-138.14,-126.14]],
     [-142.823,-136.152,-130.03,-124.06],teal)
-  gate(state,b,line,street(0),-132.14,18.073,-1,12,'14 St & University Place',5,roof(0))
+  gate(state,b,line,street(0),-132.14,18.073,-1,12,'14 St & University Place',5,roof(0),undefined,{highExit:false})
   run(state,b,u,()=>{
     for(const x of [-138.161,-127.545])for(const d of [-6.75,-11.325])cast(state,b,u,d,x,true)
     blade(b,-13.15,-133.06,roof(0),3.29,connector(b,'L03'),wayfinding(b,'Exit 14 St & University Place'))
@@ -75,12 +75,15 @@ function fourthAvenue(state:Plan,b:Batch,below:Flight[],above:Flight[]){
   const opening=above.map(q=>landingCut(state,line,q))
   paidHall(state,b,east,roof(high),[...opening,crown.high],[],
     [[1,...eastGap],[-2,-59.975,-47.975]],[-59.453,-53.161,-46.901,-39.063,-32.402],teal)
-  gate(state,b,line,street(high),-53.975,16.728,-1,12,'14 St & Broadway',5,roof(high))
+  gate(state,b,line,street(high),-53.975,16.728,-1,12,'14 St & 4 Av',5,roof(high),undefined,{highExit:'paired'})
   run(state,b,sky,()=>{
     // The orange iron frames around ES219 sit next to gray cast posts
     // under the wider 14th Street opening.
     for(let x=-58.671;x< -35.4;x+=4.572){
-      for(const d of [2.917,.231])cast(state,b,sky,d,x,true)
+      cast(state,b,sky,2.917,x,true)
+      // The east bay spans the EL218 landing. Keep the full width
+      // between the car doors and the turn towards the gallery.
+      if(x< -36)cast(state,b,sky,.231,x,true)
       b.box('column',2.917,x,roof(high)-.154,4.57,.152,.162,steel)
     }
     for(const x of [-54.15,-48.89,-43.63,-38.37])for(const d of [-4.077,-9.62])
@@ -92,7 +95,7 @@ function fourthAvenue(state:Plan,b:Batch,below:Flight[],above:Flight[]){
   })
   run(state,b,street(high),()=>{
     blade(b,-33.598,6.559,roof(high),3.205,connector(b,'635'),connector(b,'L03'))
-    blade(b,-45.294,6.661,roof(high),3.125,connector(b,'635'),wayfinding(b,'Exit 14 St & Broadway'))
+    blade(b,-45.294,6.661,roof(high),3.125,connector(b,'635'),wayfinding(b,'Exit 14 St & 4 Av'))
   })
   run(state,b,mid,()=>{
     blade(b,-11.744,-46.035,roof(0),3.076,connector(b,'L03'),connector(b,'635'))

@@ -24,6 +24,7 @@ export function axes({plan:{left,right,a,z},north}:BayContext){
 export type Stair=Opening&{ascent:number;side:number;head:number;foot:number;steps:number;rise:number}
 export type Lobby=Rect&{side:number;x:number;offset:number;depth:number;height:number;ramp:boolean}
 export type DeepPlan={
+  ridge?:boolean
   flights:Stair[];landings:Rect[];posts:Rect[];risers:Opening[];upper:Opening[]
   portals:SharedPortal[];lobby?:Lobby;h:number;rise:number
 }

@@ -2,6 +2,7 @@ import type {Wall} from './atlas-wall.ts'
 import type {Batch} from './geometry.ts'
 import {porcelain,mosaic} from './bmt-ceramic.ts'
 import {blockTile} from './atlas-tiles.ts'
+import {santaMaria,pilaster,faienceName,sampleWall} from './columbus-faience.ts'
 
 function number(b:Batch,ind:boolean){
   return mosaic(b,'circle-'+(ind?'express':'local'),416,304,(p,w,h)=>{
@@ -56,16 +57,34 @@ export function circleTile(w:Wall){
   line(2.633,2.987,glaze,.041,tile)
   line(2.61,2.641,0x242c20,.055)
   line(2.967,3.012,0x2b4433,.057)
-  const name=tablet(b)
+  const {north,deck}=w.ctx
+  const name=tablet(b),faience=faienceName(b),ship=santaMaria(b),vine=pilaster(b)
+  for(const [a,z,x,c] of [[3.016,3.059,.086,0xbbad8f],[3.059,3.119,.119,0xe3dcba],
+    [3.119,3.143,.133,0xf8edcc],[3.143,3.159,.147,0xbaab8c]])
+    line(a,z,c,x,'stone')
   bays(4.572,(d,i,free)=>{
     if(!free)return
-    if(i%2===0){
-      box(arch,d,1.333,.432,2.662,.02,0xc8a363,.045)
-      for(const h of [.109,2.552])box('stone',d,h,.479,.106,.095,stone)
-      face(mark,d,2.803,.491,.361,.089)
-    }else{
-      box('stone',d,2.078,3.116,.945,.057,stone,.071)
-      face(name,d,2.078,2.938,.748,.108)
+    const p=d+north*1.915,old=Math.abs(i+.5)<10
+    if(old){
+      box('stone',p,1.252,.387,2.504,.067,0xb79860,.061)
+      box(arch,p,.422,.32,.818,.033,0xa9774b,.097)
+      face(vine,p,1.707,.348,1.49,.113)
+      for(const h of [.089,.871,2.479])box('stone',p,h,.428,.091,.111,stone,.069)
+      for(const [width,height,depth,c] of [[.716,.595,.115,0x2b3c27],[.681,.551,.13,0x63815e]])
+        box('stone',p,2.785,width,height,.062,c,depth)
+      face(ship,p,2.785,.655,.516,.167)
+      box('stone',p,3.172,.782,.07,.194,0xd1c7a9)
+    }else face(mark,p,2.803,.491,.361,.08)
+    if(deck.uptown&&i===8){
+      box('steel',d,1.963,3.32,1.858,.114,0x655b4c,.067)
+      face(sampleWall(b),d,1.963,3.214,1.734,.135)
+      for(const k of [-1,1])for(const s of [-1,1])
+        box('steel',d+1.633*k,1.963+.886*s,.031,.031,.046,0xc9c4ab,.132)
+    }else if(i%2!==0){
+      const molded=old&&(i+21)%4===0
+      box('stone',d,2.052,3.116,.907,.057,molded?0x5f7354:stone,.071)
+      for(const k of [-1,1])box('stone',d,2.052+.406*k,3.147,.044,.139,molded?0x909d68:0xb5ab94)
+      face(molded?faience:name,d,2.052,2.938,.748,.109)
     }
   })
 }

@@ -5,15 +5,19 @@ import {accessibility,center,dot,lines,panel,red,textLine,top,white,wrap} from '
 import {type Batch,HALF,PI,random,tint} from './geometry.ts'
 import {canvasMap} from './materials.ts'
 import {flushPanel} from './nyc-sign-placement.ts'
+import {plazaLanding} from './nyc-sign-plaza.ts'
 import {connector,descentSign} from './union-gallery-signs.ts'
 import {tiledPartition} from './union-gallery-walls.ts'
 import {ceramic} from './irt-surfaces.ts'
+import {steelMesh} from './nyc-barriers.ts'
 import {escalatorRate,registerLanding} from './union-gallery-layout.ts'
 import type {signs} from './signs.ts'
 
 type Labels=ReturnType<typeof signs>&{stairReturn?:(forward:boolean)=>string}
 type Stop='635'|'R20'|'L03'
-type Opening={a:number,z:number,l:number,r:number,opening:'up'|'down'|'both',ascent?:number,entry?:boolean,rise?:number,ramp?:boolean,motor?:number,exposed?:number,lanes?:3}
+type Opening={a:number,z:number,l:number,r:number,opening:'up'|'down'|'both',ascent?:number,entry?:boolean,rise?:number,ramp?:boolean,motor?:number,exposed?:number,lanes?:3,
+  // Distance from the opening edge to the finished side wall, or a framed side.
+  sideWall?:number|'lift'|'post'}
 type Bay={
   b:Batch,f:number,roof:number,x:number,w:number,run:number,dir:number,
   at:(u:number)=>number,turn:number,paint:number,labels:Labels,gallery:boolean,uptown:boolean,exterior?:boolean,shared?:boolean,transfer?:Connection
@@ -25,6 +29,8 @@ const sides=[-1,1]
 // the destination a passenger can reach from this landing.
 export function wayfinding(b:Batch,title:string,routes='',equipment='',down=false){
   const key='union-access-'+[title,routes,equipment,down].join('-')
+  if(equipment==='EL479')return plate(b,key,1344,218,plazaLanding(title))
+  if(equipment==='EL478')return plate(b,key,1344,218,exitBoard(title,'',0,true,false,undefined,'door'))
   if(equipment.startsWith('EL')){
     const target=title.replace(/^(?:Exit |To )/,'')
     return plate(b,key,1344,218,panel((p,w)=>{
@@ -163,7 +169,7 @@ function guardWell(q:Bay){
 
 // The upper flights are visible in profile through the rows of platform
 // columns. Leave the handrails open and carry the stair on two stringers.
-function flight(q:Bay,key:string,rise:number,down=false,openBelow=false,exposed?:number){
+function flight(q:Bay,key:string,rise:number,down=false,openBelow=false,exposed?:number,grate=false){
   const {b,dir,at,x,f,w,run,paint,roof}=q
   const low=down?f-rise:f,high=low+rise
   const half=Math.round(rise/.33),riser=rise/(2*half)
@@ -175,13 +181,18 @@ function flight(q:Bay,key:string,rise:number,down=false,openBelow=false,exposed?
   if(!q.gallery&&!q.exterior&&!q.shared)landing(q,down?low:high,down)
   if(!q.shared)board(q,key,down)
   // Recessed riser, contrasting abrasive insert and polished metal lip.
+  const mesh=grate?steelMesh(b,true):undefined
   for(let part=0;part<2;part++){
     const [start,y]=profile[part*2]
     for(let j=0;j<half;j++){
       const h=y+(j+1)*riser,u=start+step*j,l=span(q,u,u+step)
       const nose=j===0||j===half-1
-      b.box('base',at(u+step/2),x,h-riser/2-.062,w-.147,riser+.12,l+.017,tint(0x908d84,.78+.23*rng()))
-      b.box('base',at(u+step/2),x,h-.018,w-.15,.036,l+.025,tint(q.gallery?0x797975:0xb2afa5,.85+.17*rng()))
+      if(mesh){
+        // The Clark Street line has open mesh risers. Both approaches
+        // see through the steel into the opposite end of the island.
+        for(const k of [-1,1])b.face(mesh,at(u+.017+k*.003),x,h-riser/2-.014,w-.148,riser-.024,k<0?0:PI)
+      }else b.box('base',at(u+step/2),x,h-riser/2-.062,w-.147,riser+.12,l+.017,tint(0x908d84,.78+.23*rng()))
+      b.box('base',at(u+step/2),x,h-.018,w-.15,.036,l+.025,tint(grate?0x505150:q.gallery?0x797975:0xb2afa5,.85+.17*rng()))
       b.box('steel',at(u),x,h-.012,w-.166,.029,.038,polished)
       b.box(nose?'paint':'rubber',at(u+.053),x,h+.003,w-.17,.008,.07,nose?0xeeb529:0x434546)
     }
@@ -221,6 +232,21 @@ function flight(q:Bay,key:string,rise:number,down=false,openBelow=false,exposed?
   if(down){
     if(exposed)guardWell({...q,run:exposed,at:u=>q.at(run-exposed+u)})
     else guardWell(q)
+    return
+  }
+  if(grate){
+    // A low tubular enclosure protects the space under the first run.
+    // Its return stays beneath the intermediate landing.
+    const end=incline+.49
+    for(const k of sides){
+      const edge=x+k*(w/2-.211)
+      const point=(t:number,h:number)=>b.coord(at(t),edge,h+f)
+      for(const h of [.187,.556,.928])b.rod('steel',point(1.118,h),point(end,h),.024,polished)
+      for(const t of [1.118,(1.118+end)/2,end])b.rod('steel',point(t,.01),point(t,.928),.025,aluminum)
+      b.box('column',at(run-.183),x+k*(w/2-.042),(f+roof)/2,.131,roof-f,.143,paint)
+    }
+    for(const h of [.187,.556,.928])b.rod('steel',b.coord(at(end),x-w/2+.211,f+h),
+      b.coord(at(end),x+w/2-.211,f+h),.026,polished)
     return
   }
   if(openBelow){
@@ -365,10 +391,11 @@ function elevator(q:Bay,code:string,destination='To mezzanine',operating=false){
     for(let j=0;j<3;j++)
       b.box('steel',at(-.013),x+s*.821,f+1.453+j*.021,.053,.006,.009,polished)
   }
-  b.box('steel',at(.088),x,f+2.503,w-.187,.723,.152,aluminum)
+  // Keep the header outside the swept face of the car doors.
+  b.box('steel',at(operating?.041:.088),x,f+2.503,w-.187,.723,operating?.081:.152,aluminum)
   b.box('rubber',at(-.011),x,f+2.529,w-.281,.334,.063,dark)
   flushPanel(b,sign,at(-.011),x,f+2.529,w-.31,.318,-dir*.038)
-  if(/^EL(218|219|220)$/.test(code)){
+  if(/^EL(218|219|220|479|716|717X|718X|719|720|721|722|723|728X|729X|732)$/.test(code)){
     const id=plate(b,'nyc-lift-id-'+code,352,88,(p,w,h)=>{
       p.fillStyle='#181918';p.fillRect(0,0,w,h)
       textLine(p,code.replace('EL','EL '),12,12,w-24,57)
@@ -384,7 +411,10 @@ function elevator(q:Bay,code:string,destination='To mezzanine',operating=false){
   for(let i=0;i<4;i++)b.box('steel',at(-.023),control,f+1.137+i*.021,.082,.006,.01,aluminum)
   b.rod('light',b.coord(at(-.021),control,f+1.032),b.coord(at(-.031),control,f+1.032),.049,0xf7cc76)
   b.rod('steel',b.coord(at(-.032),control,f+1.032),b.coord(at(-.044),control,f+1.032),.037,polished)
-  b.face('shadow',at(mid),x,f+.017,w*1.44,depth*1.52,0,0xffffff,-HALF)
+  // An opaque or tinted patch spanning the well would pass through a
+  // rider at an upper stop. Keep a moving car's shadow outside the sill.
+  if(operating)b.face('shadow',at(-.418),x,f+.017,w*1.32,.817,0,0xffffff,-HALF)
+  else b.face('shadow',at(mid),x,f+.017,w*1.44,depth*1.52,0,0xffffff,-HALF)
 }
 
 type Belt={points:Vector3[],pitch:number,mesh?:InstancedMesh,key:string,direction:number,first:number}
@@ -518,17 +548,18 @@ export function accessBay(b:Batch,d:number,x:number,floor:number,roof:number,nor
     return {b,at,dir,f:floor,roof,w:width,x:edge,run,turn:side<0?-north:north,paint,labels,gallery,uptown,exterior,shared}
   }
   const upper=roof-floor+.37
-  const stair=(offset:number,ascent:number,width:number,key:string,rise=upper,side=0,down=false,transfer?:Connection,section?:'openBelow'|'halfWell')=>{
+  const stair=(offset:number,ascent:number,width:number,key:string,rise=upper,side=0,down=false,transfer?:Connection,section?:'openBelow'|'halfWell'|'grate')=>{
     const run=2*Math.round(rise/.33)*.284+1.16
     const q=bay(offset,ascent,width,run,side,down)
     openings.at(-1)!.rise=rise
+    if(!down)openings.at(-1)!.sideWall=section==='openBelow'||section==='grate'?'post':.114
     if(transfer){
       q.transfer=transfer
       registerLanding(b,openings.at(-1)!,down?-rise:rise,transfer)
     }
     const exposed=section==='halfWell'&&down?run/2+.244:undefined
     if(exposed)openings.at(-1)!.exposed=exposed
-    flight(q,key,rise,down,section==='openBelow',exposed)
+    flight(q,key,rise,down,section==='openBelow',exposed,section==='grate')
   }
   return {stair,openings,upper,
     // Up-only machines viewed from the arrival level. Only the topmost
@@ -539,8 +570,11 @@ export function accessBay(b:Batch,d:number,x:number,floor:number,roof:number,nor
       openings.at(-1)!.entry=false
       escalator(q,rise,steps,equipment,1,'No Entry',true)
     },
-    elevator:(offset:number,ascent:number,code:string,side=0,width=2.39,run=2.48,destination?:string,operating=false)=>
-      elevator(bay(offset,ascent,width,run,side),code,destination,operating),
+    elevator:(offset:number,ascent:number,code:string,side=0,width=2.39,run=2.48,destination?:string,operating=false)=>{
+      const q=bay(offset,ascent,width,run,side)
+      openings.at(-1)!.sideWall='lift'
+      elevator(q,code,destination,operating)
+    },
     escalator:(offset:number,ascent:number,equipment:string,rise=upper,side=0,width=1.68,
                transfer?:Connection,descending=false,destination=descending?'No Entry':'To mezzanine',
                measuredRun?:number)=>{

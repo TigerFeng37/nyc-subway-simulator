@@ -15,8 +15,9 @@ import {coneyFloor} from './outdoor-coney-data.ts'
 import {coneyDistrict,coneyWeight} from '../nyc-coney.ts'
 import {junctionOrigin,junctionGround,junctionWeight} from '../nyc-broadway-junction.ts'
 import {districtApron,hubApertures} from './hub-ground.ts'
-import {districtAt,districtOrigins,districtWeight} from '../nyc-mixed-stations.ts'
+import {districtAt,districtClear,districtOrigins,districtWeight} from '../nyc-mixed-stations.ts'
 import {yardFloor} from './sunnyside-ground.ts'
+import {irtYard,type YardFootprint} from '../nyc-irt-yards.ts'
 import {willetsFloor,coronaPaving} from './willets-ground.ts'
 import {inAquariumLot} from './aquarium-lot.ts'
 import {inYankeePlaza} from './yankee-plaza.ts'
@@ -324,12 +325,14 @@ export class CityGround{
   private intervals=5
   private steps=60
   private yard:boolean
+  private irt?:YardFootprint
   private willets:boolean
   private coney:ReturnType<typeof coneyDistrict>
   private junction:ReturnType<typeof junctionOrigin>
   private districts:ReturnType<typeof districtOrigins>
   constructor(kit:Surfaces,c:Course,paths:Tile[],blocks?:Int32Array){
     this.course=c;this.kit=kit
+    this.irt=irtYard(c)
     this.paths=paths
     this.parcels=streetParcels(kit)
     if(blocks)this.terrain=terrainFor(blocks)
@@ -361,7 +364,7 @@ export class CityGround{
     kit.set('cityGround',m)
     softenShadowBoundary(m,kit.structureLight,'1.-1.25*districtShade')
     if(kit.has('asphalt')){
-      const avenue=pavement(grit,this.atlas,this.center,false,this.lighting,true)
+      const avenue=pavement(grit,this.atlas,this.center,false,this.lighting,true,hubApertures(c,true))
       asphaltDetail(kit,avenue)
       kit.set('avenueAsphalt',avenue)
     }
@@ -392,7 +395,9 @@ export class CityGround{
         if(blend<1)street=undefined
         y=mix(Math.min(y,waterLevel(span.kind)-2.4),y,blend)
       }
-      this.samples.push({x:q.x,z:q.y,dx:p.x-p.dz*axis-q.x,dz:p.z+p.dx*axis-q.y,y,bed:p.y-4.2,
+      // Leave room for the lower Culver station and its open ramps.
+      const deep=c.line.code==='NYCD'&&c.nearestScenery(at).nyc?.id==='B12'
+      this.samples.push({x:q.x,z:q.y,dx:p.x-p.dz*axis-q.x,dz:p.z+p.dx*axis-q.y,y,bed:p.y-(deep?8.7:4.2),
         tx:p.dx,tz:p.dz,avenue,street})
     }
   }
@@ -466,7 +471,7 @@ export class CityGround{
     const ctx=this.atlas.image.getContext('2d')!
     if(!this.drawing||this.drawing.x!==cx||this.drawing.z!==cz||relight){
       const nearby=this.samples.filter(p=>Math.max(Math.abs(p.x-cx),Math.abs(p.z-cz))<extent*.5+76)
-      const close=(x:number,z:number)=>nearby.some(p=>{
+      const close=(x:number,z:number)=>this.irt?.inside(x,z)||nearby.some(p=>{
         const dx=x-p.x,dz=z-p.z
         if(p.avenue)return dx*dx+dz*dz<parkingLimitSq
         return Math.abs(dx*p.tx+dz*p.tz)<17.5&&Math.abs(dx*p.tz-dz*p.tx)<13.9
@@ -529,7 +534,7 @@ export class CityGround{
         this.bay?this.bay.floor(x,z,ground,across):
         this.coney&&z>15847?coneyFloor(x,z,ground):this.willets&&x>11600?
           willetsFloor(x,z,ground):this.yard?yardFloor(x,z,ground):ground
-      const y=this.bay&&x>16000&&z>15000?arverneGround(x,z,grade):grade
+      const y=this.bay&&x>16000&&z>15000?arverneGround(x,z,grade):this.irt?this.irt.floor(x,z,grade):grade
       // Do not stretch a hillside or a depressed road across a river.
       const edge=smoothstep(920,1770,Math.max(Math.abs(x-cx),Math.abs(z-cz)))
       const coney=this.coney&&z>15847?this.coney:undefined
@@ -538,7 +543,11 @@ export class CityGround{
       const weight=district?districtWeight(district.site,x,z):coney?coneyWeight(x,z):this.junction?junctionWeight(x,z):0
       const dx=weight?mix(nearest.dx,anchor!.x,weight):nearest.dx
       const dz=weight?mix(nearest.dz,anchor!.z,weight):nearest.dz
-      const top=district?mix(y,district.site.street-.169,weight):y
+      // A satellite cutting has a straight slot in the pavement. When
+      // riding the train in the cut, its curving approach and retaining
+      // walls already provide the ground along the active rail alignment.
+      const pavementWeight=district?.inCut?weight*smoothstep(22,42,radius):weight
+      const top=district?mix(y,district.site.street+(district.site.grade?.(x,z)??0)-.169,pavementWeight):y
       const surface=mix(top,Math.min(top,-1),edge)
       const height=this.river?this.river.floor(x+dx,z+dz,surface):surface
       position.setXYZ(i,x+dx,height,z+dz)
@@ -550,6 +559,7 @@ export class CityGround{
     if(task.cars.length){
       const parking=this.parking=new Batch(this.course,this.kit,'Parked cars on local streets')
       for(const car of task.cars){
+        if(districtClear(this.districts,car.x,car.z))continue
         if(this.bay&&arvernePlanting(car.x,car.z)||this.willets&&coronaPaving(car.x,car.z))continue
         if(this.coney&&inAquariumLot(car.x,car.z)||inYankeePlaza(car.x,car.z))continue
         onStreet(parking,this,car,(car.x-cx)**2+(car.z-cz)**2>145**2)

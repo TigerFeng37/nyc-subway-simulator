@@ -5,6 +5,12 @@ import type {Course,Platform} from './course.ts'
 import type {Service} from './nyc-services.ts'
 import {cityDecks} from './nyc-decks.ts'
 import {atlasRoutes} from './nyc-atlas.ts'
+import {rogersAt,rogersReturn,routeY} from './nyc-rogers.ts'
+import {flyover} from './nyc-corona-yard.ts'
+import {dyreGrade} from './nyc-dyre.ts'
+import {wtElevation} from './nyc-wakefield.ts'
+import {pwElevation} from './nyc-westchester-yard.ts'
+import {willetsDistance} from './nyc-flushing.ts'
 import {alternateLevel,stackedTrack} from './nyc-stacks.ts'
 import {coneyCounter,coneyRunning} from './nyc-coney.ts'
 import {isPlaza,plazaRail,plazaRunning} from './nyc-plaza.ts'
@@ -29,6 +35,7 @@ export function counterMark(c:Course,st:Platform){
   // The inner rail at the rebuilt Times Square curve loses 1.95 m of
   // platform length. Center the six-car counter train on its actual berth.
   if(st.nyc.id==='902'&&c.dir===1)return st.d+.974
+  if(st.nyc.decks?.pattern==='STTITTS')return st.d
   return stackedTrack(c,st)?.d??st.d+section(st).stagger
 }
 const sides=new WeakMap<Platform,Dir>()
@@ -50,6 +57,29 @@ export function counterEdge(c:Course,st:Platform){
 }
 
 export function counterPlace(c:Course,d:number){
+  // The opposite local has an independent profile on these IRT
+  // flyovers. At Unionport the Y pair splits off just before the climb.
+  if(c.line.code==='NYC5'){
+    const delta=dyreGrade(c,d,1,d)
+    if(delta)return c.place(d,oppositeOffset(c,d),delta)
+  }
+  if(c.line.code==='NYC2'){
+    const delta=wtElevation(c,d,2)
+    if(delta)return c.place(d,oppositeOffset(c,d),delta)
+  }
+  if(c.line.code==='NYC6'||c.line.code==='NYC6X'){
+    const delta=pwElevation(c,d,2)
+    if(delta)return c.place(d,oppositeOffset(c,d),delta)
+  }
+  if(c.line.code==='NYC7X'){
+    const rise=flyover(willetsDistance(c,d))
+    if(rise>0)return c.place(d,oppositeOffset(c,d),-rise)
+  }
+  const q=rogersAt(c,d)
+  if(q){
+    const s=(d-q.d)*c.dir
+    return c.place(d,rogersReturn(q,s),routeY(q,s,c.dir<0)-routeY(q,s,c.dir>0))
+  }
   const coney=coneyRunning(c,d)
   if(coney)return coneyCounter(c,coney,d)
   const plaza=plazaRunning(c,d)
@@ -71,7 +101,7 @@ export function counterPlace(c:Course,d:number){
   return c.place(d,oppositeOffset(c,d))
 }
 export function counterVisible(c:Course,d:number){
-  if(plazaRunning(c,d))return true
+  if(plazaRunning(c,d)||rogersAt(c,d))return true
   const st=c.nearestScenery(d)
   if(!st.nyc?.decks?.separated||isPlaza(st.nyc.id))return true
   const alt=stackedTrack(c,st)

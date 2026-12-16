@@ -100,6 +100,14 @@
 #mode-swap:hover b,#mode-swap:hover .ico{color:white}
 #ride-info,#follow{font-size:13px;font-weight:500;border-top:1px solid var(--stroke)}
 #ride-info:hover{color:var(--amber)}
+#alight{width:100%;min-height:43px;display:flex;gap:7px;justify-content:space-between;align-items:center;font-size:14px;font-weight:650;border-top:1px solid var(--stroke)}
+#alight kbd{font-size:12px}
+#alight.ready,#alight:hover{color:var(--amber)}
+#game.on-foot .speedo{visibility:hidden}
+#game.on-foot #journey-progress{display:none}
+#game.on-foot #mode-swap[hidden]+#driver+#ride-info{border-top:0}
+@media (any-pointer:coarse),(max-width:900px){#alight kbd{display:none}}
+@media (max-width:900px),(max-height:500px){#alight{min-height:36px;font-size:13px;gap:4px}}
 #driver{padding-bottom:10px}
 .key-action,.keys-drive button,.grid-n button{font-size:13px;font-weight:700;justify-content:center;background:#2b2c2d}
 .key-action{width:100%;gap:7px;min-height:40px;background:var(--amber);color:var(--ink);font-size:15px}

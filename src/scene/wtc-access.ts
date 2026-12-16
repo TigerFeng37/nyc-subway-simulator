@@ -12,11 +12,15 @@ import {fareControl} from './fare-control.ts'
 import {wayfinding} from './union-stairs.ts'
 import {HALF} from './geometry.ts'
 import {stairRun} from './atlas-stack-stairs.ts'
-import {gateNorth,gateSouth,mezz,parkU,terminalY,under,underFoot,
+import {parkWall} from './park-place-tiles.ts'
+import {parkAccess} from './park-place.ts'
+import {cortlandtBoundary} from './oculus-platform.ts'
+import {gateNorth,gateSouth,mezz,terminalY,under,underFoot,
   chambersY,expressStairs,localStairs} from './wtc-plan.ts'
 
 export function wtcAccess(line:Line,ctx:BayContext){
   const {b,deck,north,id}=ctx
+  if(id==='138')return
   if(id==='A36'){
     for(const [i,[v,k]] of expressStairs.entries()){
       const street=v>254?'Chambers St & Church St':v>186?'Warren St & Church St':
@@ -43,21 +47,14 @@ export function wtcAccess(line:Line,ctx:BayContext){
     for(const k of [-1,1])for(const y of [.318,.789,1.083])
       b.box('column',deck.d-north*93.329,mid+k*2.114,ctx.f+y,.841,.052,.079,0x62665e)
   }else if(id==='228'){
-    for(const [i,u] of [-41.332,-21.991].entries()){
-      stairs(line,ctx,parkU-u,i?1:-1,0,{title:'Chambers St & WTC',routes:'ACE',link:i?'to-E01':'to-A36',width:1.798})
-    }
-    for(const [i,u] of [29.226,63.893].entries()){
-      stairs(line,ctx,parkU-u,-1,mezz,{motor:i?'ES301':'ES302',down:!i,
-        street:'Broadway & Park Place',width:1.645,returnName:'Park Place',returnRoutes:'23'})
-    }
-    stairs(line,ctx,parkU-96.057,-1,0,{street:'Broadway & Park Place',width:1.891})
+    parkAccess(line,ctx)
   }else{
     const up=deck.uptown
     const side=north*deck.inward
     stairs(line,ctx,underFoot+stairRun(-under)/2,1,under,{title:up?'Downtown & Brooklyn':'Uptown & Queens',
       routes:'RW',side:side*.917,width:1.623,link:up?'to-E01':undefined,
       exit:true,returnName:up?'Uptown & Queens':'Downtown & Brooklyn',returnRoutes:'RW'})
-    lift(line,ctx,up?-3.547:20.635,1,under,up?'EL727X':'EL726X','Dey Street','R/W',side*.766,1.949,2.515)
+    lift(line,ctx,up?-3.547:20.635,1,under,up?'EL727X':'EL726X','Dey Street','R/W',side*.766,1.949,2.515,true)
     if(!up){
       const x=deck.inward>0?deck.left:deck.right
       for(let i=0;i<7;i++){
@@ -76,6 +73,8 @@ function openings(up:boolean){
 }
 
 export function cortlandtWall(_line:Line,ctx:BayContext,x:number,s:number,a:number,z:number){
+  if(ctx.id==='138'){cortlandtBoundary(ctx,x,s);return true}
+  if(ctx.id==='228'){parkWall(ctx,x,s,a,z);return true}
   if(ctx.id!=='R25')return false
   const {deck,b,north,f,y}=ctx
   const cuts=openings(deck.uptown).map(([lo,hi,street])=>{

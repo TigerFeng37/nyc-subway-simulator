@@ -16,6 +16,7 @@ export function willetsFloor(x:number,z:number,y:number){
 // Keep tree crowns out of the yard, two stadium parking forecourts and
 // the elevated footway. The tree line below the 7 is planted separately.
 export function coronaPaving(x:number,z:number){
+  if(x>11616&&x<11849&&Math.abs(z+1966-.187*Math.max(0,x-11684))<13)return true
   if(x>12510&&x<12897&&z> -2800&&z< -2036&&Math.abs(z+2450+.53*(x-12766))<22)return true
   if(x<11620||x>12542||z< -2480||z> -1698)return false
   const south=z+2185+(x-12178)*.394

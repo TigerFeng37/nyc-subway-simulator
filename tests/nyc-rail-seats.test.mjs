@@ -11,7 +11,10 @@ function segment(t,outside=false,deck=false){
   const b=new Batch(c,mockKit(t))
   // Cross a streaming boundary without resetting the tie pitch.
   const d=outside?5080:21300
-  for(const [a,z] of [[d,d+2],[d+2,d+6.25]])railsAt(b,a,z,false,deck,outside,()=>0,1)
+  // A vertical ray exactly on the truncated end of a Float32 ribbon
+  // 21 km into a trip may graze the web. Leave a short lead-in before
+  // the first seat and probe the actual shared seam at d + 2 below.
+  for(const [a,z] of [[d-.02,d+2],[d+2,d+6.25]])railsAt(b,a,z,false,deck,outside,()=>0,1)
   b.finish(outside)
   t.after(()=>b.dispose())
   const find=name=>b.group.children.find(m=>m.material.name===name&&m.isInstancedMesh)
@@ -39,6 +42,9 @@ test('NYC underground rail seats leave the trough open and support the rail feet
       assert.ok(Number.isNaN(height(d,0,[blocks])),'no concrete crossing the drain')
     }
     assert.equal(Number.isFinite(height(d,1.23,[blocks])),i%4===0)
+  }
+  for(const x of [rail,-rail])for(const d of [1.99,2,2.01]){
+    assert.ok(Math.abs(height(d,x))<.004,'continuous crown across chunk boundary')
   }
   const far=plates.geometry,pose=new Matrix4()
   plates.getMatrixAt(0,pose)

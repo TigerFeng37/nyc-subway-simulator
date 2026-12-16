@@ -23,6 +23,9 @@ export class Simulation {
   doors=1
   dwell=5
   platformHold=false
+  // A walking passenger owns a station, not a particular departure.
+  // Only the train's position moves while the view stays at this call.
+  private platform?:{interval:number;arrival:number}
   elapsed=0
   stage=0
   current:Platform
@@ -96,7 +99,84 @@ export class Simulation {
     this.setStage('open')
     this.dwell=4
   }
-  get sceneryPosition(){return this.cityHall?this.cityHall.station.d:this.position}
+  get onFoot(){return !!this.platform}
+  get sceneryPosition(){return this.cityHall?.station.d??(this.onFoot?this.current.d:this.position)}
+  get trainVisible(){return !this.onFoot||Math.abs(this.position-this.current.d)<300}
+  get nextArrival(){return this.platform?Math.max(0,this.platform.arrival-this.elapsed):Infinity}
+  get canAlight(){
+    return this.mode==='ride'&&!this.onFoot&&!this.cityHall&&this.speed===0&&this.doors===1&&
+      (this.phase==='open'||this.phase==='end')
+  }
+  get canBoard(){
+    return this.onFoot&&this.current!==this.final&&this.phase==='open'&&this.speed===0&&this.doors===1
+  }
+  alight(headway:number){
+    if(!this.canAlight||!Number.isFinite(headway)||headway<=0)return false
+    if(this.phase==='end'){this.setStage('open');this.dwell=19}
+    this.platformHold=this.following=this.referenceHold=false
+    const interval=Math.max(95,headway)
+    this.platform={interval,arrival:this.elapsed+interval}
+    return true
+  }
+  board(){
+    if(!this.canBoard)return false
+    this.platform=undefined
+    return true
+  }
+  skipWait(seconds:number){
+    if(!this.onFoot||!Number.isFinite(seconds)||seconds<=0)return
+    // Crossing a whole interval must not replay a backlog of chimes
+    // and announcements from trains that have already left.
+    const events=this.events
+    let arrived=false
+    this.events=name=>{if(name==='arrival')arrived=true}
+    try{this.step(seconds)}finally{this.events=events}
+    if(arrived)this.events('arrival')
+  }
+  // Skip the quiet part of the wait. Leave the final approach, braking
+  // and door cycle visible. All the other trains share the clock jump.
+  waitForNext(){
+    const p=this.platform
+    if(!p||this.current===this.final||this.nextArrival<=9)return false
+    this.elapsed=p.arrival-9
+    this.setStage('driving')
+    this.stage=40
+    this.doors=this.dwell=0
+    this.platformMotion()
+    return true
+  }
+  // Use a short visible stretch of track on each side of the station.
+  // The same meshes represent the following service once the previous
+  // tail has cleared the scene. Terminal trains approach from the open end.
+  private platformMotion(){
+    const remaining=this.nextArrival
+    if(remaining<=0){
+      this.position=this.current.d
+      this.speed=this.accel=this.notch=0
+      this.autoBraking=false
+      this.setStage('stopped')
+      this.events('arrival')
+      return
+    }
+    const inbound=remaining<=this.stage,t=inbound?remaining:this.stage
+    const speed=Math.min(15,.94*t)
+    const distance=Math.min(305,speed*(t-speed/(2*.94)))
+    const direction=inbound?this.current.index===0?1:-1:this.current===this.final?-1:1
+    this.position=this.current.d+direction*distance
+    this.speed=this.trainVisible?speed:0
+    this.accel=speed<15?(inbound?-.94:.94):0
+    this.notch=this.accel===0?0:inbound?-6:4
+    this.autoBraking=inbound&&speed<15
+  }
+  // A new course has its own stop list and braking profile. Keep passenger
+  // time, mileage and completed legs across the entire session.
+  continueFrom(previous:Simulation){
+    this.elapsed=previous.elapsed
+    this.distanceTravelled=previous.distanceTravelled
+    this.results=previous.results
+    this.driverAssist=previous.driverAssist
+    this.events=previous.events
+  }
   get velocity(){return this.speed*3.6}
   get lineSpeed(){return this.cityHall?.limit(this.position)??this.course.limit(this.position)}
   get remaining(){return this.target.d-this.position}
@@ -123,7 +203,7 @@ export class Simulation {
    * by itself, override a player's controls or advance to a different stop. */
   observe(vehicle:Vehicle|undefined,sourceTime:number,now:number,rate:number){
     this.following=false;this.referenceHold=false;this.followError=0
-    if(this.cityHall||!this.followEnabled||this.mode!=='ride'||rate!==1||!vehicle||vehicle.basis!=='live'||
+    if(this.onFoot||this.cityHall||!this.followEnabled||this.mode!=='ride'||rate!==1||!vehicle||vehicle.basis!=='live'||
        this.plan.train?.id!==vehicle.id||vehicle.dir!==this.course.dir||vehicle.line!==this.course.line.code||
        now-vehicle.updatedAt>120000||now-sourceTime>40000)return
     const c=this.course,a=c.stations[c.travelIndex(vehicle.from)]
@@ -150,6 +230,7 @@ export class Simulation {
     this.announcer=false;this.legTime=this.elapsed;this.manual=this.mode==='drive'
   }
   switchMode(){
+    if(this.onFoot)return
     this.mode=this.mode==='ride'?'drive':'ride'
     this.notch=0
     if(this.mode==='ride'){
@@ -160,7 +241,9 @@ export class Simulation {
   }
   setNotch(n:number){
     if(this.mode==='ride'||(this.phase!=='closed'&&this.phase!=='driving'))return
-    this.notch=clamp(Math.round(n),-9,5)
+    const next=clamp(Math.round(n),-9,5)
+    if(next===this.notch)return
+    this.notch=next
     if(this.notch===-9)this.events('brake')
     if(this.phase==='closed'&&this.notch>0)this.depart()
   }
@@ -206,13 +289,17 @@ export class Simulation {
         if(t>=3.6){this.setStage('closed');this.events('lock')}
         return
       case 'closed':
-        if(auto&&t>.9)this.depart()
+        if(auto&&t>.9){
+          if(this.onFoot){this.setStage('driving');this.events('depart')}
+          else this.depart()
+        }
         return
       case 'opening':
         this.doors=smooth((t-.15)/1.82)
         if(t>=2.1){
-          this.dwell=8.5
-          this.setStage(this.current.index===this.final.index?'end':'open')
+          this.dwell=this.platform?19:8.5
+          if(this.platform)this.platform.arrival=this.elapsed+this.platform.interval
+          this.setStage(!this.platform&&this.current.index===this.final.index?'end':'open')
           this.events('opened')
         }
         return
@@ -223,6 +310,7 @@ export class Simulation {
         if(auto&&t>1.2)this.recover()
         return
     }
+    if(this.platform){this.platformMotion();return}
     const v=this.speed, line=this.course.line, grade=this.course.grade(this.position)
     const maximum=this.reference/3.6, dist=this.remaining
     const target=this.following&&auto&&dist>v*v/1.24+30?

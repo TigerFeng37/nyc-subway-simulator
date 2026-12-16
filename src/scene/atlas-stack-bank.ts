@@ -103,7 +103,10 @@ export function bank(ctx:BayContext,x:number,base:number,head:number,
     header({...ctx,f:f+base,y:y+base},o,sign)
     edge+=w
   }
-  if(!base)ctx.openings.push(...q.openings)
+  if(!base){
+    for(const o of q.openings)o.sideWall=-.011
+    ctx.openings.push(...q.openings)
+  }
   enclosure(ctx,q.openings,base,rise)
   const to=deck.d+east*head,from=to-east*orientation*length
   const room=rect(from,to,x-width*.5,x+width*.5)

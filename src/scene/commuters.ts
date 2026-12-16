@@ -28,6 +28,7 @@ export class Commuters{
   private camera=new T.Vector3()
   private time=0
   private boarding=new Boarding()
+  changeTrain(){this.boarding=new Boarding()}
   constructor(library:Awaited<ReturnType<typeof loadCommuters>>){
     this.models=new CommuterModels(library)
   }

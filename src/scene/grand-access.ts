@@ -1,6 +1,7 @@
 import type {BayContext,Opening} from './nyc-bay.ts'
 import type {Connection} from '../nyc-selection.ts'
 import {across} from './nyc-sign-placement.ts'
+import {poweredWell} from './paid-wells.ts'
 import {accessBay,wayfinding} from './union-stairs.ts'
 import {guard,header} from './atlas-stack-stairs.ts'
 import {reveal,escalatorCasing} from './atlas-service-stairs.ts'
@@ -67,11 +68,12 @@ function localAccess(ctx:BayContext,line:GLine){
     reveal(ctx,o,floor+underRoof,f-.158)
   }
   const code=up?'EL206':'EL205'
-  bank.elevator(liftOffset,1,code,0,2.26,2.412)
+  bank.elevator(liftOffset,1,code,0,2.26,2.412,undefined,true)
   const o=bank.openings.at(-1)!
+  poweredWell(o)
   link(o,0,undefined,code)
   const top=accessBay(b,deck.d,x,f-lex,f-lex+upperRoof,north,labels,plan.site.post,false,up,false,true)
-  top.elevator(liftOffset,-1,code,0,2.26,2.412,destination)
+  top.elevator(liftOffset,-1,code,0,2.26,2.412,destination,true)
   reveal(ctx,o,y,f-lex)
 }
 
@@ -99,8 +101,9 @@ function flushingAccess(ctx:BayContext,line:GLine){
       a:o.ascent!>0?o.z-o.exposed:o.a})
     header(elevated,o,wayfinding(b,title,down?'':'S',code))
   }
-  bank.elevator(lift-sevenCenter,1,'EL244',0,2.26,2.41)
+  bank.elevator(lift-sevenCenter,1,'EL244',0,2.26,2.41,undefined,true)
   const shaft=link(0,undefined,'EL244')
+  poweredWell(shaft)
   reveal(ctx,shaft,f+archHeight-.08,f-seven)
   // The original two stair pairs and the new third opening all lead
   // south over the Queens track. The central landing is shared.

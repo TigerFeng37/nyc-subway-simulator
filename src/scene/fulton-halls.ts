@@ -4,18 +4,15 @@
 import type {Batch} from './geometry.ts'
 import type {Axis,Room} from './hub-plan.ts'
 import {position} from './hub-plan.ts'
-import {at,blade,box,room,run,side,skin,strip,wall,type XY} from './hub-room.ts'
+import {blade,box,room,run,side,skin,strip,wall,type XY} from './hub-room.ts'
 import {wayfinding} from './union-stairs.ts'
 import {fareControl} from './fare-control.ts'
-import {connector} from './union-gallery-signs.ts'
-import {broad,cross,doorways,fultonY,hallHeight,lex,loft,william,willY,type FLine,type Plan} from './fulton-plan.ts'
+import {broad,cross,doorways,fultonY,hallHeight,lex,type FLine,type Plan} from './fulton-plan.ts'
 import {holes,turnHead} from './fulton-vertical.ts'
 
 export const westEnd=-9.327,eastEnd=5.647
 export const eastWidth=5.392
 export const westernWidth=4.584
-const williamLip=123.153
-const bronze=0x87704b
 const navy=0x3b5068
 
 // Use the physical wall positions on each side rather than relying on
@@ -52,7 +49,7 @@ function cap(state:Plan,b:Batch,q:Room,text:string,lanes:number,id:'229'|'418'|'
   const {u,v}=position(p,end>0?q.z:q.a,0)
   const axis:Axis={u,v,h:p.h,s:p.c,c:-p.s,d:0,x:0}
   run(state,b,axis,()=>fareControl({...ref,b,f:0,y:hallHeight},
-    {a:q.l,z:q.r,x:0,s:end,street:text,lanes,upper:true}))
+    {a:q.l,z:q.r,x:0,s:end,street:text,lanes,upper:true,lift:id==='M22'?'EL722':undefined}))
 }
 
 export function west(state:Plan,b:Batch){
@@ -103,45 +100,7 @@ export function east(state:Plan,b:Batch){
   })
 }
 
-export function williamTransfer(state:Plan,b:Batch){
-  const w=william(loft)
-  const main=box(w,-97.395-willY,6.791-willY,-6.627,6.627)
-  const north=box(w,11.562-willY,51.174-willY,-4.33,4.33)
-  mainRoom(state,b,main)
-  mainRoom(state,b,north)
-  for(const s of [-1,1])side(state,b,north,s,hallHeight)
-  side(state,b,north,-2,hallHeight)
-  cap(state,b,north,'William St & Fulton St',5,'229',1)
-  const width=5.514
-  const edge=box(cross(loft),80.498,williamLip,-width,width)
-  mainRoom(state,b,edge)
-  for(const s of [-1,1,-2])side(state,b,edge,s,hallHeight,[],bronze)
-  const atSide=(v:number)=>w.d+(v-w.v+w.s*main.l)/w.c
-  const cut:[number,number]=[atSide(-width),atSide(width)]
-  side(state,b,main,-1,hallHeight,[cut],bronze)
-  side(state,b,main,1,hallHeight,[],bronze)
-  side(state,b,main,2,hallHeight,[],bronze)
-  cap(state,b,main,'John St & William St',4,'229',-1)
-  const lo=at(w,cut[0],main.l),hi=at(w,cut[1],main.l)
-  const floor:XY[]=[[edge.z,-width],lo,hi,[edge.z,width]]
-  skin(state,b,floor,loft)
-  skin(state,b,floor,loft+hallHeight,[],true)
-  for(const [i,j] of [[0,1],[2,3]])wall(state,b,floor[i],floor[j],loft,hallHeight,bronze)
-  state.rooms.push(box(edge.axis,edge.z-.478,Math.max(lo[0],hi[0])+.488,-width,width))
-  light(state,b,edge,[-4.677,4.786])
-  light(state,b,main,[-3.212,3.212])
-  light(state,b,north,[-2.742,2.742])
-  run(state,b,w,()=>{
-    const key=wayfinding(b,'William St','23','',true),west=wayfinding(b,'Fulton Center','ACJZ45')
-    for(const v of [-86.094,-53.121,-7.676,35.124])
-      blade(b,v-willY,0,hallHeight,2.886,v>0?key:west,key)
-  })
-  run(state,b,edge.axis,()=>{
-    const william=wayfinding(b,'William St','23')
-    blade(b,100.696,0,hallHeight,3.266,william,wayfinding(b,'Nassau St','ACJZ', '',true))
-    blade(b,119.308,0,hallHeight,3.144,william,connector(b,'to-A38'))
-  })
-}
+export {williamTransfer} from './fulton-william.ts'
 
 export function lexNorth(state:Plan,b:Batch){
   const line=state.lines.get('418')!

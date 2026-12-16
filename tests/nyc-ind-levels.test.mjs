@@ -8,7 +8,8 @@ import {levelRuns} from '../src/nyc-passing.ts'
 import {stationLevels} from '../src/scene/atlas-levels.ts'
 import {Batch} from '../src/scene/geometry.ts'
 import {tunnel} from '../src/scene/tunnels.ts'
-import {Group} from 'three'
+import {Group,Vector3} from 'three'
+import {archerPlace,archerStop} from '../src/nyc-archer-site.ts'
 import {FloorTraffic} from '../src/scene/nyc-secondary.ts'
 
 function walk(station,ray,a,z){
@@ -18,7 +19,9 @@ function walk(station,ray,a,z){
   close(pose.d,z.d,'along '+msg)
   close(pose.x,z.x,'across '+msg)
   close(pose.height,z.height,'rise '+msg)
-  const eye=p=>batch.coord(p.d,p.x,f+p.height+1.668)
+  const eye=p=>archerStop(station.stop.nyc.id)?
+    new Vector3().copy(archerPlace(station.course,station.stop.d,p.d,p.x,f+p.height+1.668)):
+    batch.coord(p.d,p.x,f+p.height+1.668)
   ray?.(eye(a),eye(z),msg)
   return pose
 }
@@ -31,20 +34,21 @@ function wells(station,levels,ray){
       assert.ok(d<.003||x<.003,'two wells occupy same floor area '+JSON.stringify([a,b]))
     }
   }
-  for(const {from,to,dir,foot,o,heightAt} of levels.flights){
-    const x=(o.r+o.l)/2+(o.r-o.l>2.85?.531:0)
-    const begin={d:foot-dir*.664,x,height:from}
-    const rise=o.z-o.a,run=rise+1.328
+  for(const {from,to,dir,foot,o,heightAt,transverse} of levels.flights){
+    const [l,r,a,z]=transverse?[o.a,o.z,o.l,o.r]:[o.l,o.r,o.a,o.z]
+    const x=(l+r)/2+(r-l>2.85?.531:0)
+    const pose=(u,height)=>transverse?{d:x,x:u,height}:{d:u,x,height}
+    const start=foot-dir*.664,begin=pose(start,from),run=z-a+1.328
     let p=begin
     for(let i=1;i<=30;i++){
-      const d=begin.d+dir*run*i/30
-      p=walk(station,ray,p,{d,x,height:i===30?to:heightAt(d)})
+      const d=start+dir*run*i/30
+      p=walk(station,ray,p,pose(d,i===30?to:heightAt(d)))
     }
     walk(station,undefined,p,begin)
     if(o.motor){
-      const d=(o.a+o.z)/2
-      const r=station.nyc.walk(d,x,0,0,heightAt(d),.4)
-      close(r.d,d+.43*.4*o.ascent*o.motor,'tread')
+      const d=(a+z)/2,mid=pose(d,heightAt(d))
+      const q=station.nyc.walk(mid.d,mid.x,0,0,mid.height,.4)
+      close(transverse?q.x:q.d,d+.43*.4*o.ascent*o.motor,'tread')
     }
   }
 }
@@ -185,9 +189,13 @@ for(const id of ['G05','G06'])test(id+' stacked Archer Avenue islands and fare l
     const alt=section(platform)
     close((plan.left+plan.right)/2,(alt.left+alt.right)/2,'stack center')
     assert.equal(plan.decks.length+alt.decks.length,2)
-    assert.equal(levels.floors.length,terminal?4:3)
-    assert.equal(levels.flights.length,terminal?12:9)
-    const motors=levels.flights.filter(q=>q.o.motor)
+    assert.equal(levels.floors.length,terminal?9:6)
+    const inside=levels.flights.filter(q=>q.from<=upper+.005)
+    const street=levels.flights.filter(q=>q.from>upper+.005)
+    assert.equal(inside.length,terminal?12:9)
+    assert.equal(street.length,terminal?10:12)
+    assert.equal(street.filter(q=>q.o.motor).length,terminal?3:2)
+    const motors=inside.filter(q=>q.o.motor)
     assert.equal(motors.length,terminal?7:4)
     const direct=motors.filter(q=>Math.abs(q.from-lower)<.002&&q.to>upper+.005)
     assert.equal(direct.length,terminal?4:0)

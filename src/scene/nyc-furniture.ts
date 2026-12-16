@@ -12,8 +12,9 @@ const iron=0x242526,bolt=0x726d61,steel=0xb9b9b6,black=0x141618
 
 // Local X runs across the fixture, +Z faces the rider. All parts share a
 // rigid frame on a curved platform, including the screws and the armrests.
-function fixture(b:Batch,d:number,x:number,f:number,s:number){
-  const body=new T.Matrix4().makeRotationY(b.frame(d).yaw-s*HALF)
+function fixture(b:Batch,d:number,x:number,f:number,s:number,end=false){
+  const yaw=end?(s>0?0:PI):-s*HALF
+  const body=new T.Matrix4().makeRotationY(b.frame(d).yaw+yaw)
   body.setPosition(b.coord(d,x,f))
   const item=new T.Matrix4(),rot=new T.Euler(),scale=new T.Vector3()
   return (geometry:T.BufferGeometry,key:string,u:number,y:number,z:number,
@@ -207,13 +208,13 @@ export function litterBin(b:Batch,d:number,x:number,f:number){
 // Antenna's half-cylinder has a flat back for a post or a wall. The front
 // returns to the flat control recess at both ends of the opening. Keep the
 // two lips as geometry so the controls remain inset in profile.
-function shroud(upper:boolean){
+function shroud(upper:boolean,bottom=.064){
   const points:number[]=[],faces:number[]=[],n=20
   for(let i=0;i<=n;i++){
     const a=PI*i/n-HALF,x=.098*Math.sin(a),z=.098*Math.cos(a)
     const edge=upper?1.24:.82,k=upper?1:-1
     const h=edge+k*z*1.066
-    points.push(x,upper?1.492:.064,z,x,h,z,x,h-k*.004,z*.94,x,edge,.001)
+    points.push(x,upper?1.492:bottom,z,x,h,z,x,h-k*.004,z*.94,x,edge,.001)
     if(!i)continue
     for(let j=0;j<3;j++){
       const u=(i-1)*4+j
@@ -226,7 +227,7 @@ function shroud(upper:boolean){
   g.setIndex(faces);g.computeVertexNormals()
   return g
 }
-const upper=shroud(true),lower=shroud(false)
+const upper=shroud(true),lower=shroud(false),wallLower=shroud(false,.521)
 const lens=new T.CylinderGeometry(.099,.099,.632,24,1,true,-HALF,PI)
 const trim=new T.CylinderGeometry(.1,.1,1,24,1,false,-HALF,PI)
 const shell='nyc-help-beacon'
@@ -290,15 +291,22 @@ function controls(p:Ctx,w:number,h:number){
   p.fillStyle='#080809';p.fillRect(w/2-19,h-42,38,7)
 }
 
-export function helpPoint(b:Batch,d:number,x:number,f:number,s:number){
-  const add=fixture(b,d,x,f,s)
-  // The original 1.645 m unit sits on an extended pedestal in the
-  // freestanding installation. The cap clears hanging signs at 2.15 m.
-  add(box,'steel',0,1.1,-.042,.195,2.07,.084,steel)
-  add(box,'column',0,.039,-.048,.224,.078,.118,iron)
-  add(trim,'steel',0,.046,0,1.132,.092,1.13,0x737475)
-  for(const k of [-1,1])add(cylinder,'steel',k*.075,.09,.046,.022,.013,.022,bolt)
-  for(const shape of [upper,lower])add(shape,'steel',0,0,0,1,1,1,steel)
+export function helpPoint(b:Batch,d:number,x:number,f:number,s:number,mounted?:'wall'|'end'){
+  const add=fixture(b,d,x,f,s,mounted==='end')
+  // Keep the buttons and beacon at the same heights on both versions.
+  // Wall units end at the bottom of the 1.645 m case, above the skirting.
+  if(mounted){
+    add(box,'steel',0,1.32,-.024,.195,1.63,.048,steel)
+    add(trim,'steel',0,.514,0,1,.018,1,steel)
+    for(const h of [.644,1.508])add(box,'column',0,h,-.073,.168,.106,.066,iron)
+  }else{
+    add(box,'steel',0,1.1,-.042,.195,2.07,.084,steel)
+    add(box,'column',0,.039,-.048,.224,.078,.118,iron)
+    add(trim,'steel',0,.046,0,1.132,.092,1.13,0x737475)
+    for(const k of [-1,1])add(cylinder,'steel',k*.075,.09,.046,.022,.013,.022,bolt)
+    b.face('shadow',d,x,f+.014,.66,.64,0,0xffffff,-HALF)
+  }
+  for(const shape of [upper,mounted?wallLower:lower])add(shape,'steel',0,0,0,1,1,1,steel)
   add(face,hearing(b),0,1.41,.099,.058,.058)
   add(lens,beacon(b),0,1.808,0)
   add(trim,'steel',0,2.134,0,1,.032,1,steel)
@@ -312,5 +320,4 @@ export function helpPoint(b:Batch,d:number,x:number,f:number,s:number){
     add(cylinder,'paint',0,h,.029,.045,.012,.045,k?0x00835f:0xd53927,HALF)
     add(cylinder,'paint',0,h,.037,.039,.006,.039,k?0x086840:0xae2a1a,HALF)
   }
-  b.face('shadow',d,x,f+.014,.66,.64,0,0xffffff,-HALF)
 }

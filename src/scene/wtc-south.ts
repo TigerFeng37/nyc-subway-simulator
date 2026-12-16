@@ -5,6 +5,7 @@ import type {Batch} from './geometry.ts'
 import {HALF} from './geometry.ts'
 import {avenue,local,position,roomFrame,street,type Layout,type Point} from './hub-plan.ts'
 import {at,blade,box,room,run,side,strip,wall,type XY} from './hub-room.ts'
+import {installLift} from './hub-lift.ts'
 import {corridor} from './hub-corridor.ts'
 import {fareControl} from './fare-control.ts'
 import {wayfinding} from './union-stairs.ts'
@@ -80,6 +81,16 @@ const east=roomFrame(mouth.u,mouth.v,under,HALF-.0651)
 export function crossUnder(state:Layout,b:Batch){
   const q=box(underLevel,-9.273,24.671,-15.752,nearGate)
   landing(state,b,q)
+  const line=state.lines.get('R25')!
+  for(const {o,lift} of line.flights){
+    if(!lift)continue
+    const dir=-o.ascent!
+    const p=position(line.axis,dir>0?o.a:o.z,(o.l+o.r)/2,under)
+    const axis={...p,d:0,x:0,s:dir*line.axis.s,c:dir*line.axis.c}
+    const train=lift==='EL726X'?'Downtown R/W':'Uptown R/W'
+    installLift(state,b,{axis,code:lift,rise:-under,width:o.r-o.l-.282,depth:o.z-o.a,door:1.213,
+      through:true,labels:['Dey St passageway',train]})
+  }
   for(const k of [-2,2])side(state,b,q,k,roof)
   side(state,b,q,-1,roof,[[-4.696,5.073]],0x767765)
   side(state,b,q,1,roof,[[-4.6956,4.1436]],0x767765)

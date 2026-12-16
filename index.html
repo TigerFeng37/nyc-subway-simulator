@@ -15,7 +15,18 @@
     <link rel="icon" href="/mark.svg">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/art/app-icon.png">
-    <link rel="preload" href="/data/nyc13.bin" as="fetch" crossorigin>
+    <script>
+      // Start the citywide map early, or the detail map for a shared trip.
+      {
+        const params = new URLSearchParams(location.search)
+        const map = document.createElement('link')
+        map.rel = 'preload'
+        map.as = 'fetch'
+        map.crossOrigin = 'anonymous'
+        map.href = params.get('line') || params.get('station') ? '/data/nyc13.bin' : '/data/nyc11.bin'
+        document.head.append(map)
+      }
+    </script>
     <style>html,body{background:#090a0b;margin:0;color:white}#boot{position:fixed;inset:0;display:grid;place-items:center}#boot img{width:56px}</style>
   </head>
   <body>

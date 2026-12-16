@@ -4,6 +4,8 @@ import {coord,type Batch,random} from './geometry.ts'
 import {canvasMap} from './materials.ts'
 import {member} from './outdoor-frame.ts'
 import {coneyData,yardRings,yardAlignments} from './outdoor-coney-data.ts'
+import {bay50Yard,oldDiamond,bay50LeadDetail} from './west-end-junction.ts'
+import {avenueXYard} from './avenue-x-leads.ts'
 
 const beam=0x58695b,iron=0x534a41
 function crib(b:Batch){
@@ -71,20 +73,31 @@ function ribbon(){
 }
 function yardLadder(b:Batch){
   const stone=ribbon(),heads=ribbon(),web=ribbon(),boards=ribbon()
-  for(const [index,{line:q,group,id}] of yardAlignments.entries()){
-    const deck=group>=3
+  const approach=avenueXYard(b.course),west=bay50Yard(b.course)
+  for(const [index,{line,group,id}] of yardAlignments.entries()){
+    if(approach&&group===4)continue
+    if(oldDiamond(b.course,id))continue
+    const lead=west?.get(id),q=lead??approach?.get(id)??line
+    if(lead)bay50LeadDetail(b,id,q)
+    const deck=group>=3||q!==line
     const cuts=q.stations(deck?7.3:25.71)
     const samples=cuts.map(d=>q.frame(d,.655))
     const strip=(r:ReturnType<typeof ribbon>,x:number,z:number,h:number,t=h,cut=false)=>{
       let first=true
       for(const [i,p] of samples.entries()){
         // End the power board before the lead merges with the N.
-        if(cut&&id===103081458&&p.z>16978){first=true;continue}
+        if(cut&&(id===103081458&&p.z>16978||lead&&cuts[i]>q.length-18)){first=true;continue}
         r.strip(coord(p,x,h),coord(p,z,t),cuts[i]/3.75,first)
         first=false
       }
     }
-    strip(stone,-1.831,1.831,-.189-.003*(index%11))
+    if(!lead)strip(stone,-1.831,1.831,-.189-.003*(index%11))
+    else{
+      for(const [i,p] of samples.entries()){
+        if(cuts[i]>q.length-134.7)break
+        stone.strip(coord(p,-1.831,-.194),coord(p,1.831,-.194),cuts[i]/3.75,!i)
+      }
+    }
     for(const s of [-1,1]){
       const x=.7515*s
       strip(heads,x-.053,x+.053,.003)
@@ -149,6 +162,8 @@ export function coneySurface(b:Batch,poly:number[][],height:(x:number,z:number)=
 
 function points(b:Batch){
   for(const [index,d,stop] of coneyData.nodes){
+    if(oldDiamond(b.course,yardAlignments[index].id))continue
+    if(yardAlignments[index].group===4&&b.course.line.code.startsWith('NYCF'))continue
     const {line:q}=yardAlignments[index],pole=index%2?1:-1,s=pole*1.352
     const housing=q.at(d,s)
     if(!coneyClear(housing.x,housing.z,.71,.89,q.frame(d).yaw))continue

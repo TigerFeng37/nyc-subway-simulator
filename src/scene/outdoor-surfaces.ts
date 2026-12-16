@@ -1,10 +1,11 @@
 // Shared skins for the outdoor kit. Sweep U runs across a section, V
 // follows the alignment. The holes in a fence cast actual broken shadows.
-import {MeshStandardMaterial,RepeatWrapping} from 'three'
+import {DoubleSide,FrontSide,MeshStandardMaterial,RepeatWrapping} from 'three'
 import {type Batch,PI,random} from './geometry.ts'
 import {cladding} from './surface-finish.ts'
 import {canvasMap} from './materials.ts'
 import {atlasStops} from '../nyc-atlas.ts'
+import {culverGlass} from './mcdonald-glass.ts'
 
 type Canvas=CanvasRenderingContext2D
 type Skin='wire'|'coastal-wire'|'picket'|'tin'|'board'|'brick'|'roof'|'solar'|'concrete'|'glass-block'|'siding'
@@ -154,6 +155,7 @@ export function exteriorSkin(b:Batch,kind:Skin){
 // and broad subject matter follow the locations in the atlas. Each panel
 // occupies its own framed opening, so buildings and sky remain visible.
 function lightPanel(c:Canvas,id:string,part:number){
+  if(culverGlass(c,id,part))return
   if(id==='F22'){
     // Thin silvery sight lines and circular bearings over a clear pane.
     // Their paths are original, with the local chart as a visual cue.
@@ -255,6 +257,7 @@ export function windowLight(b:Batch,id:string,part:number){
     const metal=['A59','A60','A63','A64'].includes(id)
     const map=b.kit.keep(canvasMap(384,320,c=>lightPanel(c,id,part)))
     b.kit.set(key,new MeshStandardMaterial({map,metalness:metal||id==='F22'?.52:.13,roughness:.22,
+      side:id==='F39'?DoubleSide:FrontSide,
       transparent:!metal,opacity:metal?1:.82,depthWrite:metal,alphaTest:metal?.45:0,
       emissive:0xffffff,emissiveMap:map,emissiveIntensity:metal?0:.18}))
   }

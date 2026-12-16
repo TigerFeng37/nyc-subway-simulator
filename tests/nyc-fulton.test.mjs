@@ -73,6 +73,6 @@ for(const [id,route] of [['229','2'],['418','4'],['A38','A'],['M22','J']])
     const p=nyc.walk(at.d,at.x,goal.d-at.d,goal.x-at.x,at.height)
     const edge=position(axis,p.d,p.x,p.height)
     assert.ok(edge.u< -106.9&&edge.u> -107.2)
-    // All 32 paid flights, including the switchback at the upper J/Z.
+    // Paid flights, the upper J/Z switchback and both public Dey stairs.
     allFlights(nyc)
   })

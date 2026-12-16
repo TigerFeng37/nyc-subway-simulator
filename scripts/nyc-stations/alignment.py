@@ -17,7 +17,7 @@ passes={}
 def passing(routes,ids):
     for r in routes.split():passes.setdefault(r,[]).extend(ids.split())
 passing('2 3','121 122 124 125 126 129 130 131 133 134 135 136')
-passing('4 5','623 624 632 633 634 636 637 638 639 236')
+passing('4 5','623 624 632 633 634 636 637 638 639 233 236')
 passing('4','248 249')
 passing('6X','609 610 611 612 614 615 616 617 618')
 passing('7X','706 708 709')
@@ -25,7 +25,7 @@ passing('A A2','A14 A16 A17 A18 A19 A20 A21 A22 A25 A30 A33 A43 A44 A45 A47 A49 
 passing('B','D27 D29 D30 D32 D33 D34 D37 D38')
 passing('D','A14 A16 A17 A18 A19 A20 A21 A22 R30 R32 R33 R34 R35')
 passing('E F FX','G09 G10 G11 G12 G13 G15 G20')
-passing('E','F07')
+passing('E','F05 F07')
 passing('FX','F21 F22 F23')
 passing('Z','J13 J16 J19 J22 J29 J31 M12 M13 M14')
 passing('N Q','R18 R19 R21 R22')

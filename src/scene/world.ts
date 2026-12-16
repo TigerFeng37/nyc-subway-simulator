@@ -1,13 +1,17 @@
 import * as T from 'three'
 import {aerial} from './aerial.ts'
-import {isExpress} from '../nyc-services.ts'
+import {isExpress,type Service} from '../nyc-services.ts'
+import type {Departure} from '../nyc-platform-choice.ts'
 import {routeLabel} from '../nyc-atlas.ts'
 import {counterService} from '../nyc-counter.ts'
-import {type Course} from '../course.ts'
+import type {Course,Platform} from '../course.ts'
 import type {CameraType} from '../game.ts'
 import {clamp, mix, smoothstep, type Network, type Vehicle} from '../lines.ts'
 import type {Simulation} from '../simulation.ts'
-import {makeTrain,loadStock,type RollingStock,type Train} from '../train/index.ts'
+import {makeTrain,type RollingStock,type Train} from '../train/index.ts'
+import {Fleet} from '../train/stock.ts'
+import {DepartureTimes,landing,nearestDoor,platformAt,waitingPosition,type Doorway} from './boarding.ts'
+import {BoardingPreview} from './boarding-preview.ts'
 import {prefs} from '../preferences.ts'
 import {saloonLighting} from '../train/saloon-lighting.ts'
 import {cabOpenSky} from '../train/cab-sky.ts'
@@ -42,11 +46,17 @@ import {dustDensity,dustTier,hazeCoefficient,haloGain,type DustTier} from './dus
 import {NYCSkyline} from './nyc-skyline.ts'
 import {AvenueTraffic} from './avenue-traffic.ts'
 import {roadsAt} from './nyc-open.ts'
-import {cityVisibleFrom,hubDaylight,enclosedHub} from './hub-light.ts'
+import {regoHeads,regoRise} from '../nyc-rego-site.ts'
+import {archerPlace,archerStop} from '../nyc-archer-site.ts'
+import {cityVisibleFrom,firstDaylight,hubDaylight,enclosedHub,archerDaylight} from './hub-light.ts'
+import {liftPanel} from './hub-lift.ts'
+import {stationLevels} from './atlas-levels.ts'
 import {lookouts} from './nyc-lookouts.ts'
+import {passingView} from '../nyc-disused.ts'
 import {stairHall} from './city-hall-shapes.ts'
 import {cityHallVisibility} from './city-hall-visibility.ts'
 import {CityHallDaylight,hallSun} from './city-hall-daylight.ts'
+import {medianDaylight} from './broadway-local-sky.ts'
 import {cityHallFixture,cityHallView,cityHallViewNames} from './city-hall-views.ts'
 import {surveyOrigin} from './nyc-vistas.ts'
 import {unisphereCenter} from './willets-globe.ts'
@@ -63,6 +73,16 @@ const beamFrame:NonNullable<Parameters<Film['beam']>[0]>={density:0}
 const shaftFrame={pos:new T.Vector3(),color:new T.Color(),slope:undefined as T.Vector2|undefined}
 const len=60
 const viewSettings={passenger:65,cab:68,window:61,exterior:53,front:67,platform:63}
+const platformCamera={lean:.55,turn:-.126,tilt:.127,fov:35}
+const passingCameras:Record<string,typeof platformCamera>={
+  myrtle:{lean:.55,turn:-.216,tilt:.022,fov:28},
+  bergen:{...platformCamera,tilt:.059},
+  dekalb:{lean:.91,turn:.242,tilt:-.173,fov:42},
+  bridge:{lean:.91,turn:.242,tilt:-.134,fov:42},
+  steinway:{lean:.997,turn:-.207,tilt:.127,fov:62},
+  manor:{lean:1.02,turn:.09,tilt:-.461,fov:54},
+  canarsie:{lean:.998,turn:.108,tilt:-.021,fov:35}
+}
 const skyBlue=new T.Color(.555,.755,.965),night=new T.Color(0x202c41),dusk=new T.Color(.564,.266,.183)
 const dark=new T.Color(0x060910),inside=new T.Color(0x101a23)
 const insideLight=new T.Color(0xf2f8ff)
@@ -77,7 +97,8 @@ export class RailWorld {
   film:Film
   scene=new T.Scene()
   camera=new T.PerspectiveCamera(65,16/9,.035,2410)
-  private readonly openRange:number
+  private openRange=2410
+  private fleet=new Fleet()
   train!:Train
   private stock!:RollingStock
   net:Network
@@ -90,6 +111,7 @@ export class RailWorld {
   private track=new Map<number,Batch>()
   private core=-999
   private city?:NYCSkyline
+  private streamCityAt=Infinity
   private avenues?:AvenueTraffic
   private rivers:Rivers
   private carReflection=new RailReflection()
@@ -101,11 +123,15 @@ export class RailWorld {
   traffic?:Traffic
   private parallel?:ParallelService
   private adjacent?:AdjacentTraffic
+  private departures=new DepartureTimes()
+  private preview?:BoardingPreview
+  private previewFailed?:Train
   private parallelStock?:RollingStock
   private snapshot?:{vehicles:Vehicle[],now:number}
   car=0
   sitting=false
   private aimSide=1
+  private windowHeight=1.4
   private hallView=0
   private hallLight?:CityHallDaylight
   dust=0
@@ -132,7 +158,7 @@ export class RailWorld {
     const eye=this.mode==='platform'&&this.platformEye
     // At a fixed platform camera the train can leave the listener behind.
     const beyond=Math.max(0,Math.abs(this.eyeDistance-this.sim.position)-this.course.halfTrain)
-    const separation=this.mode==='platform'&&this.sim.cityHall?beyond:eye&&eye.d===this.eyeDistance?
+    const separation=this.mode==='platform'&&this.sim.cityHall?beyond:eye&&(this.sim.onFoot||eye.d===this.eyeDistance)?
       Math.hypot(beyond,Math.max(0,Math.abs(eye.x)-3),2*(eye.height??0)):0
     return {ear:this.eyeDistance,walked:this.walked,separation}
   }
@@ -206,10 +232,7 @@ export class RailWorld {
       this.city=new NYCSkyline(this.scene,this.kit,this.course)
       this.avenues=new AvenueTraffic(this.scene,this.kit,this.course,roadsAt(this.course))
     }
-    this.openRange=this.camera.far
-    for(const [i,[at,under]] of sim.course.track.zones.entries()){
-      if(i&&sim.course.track.zones[i-1][1]!==under)this.portals.push({at,out:under?-1:1})
-    }
+    this.setRange()
     this.rivers=new Rivers(this.course,this.kit,this.scene)
     this.scene.fog=this.fog
     this.direct.castShadow=true
@@ -229,15 +252,30 @@ export class RailWorld {
     this.resize()
     this.attach()
   }
+  private setRange(){
+    this.openRange=this.city?23000:2410
+    this.portals.length=0
+    const zones=this.course.track.zones
+    for(const [i,[at,under]] of zones.entries())
+      if(i&&zones[i-1][1]!==under)this.portals.push({at,out:under?-1:1})
+  }
+  private addSky(){
+    if(!this.city||this.sky)return
+    this.sky=new Sky(this.kit.sky,this.kit.darkSky)
+    this.scene.add(this.sky.mesh)
+    // The small reflection scene shares the sky uniforms and has no cars,
+    // track, shadows or buildings to render into its six cube faces.
+    this.sunlightScene.add(this.sky.mesh.clone())
+  }
   async open(progress:(message:string)=>void){
     progress('Loading track and materials')
     const sim=this.sim,adjacent=this.course.line.nyc?undefined:parallelLine(this.course)
     await Promise.all([
-      adjacent&&loadStock(adjacent.train).then(stock=>{
+      adjacent&&this.fleet.load(adjacent.train).then(stock=>{
         if(this.closed)stock.dispose()
         else this.parallelStock=stock
       }),
-      this.kit.load(v=>{if(!this.closed)progress('Lighting and materials · '+Math.round(v*100)+'%')},!!this.city),
+      this.kit.load(v=>{if(!this.closed)progress('Lighting and materials · '+Math.round(v*100)+'%')},!!this.city,this.fleet.prints),
       this.city?.load(),this.rivers.load(),
       this.course.line.nyc&&loadCommuters().then(library=>{
         const riders=new Commuters(library)
@@ -248,7 +286,7 @@ export class RailWorld {
         this.commuters=riders
         this.scene.add(riders.models.group)
       }).catch(e=>console.warn('Commuter assets unavailable',e)),
-      loadStock(this.course.line.train).then(stock=>{
+      this.fleet.load(this.course.line.train).then(stock=>{
         if(this.closed)stock.dispose()
         else this.stock=stock
       }),
@@ -257,13 +295,7 @@ export class RailWorld {
     ])
     if(this.closed)return
     progress('Setting up trains and platforms')
-    if(this.city){
-      this.sky=new Sky(this.kit.sky,this.kit.darkSky)
-      this.scene.add(this.sky.mesh)
-      // The small reflection scene shares the sky uniforms and has no cars,
-      // track, shadows or buildings to render into its six cube faces.
-      this.sunlightScene.add(this.sky.mesh.clone())
-    }
+    this.addSky()
     this.pmrem=new T.PMREMGenerator(this.renderer)
     this.env=this.pmrem.fromEquirectangular(this.kit.stationEnv)
     this.scene.environment=this.env.texture
@@ -276,19 +308,12 @@ export class RailWorld {
     })
     for(const map of printed)this.renderer.initTexture(map)
     if(this.course.line.nyc){
-      this.adjacent=new AdjacentTraffic(this.scene,this.course,this.stock)
+      this.adjacent=new AdjacentTraffic(this.scene,this.course,this.stock,this.fleet.load)
       await this.adjacent.prepare(sim.position,sim.elapsed)
       if(this.closed)return
     }
     if(this.parallelStock)this.parallel=new ParallelService(this.scene,this.course,this.parallelStock)
-    if(this.snapshot)this.traffic=new Traffic(this.scene,this.course,this.stock,sim.position,this.snapshot.vehicles,this.snapshot.now)
-    this.contacts=this.train.cars.map(()=>{
-      const mesh=new T.Mesh(this.shadowPlane,this.kit.material('shadow'))
-      mesh.scale.set(this.train.width*1.83,this.train.length*1.57,1)
-      mesh.renderOrder=1
-      this.scene.add(mesh)
-      return mesh
-    })
+    this.addTraffic()
     this.switchTo(this.mode)
     this.updateSettings()
     if(this.film.colorSpace==='HDR'&&prefs.quality!=='low')this.film.blendProbe(this.env,this.env,.5)
@@ -306,6 +331,119 @@ export class RailWorld {
     this.lights()
     this.loaded=true
     this.render()
+  }
+  private addTraffic(){
+    const sim=this.sim
+    if(this.snapshot)this.traffic=new Traffic(this.scene,this.course,this.stock,sim.sceneryPosition,
+      this.snapshot.vehicles,this.snapshot.now,sim.elapsed,this.departures)
+    this.contacts=this.train.cars.map(()=>{
+      const mesh=new T.Mesh(this.shadowPlane,this.kit.material('shadow'))
+      mesh.scale.set(this.train.width*1.83,this.train.length*1.57,1)
+      mesh.renderOrder=1
+      this.scene.add(mesh)
+      return mesh
+    })
+  }
+  prepareBoarding(door?:Doorway){
+    if(this.preview&&(!door||!this.preview.matches(door))){
+      this.preview.dispose()
+      this.preview=undefined
+    }
+    if(!door||door.train===this.train||door.train===this.previewFailed)return
+    try{
+      if(!this.preview)this.preview=new BoardingPreview(door)
+      // Keep one alignment, but avoid a second station's GPU buffers on
+      // devices with a particularly tight WebGL memory budget.
+      else if(!ios)this.preview.prepare(this.kit,this.renderer,len)
+    }catch(error){
+      this.previewFailed=door.train
+      this.preview?.dispose()
+      this.preview=undefined
+      console.warn('Station preview unavailable',error)
+    }
+  }
+  prepared(door:Doorway){
+    if(this.preview?.matches(door))return this.preview
+  }
+  // The renderer, shader programs, commuters, lighting probes and fleet
+  // live for the whole game. Only the alignment and its streamed batches
+  // are course-specific. Resolve new resources before detaching anything.
+  async changeService(next:Simulation,mode:CameraType,door?:Doorway){
+    const c=next.course
+    // A transfer underground can be many stops away from the first
+    // outdoor view. Stream that scenery on the way to the surface.
+    const loadAt=firstDaylight(c,next.current.d)-3500
+    if(Number.isFinite(loadAt))this.kit.structureLight??=new StructureLight()
+    const city=loadAt<=next.current.d?new NYCSkyline(this.scene,this.kit,c):undefined
+    const rivers=new Rivers(c,this.kit,this.scene)
+    let stock:RollingStock
+    try{
+      const [model]=await Promise.all([
+        door?.train.stock??this.fleet.load(c.line.train),
+        city&&this.kit.loadOutdoor(),city?.load(),rivers.load()
+      ])
+      stock=model
+    }catch(error){
+      city?.dispose();rivers.dispose()
+      throw error
+    }
+    if(this.closed){city?.dispose();rivers.dispose();return}
+    const at=next.onFoot&&next.phase==='driving'?this.platform:undefined
+    const waiting=at?waitingPosition(at,this.camera):undefined,zoom=this.fov
+    this.departures.remember(this.sim)
+    const preview=this.preview?.course===c?this.preview:undefined
+    const prepared=preview?.attach(this.scene)
+    if(preview)this.preview=undefined
+    this.reset(false)
+    this.releaseCourse()
+    if(preview)this.track=preview.track
+    if(prepared)this.stations.set(prepared.st.index,prepared)
+    this.sim=next;this.course=c;this.net={[c.line.code]:c.line}
+    this.city=city;this.rivers=rivers;this.stock=stock
+    this.streamCityAt=city?Infinity:loadAt
+    this.core=-999;this.viewpoints=undefined
+    this.probe.reset();this.reflectionAt=-1
+    this.setRange()
+    this.addSky()
+    if(city)this.avenues=new AvenueTraffic(this.scene,this.kit,c,roadsAt(c))
+    this.timeOfDay()
+    city?.prepare(this.day)?.dispose()
+    this.commuters?.changeTrain()
+    this.car=0
+    this.buildTrain()
+    this.addTraffic()
+    this.adjacent=new AdjacentTraffic(this.scene,c,stock,this.fleet.load,this.departures)
+    if(door)this.enter(door,mode)
+    else this.switchTo(mode)
+    this.advance()
+    if(waiting){
+      const station=this.stations.get(next.current.index)
+      if(station)this.platformEye=landing(station,undefined,0,waiting)
+      this.fov=zoom
+    }
+    this.locate()
+  }
+  private async streamCity(c:Course){
+    this.streamCityAt=Infinity
+    const city=new NYCSkyline(this.scene,this.kit,c)
+    try{
+      await Promise.all([this.kit.loadOutdoor(),city.load()])
+      if(this.closed||this.course!==c){city.dispose();return}
+      this.city=city
+      this.setRange()
+      this.addSky()
+      this.avenues=new AvenueTraffic(this.scene,this.kit,c,roadsAt(c))
+      this.avenues.stream(this.track.values())
+      this.timeOfDay()
+      city.prepare(this.day)?.dispose()
+    }catch(error){
+      city.dispose()
+      if(!this.closed&&this.course===c){
+        this.city=undefined
+        this.streamCityAt=this.sim.sceneryPosition+250
+        console.warn('Outdoor scenery unavailable',error)
+      }
+    }
   }
   // A through rider keeps the live train and the Brooklyn Bridge scene.
   // Compile the additional material variants before restarting playback.
@@ -402,7 +540,7 @@ export class RailWorld {
     c.addEventListener('dblclick',()=>{this.reset();this.onDrag()},{signal})
   }
   zoom(delta:number){
-    const scenic=this.course.line.nyc&&(this.sim.cityHall||this.course.nearest(this.sim.position).outside)
+    const scenic=this.course.line.nyc&&(this.sim.cityHall||this.course.nearest(this.sim.sceneryPosition).outside)
     const min=scenic&&this.mode==='platform'?-49:scenic&&this.mode==='window'?-51:-29
     this.fov=clamp(this.fov+delta,min,22)
   }
@@ -413,7 +551,7 @@ export class RailWorld {
     if(this.mode==='cab'||this.mode==='front')this.rot.x=clamp(this.rot.x,-1.46,1.46)
   }
   switchTo(mode:CameraType){
-    this.mode=mode;this.reset()
+    this.mode=mode;this.reset(false)
     this.film.resetAdaptation()
     this.train?.setInteriorCar(this.listenerCar)
     this.sitting=false
@@ -423,10 +561,77 @@ export class RailWorld {
     this.car=clamp(index,0,this.train.cars.length-1)
     this.train.setInteriorCar(this.car)
     if(this.mode==='window'&&sitting)this.switchTo('passenger')
-    this.sitting=sitting;this.walkZ=undefined;this.seat=0;this.rot={x:0,y:0}
+    this.sitting=sitting;this.walkZ=undefined;this.seat=0;this.windowHeight=1.4;this.rot={x:0,y:0}
     this.train.cars[this.car].traverse(o=>{
       if(o instanceof T.Mesh){o.castShadow=!o.material.transparent;o.receiveShadow=true}
     })
+  }
+  get canWalk(){
+    return this.mode==='platform'&&!this.sim.cityHall&&(this.sim.onFoot||this.sim.stopped)
+  }
+  newArrival(){this.commuters?.changeTrain()}
+  private mainTrack({route,dir,id}:Departure){
+    return id===this.sim.current.nyc?.id&&route===this.course.line.code.slice(3)&&dir===this.course.dir
+  }
+  nextArrival(service:Departure){
+    const s=this.sim
+    if(!s.onFoot)return Infinity
+    if(this.mainTrack(service))return s.nextArrival
+    const {id,route,dir}=service
+    let arrival=dir===-this.course.dir&&id===s.current.nyc?.id&&route===counterService(this.course)?
+      this.traffic?.nextArrival(s.current)??Infinity:Infinity
+    this.adjacent?.eachService(t=>{
+      if(t.run.route===route&&t.run.dir===dir)
+        arrival=Math.min(arrival,t.nextArrival(id,s.elapsed)??Infinity)
+    })
+    return arrival
+  }
+  waitFor(service:Departure){
+    const arrival=this.nextArrival(service)
+    if(!Number.isFinite(arrival))return false
+    if(this.mainTrack(service))this.sim.waitForNext()
+    else if(arrival>9)this.sim.skipWait(arrival-9)
+    // Invalidate the previous doorway synchronously. In particular a
+    // second keypress can arrive before the next animation frame.
+    this.advance()
+    this.locate()
+    return true
+  }
+  get platform(){
+    const eye=this.platformEye
+    if(!this.canWalk||!eye)return
+    const station=this.stations.get(eye.index)
+    if(station&&!station.pending)return platformAt(station,eye)
+  }
+  boardingTarget(platform=this.platform){
+    const s=this.sim,st=s.current
+    if(!s.onFoot||!this.canWalk||!st.nyc||!platform)return
+    let door:Doorway|undefined
+    const eye=this.camera.position,guide=platform.edge?this.camera:undefined
+    if(s.canBoard)door=nearestDoor(eye,{train:this.train,route:this.course.line.code.slice(3) as Service,
+      id:st.nyc.id,dir:this.course.dir,side:st.side,dwell:s.dwell},undefined,guide)
+    const other=this.traffic?.callAt(st)
+    if(other)door=nearestDoor(eye,other,door,guide)
+    this.adjacent?.eachService(t=>{if(t.call)door=nearestDoor(eye,t.call,door,guide)})
+    return door
+  }
+  get doorway(){
+    const door=this.boardingTarget()
+    return door?.guide?undefined:door
+  }
+  enter(door:Doorway,mode:CameraType){
+    this.car=door.car
+    this.switchTo(mode)
+    if(mode==='passenger'){
+      this.walkZ=door.z
+      this.seat=this.sim.current.side*.32-this.train.passenger.x
+    }
+  }
+  stepOff(){
+    const station=this.stations.get(this.sim.current.index)
+    const z=this.walkZ??this.standingPosition()
+    this.switchTo('platform')
+    if(station)this.platformEye=landing(station,this.car,z)
   }
   get transferDirection(){
     const eye=this.platformEye,current=this.sim.current
@@ -442,17 +647,24 @@ export class RailWorld {
   }
   get choice(){
     const eye=this.platformEye
-    if(this.mode==='platform'&&eye&&this.sim.stopped)
+    if(this.canWalk&&eye)
       return this.stations.get(eye.index)?.nyc?.choice(eye.d,eye.x,eye.height)
+  }
+  get lift(){
+    const eye=this.platformEye
+    if(!this.canWalk||!eye)return
+    const station=this.stations.get(eye.index)
+    const state=station?.nyc?.times?.state??(station&&stationLevels(station.batch)?.liftSite)
+    if(state)return liftPanel(state)
   }
   get transfer(){
     const eye=this.platformEye
-    if(this.mode==='platform'&&eye&&this.sim.stopped)
+    if(this.canWalk&&eye)
       return this.stations.get(eye.index)?.nyc?.transfer(eye.d,eye.x,eye.height)
   }
   walk(forward:number,across:number,dt=0){
     const eye=this.platformEye
-    if(this.mode==='platform'&&eye&&this.sim.stopped){
+    if(this.canWalk&&eye){
       const model=this.stations.get(eye.index)?.nyc
       if(model){
         const angle=this.rot.x+eye.yaw,co=Math.cos(angle),si=Math.sin(angle)
@@ -477,14 +689,17 @@ export class RailWorld {
   }
   // Snap only on request. Walking, looking around and zooming continue
   // to use the same controller and station collision model afterwards.
-  get loopControls(){
-    if(!this.sim.cityHall)return
+  get viewControls(){
+    if(!this.sim.cityHall){
+      if(this.sim.stopped||!this.riding&&this.mode!=='exterior')return
+      return passingView(this.course,this.eyeDistance,this.mode==='exterior')
+    }
     if(this.mode==='window')return 'window' as const
     if(this.mode==='platform')return {names:cityHallViewNames,index:this.hallView}
   }
   get hasLookout(){
     if(this.mode==='platform'&&this.sim.cityHall)return true
-    if(this.mode!=='platform'||!this.sim.stopped)return false
+    if(!this.canWalk)return false
     const st=this.sim.current
     if(this.viewpoints?.index!==st.index)
       this.viewpoints={index:st.index,views:lookouts(this.course,st)}
@@ -497,7 +712,7 @@ export class RailWorld {
       this.rot={x:0,y:0};this.fov=0
       return cityHallView(this.sim.cityHall,this.hallView)
     }
-    if(this.mode!=='platform'||!this.sim.stopped)return
+    if(!this.canWalk)return
     const st=this.sim.current,views=lookouts(this.course,st,betweenTrains)
     if(!views.length)return
     const last=this.lookout
@@ -507,13 +722,20 @@ export class RailWorld {
     const d=st.d+shot.offset
     const yaw=-shot.bearing*PI/180-this.course.frame(d).yaw
     this.rot={x:0,y:0}
-    this.platformEye={index:st.index,d,x:shot.x,yaw,pitch:shot.tilt*PI/180,height:0}
+    this.platformEye={index:st.index,d,x:shot.x,yaw,pitch:shot.tilt*PI/180,height:shot.height??0}
     this.fov=shot.fov-viewSettings.platform
     this.lookout={index:st.index,shot:i}
     return shot
   }
-  // Aim through the current car's south window on the clear stretch east
-  // of the stadiums. One snap only, so motion and head turns stay natural.
+  // One snap only, so train motion, walking and head turns stay natural.
+  showExteriorLookout(){
+    if(this.mode!=='exterior'||!this.viewControls)return
+    // Stand high over the outer local to see beyond the parapet. The
+    // regular exterior camera still accounts for trains passing the lens.
+    this.rot={x:1.14,y:-1.16}
+    this.fov=14
+    return true
+  }
   showWindowLookout(){
     if(this.sim.cityHall&&this.riding){
       // Look out through the opposite window in this same coach.
@@ -523,7 +745,22 @@ export class RailWorld {
       return {name:direction>0?'City Hall platform':'Bronze tablets',d:this.eyeDistance}
     }
     if(!this.riding||this.sim.stopped)return
-    const c=this.course,st=c.scenery.find(q=>q.nyc?.id==='702')
+    const c=this.course,view=passingView(c,this.eyeDistance)
+    if(view){
+      const {side,kind}=view
+      this.switchTo('window')
+      this.aimSide=side
+      const preset=passingCameras[kind]??platformCamera
+      this.seat=side*preset.lean
+      // Lean below the drop sash. The standard standing position keeps
+      // the eye off the centre mullion in the newer split windows.
+      this.windowHeight=1.236
+      this.rot.x=side*preset.turn
+      this.rot.y=preset.tilt
+      this.fov=preset.fov-viewSettings.window
+      return {name:view.subject,d:this.eyeDistance}
+    }
+    const st=c.scenery.find(q=>q.nyc?.id==='702')
     if(!st)return
     const d=c.carCentres(this.sim.position)[this.listenerCar]
     const east=(st.d-d)*c.dir
@@ -540,10 +777,12 @@ export class RailWorld {
     this.fov=12.8-viewSettings.window
     return {name:'Unisphere',bearing:(bearing*180/PI+360)%360,d}
   }
-  reset(){
-    if(this.platformEye)this.stations.get(this.platformEye.index)?.nyc?.times?.reset()
+  reset(keepPlace=this.sim.onFoot){
+    if(!keepPlace&&this.platformEye)this.stations.get(this.platformEye.index)?.nyc?.times?.reset()
     this.lookout=undefined
-    this.fov=0;this.rot={x:0,y:0};this.platformEye=undefined;this.walkZ=undefined;this.seat=0
+    this.fov=0;this.rot={x:0,y:0}
+    if(!keepPlace)this.platformEye=undefined
+    this.walkZ=undefined;this.seat=0;this.windowHeight=1.4
   }
   resize(w?:number,h?:number){
     if(!w||!h){w=this.canvas.clientWidth||window.innerWidth;h=this.canvas.clientHeight||window.innerHeight}
@@ -590,12 +829,13 @@ export class RailWorld {
     // The outbound and returning berths share one physical model. Its
     // station batch also owns the entire loop and both tunnel mouths.
     const c=this.course,d=this.sim.sceneryPosition,key=Math.floor(d/len)
+    if(d>=this.streamCityAt)void this.streamCity(c)
     if(key!==this.core){
       this.core=key
       // The view back from the exposed ends extends beyond the normal
       // cab streaming window, to the far side of the approach curve.
       const site=c.nearestScenery(d),id=site.nyc?.id
-      const bend=id==='F22'&&c.dir===1||id==='718'||id==='R09'
+      const bend=id==='F22'&&c.dir===1||id==='718'||id==='R09'||id==='D38'||id==='D39'||id==='G05'&&c.dir===1
       // Keep the Manhattan Valley viaduct continuous up to the portal,
       // including when looking back from the northbound platform.
       const back=Math.ceil((c.halfTrain+(id==='116'?420:bend?315:105))/len)
@@ -608,8 +848,18 @@ export class RailWorld {
         }
       }
       this.avenues?.stream(this.track.values())
-      for(const [i,b] of this.stations)if(b.st.d<d-340||b.st.d>d+740){b.dispose();this.stations.delete(i)}
-      for(const s of c.scenery)if(s.d>=d-290&&s.d<d+680&&!this.stations.has(s.index)){
+      // Some stations own layup tracks extending well past the platforms.
+      // Keep them visible only along the approach with the yard.
+      const inView=(s:Platform,keep=false)=>{
+        const delta=s.d-d
+        if(s.nyc?.id==='G05'&&c.archer&&delta*c.dir>0)
+          return Math.abs(delta)<s.half+c.archer.length+(keep?72:27)
+        if(s.nyc?.id==='213'&&delta*c.dir>0)return Math.abs(delta)<(keep?854:792)
+        if(s.nyc?.id==='D40'&&c.line.code==='NYCQ'&&delta*c.dir<0)return Math.abs(delta)<(keep?790:720)
+        return delta>=(keep?-340:-290)&&delta<(keep?740:680)
+      }
+      for(const [i,b] of this.stations)if(!inView(b.st,true)){b.dispose();this.stations.delete(i)}
+      for(const s of c.scenery)if(inView(s)&&!this.stations.has(s.index)){
         const station=new Station(c,this.kit,s,this.net,this.scene,this.renderer,
           this.loaded?group=>{this.film.prepare(this.scene,this.camera,group)}:undefined)
         this.stations.set(s.index,station)
@@ -618,7 +868,7 @@ export class RailWorld {
     this.traffic?.update(d,this.sim.elapsed,!!this.sim.cityHall)
     this.avenues?.update(d,this.sim.elapsed)
     this.parallel?.update(d,this.sim.elapsed)
-    const walking=this.mode==='platform'&&!this.sim.cityHall&&this.sim.stopped?this.sim.current:undefined
+    const walking=this.canWalk?this.sim.current:undefined
     const hub=walking?this.stations.get(walking.index)?.nyc?.times?.state:undefined
     this.adjacent?.update(d,this.sim.elapsed,walking,this.platformEye?.height,hub)
     if(this.traffic)this.finishTrain(this.traffic.consist)
@@ -640,7 +890,11 @@ export class RailWorld {
           this.adjacent?.returnDoor(index),calls)
       }
     }
-    this.city?.update(d,this.day,this.sim.elapsed,!!hubDaylight(hub,this.platformEye)?.sky,enclosedHub(hub))
+    const eye=this.mode==='platform'?this.platformEye:undefined,stop=walking?.nyc
+    const archer=eye&&stop&&walking&&archerDaylight(stop.id,stop.level,(walking.d-eye.d)*c.dir,eye.height??0)
+    for(const site of this.stations.values())if(site.street)
+      site.street.group.visible=site.st===walking&&!!archer?.sky
+    this.city?.update(d,this.day,this.sim.elapsed,!!(archer?.sky||hubDaylight(hub,eye)?.sky),enclosedHub(hub))
     this.rivers.update(d,this.sim.elapsed,this.day)
   }
   private locate(){
@@ -652,6 +906,7 @@ export class RailWorld {
     const strength=prefs.shake?moving:0
     for(let i=0;i<t.cars.length;i++){
       const car=t.cars[i],pos=centres[i],p=c.coach(pos)
+      car.visible=this.contacts[i].visible=sim.trainVisible
       const yaw=p.yaw
       const sway=strength*(Math.sin((time+i*.3)*4.7)*.003+Math.sin(pos*.59)*.0019+Math.sin(pos*.32)*.0015)
       const cant=clamp(c.curvature(pos)*sim.speed**2*.014,-.036,.036)
@@ -662,9 +917,10 @@ export class RailWorld {
       contact.position.copy(car.position);contact.position.y+=.034
       contact.rotation.set(p.pitch-PI/2,yaw,0,'YXZ')
     }
-    t.update(sim.velocity,sim.notch,sim.left,sim.right,time,sim.stopped?sim.current.stop.name:sim.target.stop.name,sim.stopped,sim.lineSpeed)
+    t.update(sim.velocity,sim.notch,sim.left,sim.right,time,sim.stopped||sim.onFoot?sim.current.stop.name:sim.target.stop.name,sim.stopped,sim.lineSpeed)
     const a=t.cars[this.listenerCar]
     const camera=this.camera,mode=this.mode
+    if(this.kit)this.kit.cameraSpeed.value=mode==='platform'?0:sim.speed
     const small=Math.max(0,1.28-camera.aspect)
     // Reserve more depth precision for the skyline through a long lens.
     // Keep the near plane close in the saloon, tunnels and normal walking.
@@ -695,16 +951,18 @@ export class RailWorld {
     // Hold the platform camera in the station as the train departs.
     // Between stations the same view follows the train from the exterior.
     if(mode==='platform'){
-      const st=c.nearest(d)
-      if(st.nyc&&Math.abs(d-st.d)<st.half+65){
+      const st=sim.onFoot?sim.current:c.nearest(d)
+      if(st.nyc&&(sim.onFoot||Math.abs(d-st.d)<st.half+65)){
         if(this.platformEye?.index!==st.index){
-          this.platformEye=this.stations.get(st.index)?.nyc?.spawn()??platformStart(st)
+          const station=this.stations.get(st.index)
+          this.platformEye=sim.onFoot&&station?landing(station):station?.nyc?.spawn()??platformStart(st)
         }
         const eye=this.platformEye
         const hub=this.stations.get(st.index)?.nyc?.times
         this.eyeDistance=hub?st.d:eye.d
+        const height=section(st).site.floor+1.61+(eye.height??0)
         const p=hub?.view(eye.d,eye.x,eye.height??0)??
-          c.place(eye.d,eye.x,section(st).site.floor+1.61+(eye.height??0))
+          (archerStop(st.nyc?.id)?archerPlace(c,st.d,eye.d,eye.x,height):c.place(eye.d,eye.x,height))
         camera.position.set(p.x,p.y,p.z)
         camera.rotation.set(tilt+eye.pitch,p.yaw+turn+eye.yaw,0,'YXZ')
         return
@@ -754,7 +1012,7 @@ export class RailWorld {
         // Look through the large pane below the drop sash on both IRT
         // stocks. The name arch is well above the rider's eye level.
         if(this.plaqueWindow)this.point.set(-1.05,t.floor+.97,0)
-        else this.point.set((sim.cityHall?.945:.12)*this.aimSide,t.floor+(sim.cityHall?1.263:1.4),0)
+        else this.point.set((sim.cityHall?.945:.12)*this.aimSide,t.floor+(sim.cityHall?1.263:this.windowHeight),0)
         yaw=this.windowYaw
         pitch=this.plaqueWindow?.6:sim.cityHall?.108:-.04
       }
@@ -816,10 +1074,12 @@ export class RailWorld {
     // The public shuttle concourses continue well beyond the last car,
     // including the old express road now used to walk to Bryant Park.
     const hub=walk&&this.stations.get(s.index)?.nyc?.times
-    const shuttleHall=walk&&(hub||s.nyc?.id==='901'||s.nyc?.id==='902')
+    const archer=walk&&s.nyc&&archerDaylight(s.nyc.id,s.nyc.level,(s.d-walk.d)*c.dir,walk.height??0)
+    const shuttleHall=walk&&(hub||archer||s.nyc?.id==='901'||s.nyc?.id==='902')
     const distanceToPlatform=Math.max(bounds.a-camd,camd-bounds.z)
     const station=shuttleHall?1:1-smoothstep(-2,19,distanceToPlatform)
     const sun=this.sunClock.sample(prefs.light,sim.elapsed)
+    medianDaylight(this.kit,sun)
     const rooms=loop&&this.stations.get(loop.station.index)?.cityHall
     if(loop&&rooms&&!this.hallLight)this.hallLight=new CityHallDaylight(loop,this.kit,this.train,rooms)
     const glassLight=this.hallLight?.update(sun,this.train,this.carPositions[0])??1
@@ -840,7 +1100,7 @@ export class RailWorld {
       outside=smoothstep(2.1,5.55,h)
       sky=smoothstep(.5,2.4,h)
     }
-    const link=hubDaylight(hub?.state,walk)
+    const link=archer||hubDaylight(hub?.state,walk)
     if(link){outside=link.outside;sky=link.sky}
     this.horizon.copy(night).lerp(skyBlue,light).lerp(dusk,twilight)
     this.sky?.update(sun,this.horizon,sky,sim.elapsed)
@@ -900,7 +1160,7 @@ export class RailWorld {
     this.litWant={near:!!nearCar&&nearStrength>0,structure:exterior>0,soon:this.portals.some(g=>Math.abs(camd-g.at)<350)}
     // Outdoor fixtures stay on in daylight but vanish beside the sun: ~10% by day, full from
     // dusk (earlier than street lamps, as canopies shade the platform). Enclosed views keep 1.
-    this.kit.fixtures(mix(1,.1+.9*smoothstep(.1,.6,sun.windows),outside))
+    this.kit.fixtures(mix(1,.1+.9*smoothstep(.1,.6,sun.windows),outside),this.horizon)
     this.kit.structureLight?.fixtures.update(this.camera.position,sun.windows*exterior,prefs.quality==='low')
     this.kit.structureLight?.update(this.renderer,this.scene,this.camera.position,this.sunDir,
       daylight*smoothstep(0,.15,sun.direct),useAmbientOcclusion(prefs,this.resolution.scale)?daylight*light:0,
@@ -911,8 +1171,9 @@ export class RailWorld {
     }
     luminaire(this.lamp,head+.33,head+29,this.train.floor+.37,.83)
     luminaire(this.fill,head+.53,head+12,1.37,.67)
-    this.lamp.intensity=mix(132-74*station,124*sun.windows,outside)
-    this.fill.intensity=mix(63-26*station,51*sun.windows,outside)
+    const away=sim.onFoot&&!sim.trainVisible
+    this.lamp.intensity=away?0:mix(132-74*station,124*sun.windows,outside)
+    this.fill.intensity=away?0:mix(63-26*station,51*sun.windows,outside)
     softLight(this.lamp,1.3)
     this.lamp.shadow.autoUpdate=!this.lamp.shadow.map||this.lamp.intensity>0
     // In a transfer hall camd stays at the station centre for streaming.
@@ -943,13 +1204,13 @@ export class RailWorld {
       const offset=walk&&inStation?walk.x-x:0
       const row=12*Math.round(offset/12)
       const height=walk&&inStation?walk.height??0:0
-      const pos=hub?.point(dist,x+row,2.75+height)??c.place(dist,x+row,inStation?3.98+height:fitting?.y??2.55)
+      const pos=hub?.point(dist,x+row,2.75+height)??c.place(fitting?.d??dist,x+row,inStation?3.98+height:fitting?.y??2.55)
       light.color.set(inStation?n%2?0xecf5ff:0xffedcb:fitting?.color??tunnelLight(n))
       light.position.set(pos.x,pos.y,pos.z)
       const power=link?mix(1,.13+.54*sun.windows,outside):
         (hub?underground:c.tunnel(dist))?1:!at.nyc?.42:inStation?.13+.54*sun.windows:0
       const fade=(1-smoothstep(9,15,Math.abs(dist-lampD)))*(1-smoothstep(4,6,Math.abs(offset-row)))
-      light.intensity=(inStation?(at.nyc?24:17.8):fitting?5.8:3.1)*power*fade
+      light.intensity=(inStation?(at.nyc?24:17.8):fitting?fitting.intensity??5.8:3.1)*power*fade
     }
     // Spread the saloon fill over the aisle. Other views reuse this lamp
     // for more localized light, including headlamp spill in chase view.
@@ -1207,27 +1468,51 @@ export class RailWorld {
     // the active railway inside the frustum, all behind solid walls. Keep
     // the linked station and its traffic. The original course, train and
     // neighbouring stations reappear when on their side of the transfer.
-    if(origin&&origin.nyc?.times&&!origin.batch.group.visible){
+    // Behind two solid floors the subway trains cannot be seen from
+    // the street, bus bays or railroad bridge. Keep the walking station
+    // itself live, including its stairwells and moving elevator cabs.
+    const upper=origin&&regoHeads[origin.st.nyc?.id??'']&&(this.platformEye?.height??0)>regoRise+.716
+    const street=upper||origin&&origin.street?.group.visible
+    if(origin&&(street||origin.nyc?.times&&!origin.batch.group.visible)){
       const hidden:T.Object3D[]=[]
       const hide=(q:T.Object3D)=>{if(q.visible){hidden.push(q);q.visible=false}}
       for(const b of this.track.values())hide(b.group)
       for(const s of this.stations.values())if(s!==origin){hide(s.batch.group);hide(s.steps.group)}
       for(const car of this.train.cars)hide(car)
       for(const q of this.contacts)hide(q)
+      if(street){
+        if(upper)hide(origin.batch.group)
+        for(const train of [this.adjacent,this.parallel,this.traffic])
+          if(train)for(const car of train.cars)hide(car)
+        if(this.commuters)hide(this.commuters.models.group)
+      }
       try{this.film.render(this.scene,this.camera)}
       finally{for(const q of hidden)q.visible=true}
     }else this.film.render(this.scene,this.camera)
   }
-  dispose(){
-    if(this.closed)return
-    this.closed=true;this.variants?.dispose();this.signal.abort()
+  private releaseCourse(){
+    this.preview?.dispose()
+    this.preview=undefined;this.previewFailed=undefined
+    this.hallLight?.dispose();this.hallLight=undefined
+    this.adjacent?.dispose();this.adjacent=undefined
+    this.traffic?.dispose();this.traffic=undefined
+    this.parallel?.dispose();this.parallel=undefined
+    for(const contact of this.contacts)contact.removeFromParent()
+    this.contacts.length=0
+    this.train?.dispose()
     for(const b of this.track.values())b.dispose()
     for(const b of this.stations.values())b.dispose()
     this.track.clear();this.stations.clear()
+    this.avenues?.dispose();this.avenues=undefined
+    this.city?.dispose();this.city=undefined
+    this.rivers.dispose()
+  }
+  dispose(){
+    if(this.closed)return
+    this.closed=true;this.variants?.dispose();this.signal.abort()
+    this.releaseCourse()
     this.commuters?.dispose()
-    this.parallel?.dispose();this.parallelStock?.dispose();this.adjacent?.dispose()
-    this.avenues?.dispose()
-    this.city?.dispose();this.rivers.dispose();this.traffic?.dispose();this.train?.dispose();this.stock?.dispose();this.env?.dispose();this.pmrem?.dispose()
+    this.fleet.dispose();this.env?.dispose();this.pmrem?.dispose()
     this.direct.shadow.dispose();this.lamp.shadow.dispose()
     this.carReflection.dispose();this.endReflection.dispose()
     this.releaseSaloonPaint()

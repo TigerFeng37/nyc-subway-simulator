@@ -2,6 +2,7 @@
 import {ExtrudeGeometry,Path,Shape} from 'three'
 import {HALF} from './geometry.ts'
 import type {BayContext} from './nyc-bay.ts'
+import {vernonDivider} from './vernon-tile.ts'
 
 const bay=4.572
 const fourth=new Set(['R32','R33','R34','R35'])
@@ -64,20 +65,14 @@ function fourthAvenue(ctx:BayContext,x:number,center:boolean){
 }
 
 export function centerWall(ctx:BayContext){
-  const {id,b,y,plan:{rails,a,z}}=ctx
+  const {id,plan:{rails}}=ctx
   if(id!=='B04'&&id!=='721'&&!fourth.has(id))return
   for(let i=1;i<rails.length;i++){
     if(rails[i-1]-rails[i]>4)continue
     const x=(rails[i-1]+rails[i])*.5
     if(id==='B04')queensbridge(ctx,x)
-    else if(id==='721'){
-      b.sweep('liner',a,z,[[x-.11,-.401],[x-.11,y],[x+.11,y],[x+.11,-.401]],0x272729,1.9)
-      for(let d=a;d<z;d+=1.524)b.box('column',d,x,y*.5,.27,y,.059,0x171718)
-      for(const s of [-1,1]){
-        const u=x+s*.173
-        for(const h of [.681,1.291,y-.638])b.sweep('rubber',a,z,[[u,h-.037],[u+s*.064,h],[u,h+.037]],0x151515)
-      }
-    }else fourthAvenue(ctx,x,i===2)
+    else if(id==='721')vernonDivider(ctx,x)
+    else fourthAvenue(ctx,x,i===2)
   }
 }
 

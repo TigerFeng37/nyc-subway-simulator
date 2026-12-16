@@ -118,6 +118,13 @@ export class Batch{
   face(key:string,d:number,x:number,y:number,w:number,h:number,yaw:number,c:Shade=white,rx=0){
     this.place(unitPlane,fitPanel(this,key,w,h),d,x,y,w,h,1,c,yaw,rx)
   }
+  // Let late fittings clear the signs and piers already in this batch.
+  // Inspect the original transforms before finish() uploads the instances.
+  *panels(){
+    for(const {shape,instances} of this.collections.values()){
+      if(shape===unitPlane||shape===unitBox)yield {flat:shape===unitPlane,instances}
+    }
+  }
   rod(key:string,a:T.Vector3,b:T.Vector3,r:number,color:Shade=white,width=0){
     axis.subVectors(b,a);const len=axis.length()
     if(len<.00001)return

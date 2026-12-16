@@ -1,0 +1,38 @@
+# Ditmas Avenue to Neptune Avenue
+
+The F and diamond F use the two outside tracks of the Culver elevated. Ten stations between Church Avenue and West 8 Street share a family of steel bents and suspended station houses. The [entrance plan](../../src/scene/mcdonald-plan.ts) places the street stairs by their bottom treads. The [paid floors](../../src/scene/mcdonald-avenue.ts) connect the platform stairs as far as the turnstiles. Passengers can change direction at each station. At Avenue I and Avenue U the southern landings remain separate.
+
+## Walking the line
+
+| Stop | Details to look for | Reference photographs by Jeremiah Cox |
+| --- | --- | --- |
+| Ditmas Avenue | Paired stairs to the southern house, open green doors, timber posts and the west landing arm. At Cortelyou Road there is a separate gate on each balcony. The abandoned Culver Shuttle steel remains visible alongside the Coney Island platform. | [Ditmas interior and glass](https://subwaynut.com/ind/ditmasf/p4.php) and [former shuttle side](https://subwaynut.com/ind/ditmasf/ditmasf19.jpg) |
+| 18 Avenue | Two islands with a single stair per end. The northern paid room has a yellow waiting area sign and a restroom enclosure. The unstaffed southern house leads to Lawrence Avenue. | [Stair](https://subwaynut.com/ind/18f/18f11.jpg) and [waiting area](https://subwaynut.com/ind/18f/18f12.jpg) |
+| Avenue I | Crossover at Avenue I. Separate wooden landings outside the closed house at Avenue J. | [South end](https://subwaynut.com/ind/ave_if/ave_if17.jpg) |
+| Bay Parkway | Four stairs meet over the diagonal street, with three sidewalk stairs. The fenced rows on both sides of McDonald Avenue are Washington Cemetery. | [Cemetery](https://subwaynut.com/ind/bay_parkwayf/bay_parkwayf5.jpg) and [entrance](https://subwaynut.com/ind/bay_parkwayf/bay_parkwayf7.jpg) |
+| Avenue N | A staffed house at Avenue N and separate full-height gates at Avenue M. An additional exit opens off the west landing. | [North control](https://subwaynut.com/ind/ave_nf/ave_nf4.jpg) |
+| Avenue P | Paired stairs, a bench below a framed bulletin case and street stairs pointing in opposite directions. | [Station house](https://subwaynut.com/ind/ave_pf/ave_pf10.jpg) |
+| Kings Highway | Two islands with separate platform lifts in the north house. Seven regular turnstiles and two wide gates. The smaller house at Avenue S has two high gates. | [Avenue S](https://subwaynut.com/ind/kings_highwayf/kings_highwayf9.jpg) |
+| Avenue U | Open house at the north end. The timber landings at Gravesend Neck Road flank a sealed facility. | [Exit doors](https://subwaynut.com/ind/ave_uf/ave_uf9.jpg) |
+| Avenue X | Narrow upper flight, wider lower stairs and a single house with two street exits. The former temporary stair tower is absent from the current entrance inventory. | [Earlier arrangement](https://subwaynut.com/ind/ave_xf/ave_xf2.jpg) |
+| Neptune Avenue | One island, two stair pairs with glazed doors at the half-landings, white boarding and riveted beams. The turnstile row is on the west and a separate high exit is on the east. | [Doors](https://subwaynut.com/ind/neptunef/neptunef13.jpg), [mezzanine](https://subwaynut.com/ind/neptunef/neptunef18.jpg) and [street stairs](https://subwaynut.com/ind/neptunef/neptunef15.jpg) |
+
+[Station entrances](https://data.ny.gov/d/i9wp-a4ja) and the November 2026 [station amenities inventory](https://data.ny.gov/d/6yjv-fk7g) govern the entrance and equipment counts. Where older images show an exit-only cage at the west end of an unstaffed landing, both southern stairs at Avenue I and Avenue U now have entry and exit in the inventory and each station lists two high entry-exit turnstiles. The side chosen for the exit-only bypass at Ditmas is an estimate. Individual gate and Help Point positions, door swings, roof lengths, floor depths and room dimensions are fitted to the model. Rooms marked for staff use and the interiors of restrooms are closed.
+
+The [elevator inventory](https://data.ny.gov/d/94fv-bak7) places **EL795** at the southeast corner of Kings Highway and McDonald Avenue, **EL796** on the Manhattan-bound platform and **EL797** on the Coney Island-bound platform. Riders can call, board and ride EL796 and EL797. EL795 is part of the exterior beyond the paid area. The [public route-picker check](../../scripts/test-station-lifts.mjs) covers the two platform cars using desktop and mobile controls.
+
+## Platform artwork and landscape
+
+The [MTA permanent art catalogue](https://data.ny.gov/d/4y8j-9pkd) identifies the media and themes. The [glass drawings](../../src/scene/mcdonald-glass.ts), [pierced steel and seats](../../src/scene/mcdonald-island.ts) are original interpretations. They use no scans or source photographs. Ditmas uses a pressed-glass pattern associated with Cara Lynch’s *Inheritance*. At Avenue I, Kambui Olujimi’s mirrored skies informed the blue and rose panes. The Bay Parkway windows use marine forms after Leslie Wayne’s *Neptune’s Garden*. At Avenue N, Lisa Sigal’s *Push/Pull* informed overlapping street fronts. The Avenue P branches refer to Jackie Battenfield’s *Tree Canopy*, the painted arcs at Avenue U to Andrea Belag’s *Brooklyn Transitions*, and the dense ink marks at Avenue X to Derek Lerner’s glass drawings.
+
+[Julien Gardair’s photographs](https://juliengardair.com/portfolio/cut-expand/we-are-each-others/) show silhouettes and folded metal seating at 18 Avenue and Kings Highway. The game divides eight double-sided benches and fourteen screens across the four islands. At [Neptune Avenue](https://subwaynut.com/ind/neptunef/neptunef5.jpg), four windscreens progress from foliage to sky and coaster timbers, following Michael Krondl’s *Looking Up*.
+
+The [NYC DOT intersection plan, page 16](https://www.nyc.gov/html/dot/downloads/pdf/bay-pkwy-cropsey-ave-cb12-jul2026.pdf#page=16) shows Washington Cemetery on the corners of Bay Parkway. The [cemetery model](../../src/scene/mcdonald-cemetery.ts) follows [OpenStreetMap](https://www.openstreetmap.org/copyright) fence ways 1065359514–1065359516. The individual monuments and planting intervals are illustrative.
+
+## Track layout
+
+[Andrew Lynch’s track map](https://www.vanshnookenraggen.com/_index/docs/NYC_full_trackmap.pdf) supplies the track order. The [MTA DOS Track Linear Referencing System](https://catalog.data.gov/dataset/mta-dos-track-linear-referencing-system-lrs) supplies the switch endpoints, projected in metres along each station axis. The [switch schedule](../../src/nyc-brooklyn-points.ts) places B121 and the B151 and B139/141 banks at Ditmas, B32, B36/38, B12/14 and B8 about Kings Highway and B23, B9 and B51 at Avenue X. B115 is already present where B3 joins B4 from Church Avenue.
+
+South of Avenue X, B51 runs from B2 through the middle before joining B1 about 153 m from the station midpoint. [B5 and B6](../../src/scene/avenue-x-leads.ts) branch at about 129 and 153 m. The curves and grades below the last switch are estimated connections from the playable railway to the existing yard ladder at OSM ways 57992480 and 103242823. Both stay outside passenger service. The district applies an extra clearance check to buildings after they move into the survey frame.
+
+[Walking checks](../../tests/nyc-mcdonald-avenue.test.mjs) cover the stairs, lifts, boarding edges and control boundaries. [Avenue X tests](../../tests/nyc-avenue-x.test.mjs) probe all four railheads through the turnout cuts, both yard connections, grades and building envelopes. [Equipment checks](../../tests/nyc-culver-gates.test.mjs) count the barriers, vending machines and Help Points in the actual meshes.

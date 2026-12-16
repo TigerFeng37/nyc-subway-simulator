@@ -3,13 +3,15 @@
 import {CylinderGeometry} from 'three'
 import {type Batch,HALF} from './geometry.ts'
 import {box,corners,run,side,skin,strip} from './hub-room.ts'
-import type {Axis,Layout} from './hub-plan.ts'
+import {mapped,type Axis,type Layout} from './hub-plan.ts'
+import {spans} from './outdoor-members.ts'
+import {platformTower} from './court-square-plan.ts'
+import {streetLift} from './court-square-street.ts'
 import {member} from './outdoor-frame.ts'
 import {mosaic} from './bmt-ceramic.ts'
-import {gate} from './hub-paid.ts'
+import {courtPlaza,exitWidth,jacksonCenter} from './court-square-plaza.ts'
 import {gateArrow,plate,transferFace} from './union-signs.ts'
 import {panel} from './mixed-station.ts'
-import {booth} from './atlas-stack-gates.ts'
 import {soffitLights} from './underdeck-lights.ts'
 
 const gray=0xb9c3bc,dark=0x484e49
@@ -23,10 +25,11 @@ export function courtCeiling(state:Layout,b:Batch,axis:Axis){
     axis.u+r*Math.cos(i*2*Math.PI/n),axis.v+r*Math.sin(i*2*Math.PI/n)])
   skin(state,b,form,axis.h)
   skin(state,b,form,axis.h+y,[],true,.976,[rim])
-  for(const k of [-2,2])side(state,b,q,k,y,[[-11.65,-.988]],0)
+  side(state,b,q,-2,y,[[-11.65,-.988]],0)
+  side(state,b,q,2,y,[[-11.65,-.988],[jacksonCenter-exitWidth/2,jacksonCenter+exitWidth/2]],0)
   side(state,b,q,-1,y,[],0)
-  side(state,b,q,1,y,[[-7.807,7.307]],0)
-  gate(state,b,state.lines.get('F09')!,axis,-.25,q.r,-1,15.114,'Court Sq & 44 Dr',6,y)
+  side(state,b,q,1,y,[[-3.482,3.482]],0)
+  courtPlaza(state,b)
   run(state,b,axis,()=>{
     const p=(i:number,r:number,h:number)=>b.coord(Math.cos(i*2*Math.PI/n)*r,Math.sin(i*2*Math.PI/n)*r,h)
     b.place(panes,'light',0,0,y+.943,r,.977,r,0xb9d7e5)
@@ -39,23 +42,24 @@ export function courtCeiling(state:Layout,b:Batch,axis:Axis){
         [.161,.085,r*.208,y+1.388,dark],[.235,.109,r*.647,y+.869,gray]]){
         member(b,color===0xffedda?'lamp':'column',p(i,R,level),p(i+1,R,level),width,depth,color)
       }
-      if(i%3===0){
-        member(b,'column',p(i,r,y+.493),p(i,r*.21,y+1.38),.101,.117,dark)
-        b.rod('steel',p(i,r-.088,y+.434),p(i,r-.088,y+.98),.038,gray)
-        member(b,'steel',p(i,r-.093,y+.946),p(i+3,r-.093,y+.946),.068,.056,gray)
+      const iron=0x283135,heavy=i%3===0
+      member(b,'column',p(i,r,y+.383),p(i,r*.21,y+1.279),heavy?.087:.038,heavy?.123:.057,iron)
+      if(heavy)member(b,'column',p(i,r*.21,y+1.279),p(i,.106,y+1.302),.067,.077,iron)
+      for(let j=1;j<8;j++){
+        const v=j/8,R=r*(1-v*.79),level=y+.383+.896*v
+        member(b,'column',p(i,R,level),p(i+1,R,level),.036,.051,iron)
       }
     }
     for(const x of [-10.101,-7.428,-3.748,-.638,2.377,6.995]){
       const inset=Math.sqrt(Math.max(0,(r+.653)**2-x*x))
       strip(b,-13.621,-10.231,x,y-.008,true)
-      strip(b,-9.758,-inset,x,y-.007,true)
-      strip(b,inset,10.021,x,y-.007,true)
+      const stop=Math.max(inset,x>-.638?.774:0)
+      strip(b,-9.758,-stop,x,y-.007,true)
+      strip(b,stop,10.021,x,y-.007,true)
       strip(b,10.535,13.621,x,y-.008,true)
     }
     const toE=plate(b,'court-44th-ef',1472,218,transferFace('23 St & 44 Dr','EF'))
     const toG=plate(b,'court-44th-g7',1472,218,transferFace('Crosstown, Flushing','G7'))
-    booth({...state.lines.get('F09')!.ctx[0],b},-.98,6.943,-1,-.136,'Information')
-    state.blocks.push(box(axis,-2.005,.044,6.054,7.994))
     panel(b,-9.989,-6.098,y,3.569,toE,gateArrow(b,'Court Sq & 44 Dr',-1,false,'G7'))
     panel(b,10.282,-6.098,y,3.569,gateArrow(b,'Court Sq & 44 Dr',1,false,'EF'),toG)
   })
@@ -99,16 +103,18 @@ export function courtMural(b:Batch){
 
 export function courtHouse(state:Layout,b:Batch,axis:Axis){
   run(state,b,axis,()=>{
-    const a=-101.74,z=-47.106,mid=(a+z)/2
-    b.box('cement',mid,.982,-.254,23.262,.499,z-a,0x867f71)
+    const a=-105.778,z=-65.832,mid=(a+z)/2
+    const holes=[platformTower(1),streetLift].map(q=>mapped(q.axis,q,axis))
+    spans(a,z,-12.482,12.482,holes,(u,v,x,w)=>{
+      b.box('cement',(u+v)/2,(x+w)/2,-.254,w-x,.499,v-u,0x867f71)
+    })
     for(const s of [-1,1])b.box('column',mid,s*3.15,2.931,.417,.172,z-a+.219,0x7a786b)
     for(const k of [-1,1]){
-      const x=k<0?-10.443:12.493
-      for(let i=0;i<25;i++){
-        const d=a+(i+.5)*(z-a)/25
-        if(d< -90.322&&d> -98.972&&k>0)continue
-        if(d< -86.292&&d> -98.996&&k<0)continue
-        b.box('column',d,x,1.323,.097,2.999,2.207,0x9d9e8d)
+      const x=k*12.493
+      for(let i=0;i<18;i++){
+        const d=a+(i+.5)*(z-a)/18
+        if(d< -90.322&&d> -105)continue
+        b.box('column',d,x,1.323,.097,2.999,2.228,0x9d9e8d)
         b.box('column',d-1.089,x+k*.093,1.412,.143,3.128,.14,dark)
         b.box('glass',d,x+k*.123,1.604,.037,1.564,1.872,0x809599)
       }
@@ -117,10 +123,10 @@ export function courtHouse(state:Layout,b:Batch,axis:Axis){
         b.box('steel',(z+stop)/2,x+k*.134,h,.228,.151,z-stop,0x5d655f)
       }
     }
-    for(let i=0;i<5;i++){
-      const d=-100.67+i*11.988
-      b.box('column',d,.82,-.659,23.592,.549,.476,0x4a615c)
-      if(i<4)soffitLights(b,d+5.994,.82,-.504,4.5-axis.h)
+    for(let i=0;i<4;i++){
+      const d=-100.67+i*11.288
+      b.box('column',d,0,-.659,24.817,.549,.476,0x4a615c)
+      if(i<3)soffitLights(b,d+5.644,.82,-.504,4.5-axis.h)
       for(const x of [-8.735,9.391]){
         if(i===1&&x>0)continue
         b.kit.structureLight?.fixtures.column(b.group,b.coord(d,x,-3.64),.255)
@@ -129,12 +135,6 @@ export function courtHouse(state:Layout,b:Batch,axis:Axis){
         for(const k of [-1,1])member(b,'column',b.coord(d,x,-2.34),b.coord(d,x+k*1.67,-.784),.231,.263,0x455953)
       }
     }
-    b.box('column',-94.6,-13.386,-.247,6.892,.386,3.806,0x5e6d6e)
-    for(const k of [-1,1]){
-      b.box('steel',-94.6+k*1.83,-13.393,1.729,6.853,.16,.214,dark)
-      b.box('glass',-94.6+k*1.83,-13.393,1.387,6.794,2.727,.061,0x65888b)
-    }
-    b.box('column',-94.6,-13.385,2.931,6.766,.237,4.023,0x6e766f)
     // Low plinth and sill around the slot in the Jackson Avenue paving.
     // Leave the tread landings and both escalators entirely clear.
     for(const k of [-1,1]){

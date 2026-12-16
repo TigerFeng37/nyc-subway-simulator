@@ -30,7 +30,7 @@ function island(ctx:BayContext,line:FLine){
     const link:Connection|undefined=ind?
       u< -44?'to-418':u<40?'to-M22':'to-229':
       u>0||u< -60?undefined:u> -25?'to-A38':u> -37?'to-M22':'to-418'
-    bank.stair(offset,k,width,'',rise,0,false,link)
+    bank.stair(offset,k,width,'',rise,0,false,link,ind?undefined:'grate')
     const o=bank.openings.at(-1)!
     record(o,link)
     const street=ind?u< -62?'Fulton St & Broadway':u<42?'Nassau St':'William St':
@@ -50,15 +50,15 @@ function island(ctx:BayContext,line:FLine){
     const east=code==='EL719',end=code==='EL721'
     const offset=ind?-u:u-willY,dir=east?1:-1
     const width=ind?2.342:2.026,depth=2.443
-    bank.elevator(offset,dir,code,0,width,depth,east?'Broad St J/Z':end?'William St':'Mezzanine')
+    bank.elevator(offset,dir,code,0,width,depth,east?'Broad St J/Z':end?'William St':ind?'Jamaica-bound J/Z':'Mezzanine',true)
     const o=bank.openings.at(-1)!
     const extra=east?broad:end?loft:0
     record(o,undefined,code,z+extra)
-    if(!extra)landing.elevator(offset,-dir,code,0,width,depth,ind?'A/C':'2/3')
+    if(!extra)landing.elevator(offset,-dir,code,0,width,depth,ind?'A/C':'2/3',true)
     else{
       const roof=top.f+extra
       const upper=accessBay(b,deck.d,x,roof,roof+hallHeight,north,labels,plan.site.post,false,deck.uptown,false,true)
-      upper.elevator(offset,-dir,code,0,width,depth,'A/C')
+      upper.elevator(offset,-dir,code,0,width,depth,'A/C',true)
     }
     reveal(ctx,o,y,top.f+extra)
   }

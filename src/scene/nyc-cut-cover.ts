@@ -85,6 +85,22 @@ export function roofBeam(b:Batch,d:number,roof:number,x:number,width:number,styl
   b.box('column',d,x,roof-.304,width,.034,.204,style.rust)
 }
 
+// Where posts are missing, carry two tracks under a single span. The
+// heavier web and knee plates land on the two surviving support rows.
+export function crossoverHeader(b:Batch,d:number,i:number,roof:number,lo:number,hi:number,style:Style){
+  if(i%2!==0)return
+  const w=hi-lo,mid=(lo+hi)/2
+  b.box('column',d,mid,roof-.287,w,.382,.112,style.iron)
+  b.box('steel',d,mid,roof-.475,w,.047,.347,style.rust)
+  for(const x of [lo,hi]){
+    const k=x===lo?1:-1
+    b.box('column',d,x+k*.308,roof-.501,.649,.225,.281,style.iron)
+    b.box('steel',d,x+k*.111,roof-.668,.252,.156,.302,style.rust)
+    b.rod('column',b.coord(d,x+k*.12,roof-.772),b.coord(d,x+k*.728,roof-.463),.039,style.iron,.211)
+    for(const v of [.117,.294,.471])b.box('steel',d,x+k*v,roof-.553,.041,.045,.319,0x947961)
+  }
+}
+
 export function wallFrame(b:Batch,d:number,i:number,roof:number,wall:number,side:number,style:Style){
   const x=wall-side*.029
   b.box('column',d,x,roof*.5-.052,.103,roof-.303,.143,style.iron)

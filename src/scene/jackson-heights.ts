@@ -8,17 +8,18 @@ import type {BayContext} from './nyc-bay.ts'
 import type {Crossing} from './paid-station.ts'
 import {gateArrow,plate,transferFace,label} from './union-signs.ts'
 import {wayfinding} from './union-stairs.ts'
-import {glassBank,mixed,track,panel,bankRun} from './mixed-station.ts'
+import {glassBank,mixed,panel,bankRun} from './mixed-station.ts'
 import {atrium,terminal,underpass} from './jackson-terminal.ts'
+import {door,terminalControl,terminalStair} from './jackson-gates.ts'
+import {restroom,vending} from './queens-fares.ts'
+import {el,ind,q,r,low,high,roof,ceil,shaft,mainCar,lowerPassage,elevators,streetLanding} from './jackson-lifts.ts'
 import {cuts,wells} from './paid-wells.ts'
 import {girders,lobby} from './paid-halls.ts'
 import {at,box,corners,run,skin,strip,wall} from './hub-room.ts'
 import {linkHall} from './hub-paid.ts'
 
-const el=track(jackson,'710','7'),ind=track(jackson,'G14','E')
+export {q,r,low,high,roof,ceil}
 const steel=0x3a554e,navy=0x304558,ivory=0xc4c8b9
-export const low=17.427,high=24.361,roof=2.732,ceil=2.946
-export const q={...ind.grid,h:low},r={...el.grid,h:high}
 function shifted(axis:Axis,x:number,h:number,k=1){
   return {...axis,...position(axis,0,x),h,c:axis.c*k,s:axis.s*k}
 }
@@ -34,17 +35,17 @@ function stairs(ctx:BayContext,line:Line){
     bank.stairs(-76.821,1,2.117)
     bank.stairs(up?-4.673:-1.214,up?1:-1,2.046)
     if(up)bank.stairs(27.118,1,2.108)
-    bank.lift(up?14.834:-10.851,up?-1:1,up?'EL420':'EL423',0,2.161,2.343)
+    shaft(ctx,line)
     return
   }
   const bank=wells(ctx,line,low,roof,up?'Forest Hills & Jamaica':'Manhattan & Brooklyn','EFMR','to-710')
   // Several pairs face away from one another at the mezzanine.
   // Leave space at their lower landings for the centre columns.
   const marks=up?
-    [[-64.197,-1],[-51.623,1],[-31.014,-1],[-9.829,-1],[19.18,-1],[32.21,-1],[45.202,1],[65.08,1]]:
-    [[-75.164,-1],[-52.618,1],[-31.213,-1],[-13.142,-1],[-1.481,1],[19.93,1],[32.713,-1],[45.628,1]]
+    [[-65.197,-1],[-50.623,1],[-31.014,-1],[-9.829,-1],[20.18,-1],[34.21,-1],[48.202,1],[65.08,1]]:
+    [[-75.164,-1],[-52.618,1],[-31.213,-1],[-15.142,-1],[-.621,1],[19.93,1],[34.713,-1],[48.628,1]]
   for(const [d,k] of marks)bank.stairs(d,k,2.243)
-  bank.lift(up?8.25:8.131,up?-1:1,up?'EL422':'EL421')
+  shaft(ctx,line)
 }
 
 function market(b:Batch){
@@ -79,16 +80,21 @@ function mezzanine(state:Layout,b:Batch){
   lobby(state,b,line,hall,roof,{holes,band:navy,lights:[-8.713,-4.021,-1.41,1.41,4.021,8.713],
     breaks:[-89.231,-76.212,-49.041,-11.105,-2.01,14.893,40.122,72.147],
     open:[
-      {k:-2,d:0,w:15.682,exit:'73 St & Broadway',lanes:6},
-      {k:2,d:0,w:15.732,exit:'75 St & Broadway',lanes:6},
+      {k:-2,d:0,w:15.682,exit:'73 St & Broadway',lanes:2,highExit:'paired'},
+      {k:2,d:0,w:15.732,exit:'75 St & Broadway',lanes:2,highExit:'paired'},
       {k:-1,d:(eastStart-6.97)/2,w:eastStart+6.97},
-      {k:-1,d:23.175,w:13.518,exit:'74 St & Broadway',lanes:5,lift:'EL420'},
-      {k:1,d:2.856,w:14.418,exit:'74 St & Roosevelt Av',lanes:6},
+      {k:-1,d:(door[0]+door[1])/2,w:door[1]-door[0]},
+      {k:1,d:2.856,w:14.418,exit:'74 St & Roosevelt Av',lanes:0,highExit:'paired'},
       {k:1,d:(d0+d1)/2,w:d1-d0}
     ]})
+  vending(state,b,q,-100.794,-6.931,1,3)
+  vending(state,b,q,101.938,-6.973,1,2)
+  vending(state,b,q,-2.598,16.786,-1,2)
+  restroom(state,b,q,-49.079,-lobbyEdge,1,'Men')
+  restroom(state,b,q,-51.207,-lobbyEdge,1,'Women')
   girders(state,b,line,hall,roof,navy,[-2.437,2.533],-90.232,5.952,4)
-  const side=box(q,-6.97,eastStart,-18.742,-lobbyEdge)
-  lobby(state,b,line,side,roof,{lights:[-17.668,-12.45],band:navy,
+  const side=box(q,-6.97,eastStart,-22.562,-lobbyEdge)
+  lobby(state,b,line,side,roof,{above:[mainCar],lights:[-17.668,-12.45],band:navy,
     open:[{k:1,d:(side.a+side.z)/2,w:side.z-side.a},{k:2,d:-15.14,w:6.26}]})
   const rail=wayfinding(b,'Manhattan & Flushing','7')
   const indSign=wayfinding(b,'Queens Boulevard','EFMR')
@@ -130,12 +136,13 @@ function elHalls(state:Layout,b:Batch){
     const far=a<-60
     const holes=above.filter(v=>(position(v.axis,(v.a+v.z)/2,(v.l+v.r)/2).u<-55)===far)
     const hall=box(r,a,z,l,t)
-    lobby(state,b,line,hall,ceil,{above:holes,band:0x49676c,
+    lobby(state,b,line,hall,ceil,{holes:far?[]:[mainCar],above:holes,band:0x49676c,
       lights:[-9.963,-4.155,-1.116,1.116,4.155,9.927],breaks:[-95.711,-85.278,-5.991,14.161,23.289],
       open:far?[{k:-1,d:(-104.412-westEnd)/2,w:104.412-westEnd}]:
-        [{k:-1,d:4.017,w:13.98,exit:'74 St & Roosevelt Av',lanes:5},
+        [{k:-1,d:4.017,w:13.98,exit:'74 St & Roosevelt Av',lanes:3,highExit:'paired'},
           {k:1,d:(18.461+26.68)/2,w:26.68-18.461}]})
     underpass(state,b,r,a,z,l,t)
+    if(!far)vending(state,b,r,9.188,-17.575,1,2)
     girders(state,b,line,{...hall,l:-6.11,r:5.857},ceil,steel,[-3.79,3.791],a+4.438,6.096,3)
     run(state,b,r,()=>{
       const down=wayfinding(b,'Queens Boulevard','EFMR','',true)
@@ -166,7 +173,7 @@ function moore(state:Layout,b:Batch){
   const hall=box(axis,eastEnd,26.665,l,v)
   const a=hall.a
   state.rooms.push(hall,box(axis,a-.684,a+.684,l,-12.01))
-  skin(state,b,corners(hall),axis.h)
+  skin(state,b,corners(hall),axis.h,[terminalStair])
   wall(state,b,at(axis,a,-12.01),at(axis,a,v),high,ceil,steel)
   atrium(state,b,axis,a,hall.z,l,v,5.719)
   linkHall(state,b,[at(r,18.461,split),at(r,26.68,split),at(axis,a,l),at(axis,a,-18.27)],high,ceil,
@@ -183,6 +190,10 @@ function moore(state:Layout,b:Batch){
 export const jacksonHeights:Crossing={
   tracks:{'710':el,G14:ind},access:stairs,...mixed(jackson,['710']),
   parts:[
+    {name:'EL420 to EL423',make:elevators},
+    {name:'IND elevator link',make:lowerPassage,show:p=>p.h<18.633},
+    {name:'Bus terminal fare hall',make:terminalControl,show:p=>p.h>13.332},
+    {name:'74 Street elevator entrance',make:streetLanding,show:p=>p.h>16.124},
     {name:'Broadway mezzanine',make:mezzanine,show:p=>p.h<23.299},
     {name:'ES449 to ES453',make:machines,show:p=>p.h>14.127},
     {name:'Roosevelt Avenue crossovers',make:elHalls,show:p=>p.h>17.524},

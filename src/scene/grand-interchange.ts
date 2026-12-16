@@ -16,6 +16,7 @@ import {diagonal,mid,split,grandAxis,grandGrid,grandLines,inShuttle,isGrand,serv
 import {upperMachines,lowerLobby,switchback,thirdAvenue} from './grand-machines.ts'
 import {flushingPassage,thirdBridge} from './grand-passage.ts'
 import {grandLobby} from './grand-lobby.ts'
+import {stationLifts} from './paid-wells.ts'
 
 type Job=()=>void
 function register(id:Stop,st:Platform,batch:Batch,drawn=false):GLine{
@@ -66,6 +67,7 @@ export function grandInterchange(station:Station,jobs:Job[],build:Build){
   const bridges=add('Flushing Line passageway',flushingPassage)
   const third=add('Eastern dogleg',thirdBridge)
   const upper=add('Lexington Passage',grandLobby)
+  add('Platform elevators',stationLifts)
 
   function reset(){
     for(const line of state.lines.values())line.batch.group.visible=line===main
