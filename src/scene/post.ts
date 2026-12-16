@@ -106,8 +106,8 @@ varying vec2 vUv;
 // Depth-aware resolve of the half-res beam: a cross of five taps (two half-res texels wide) averages out the
 // march jitter, and taps whose march depth differs from this pixel's depth are down-weighted so light
 // from a distant bore does not smear over a near column. The tolerance is generous so the edge stays soft.
-vec3 beamLight(vec2 tc){
-  float d0=min(eyeDepth(rawDepth(tc)),60.)*(1./64.);
+vec3 beamLight(vec2 tc,float d){
+  float d0=min(d,60.)*(1./64.);
   vec3 sum=vec3(0.);
   float weight=0.;
   for(int i=0;i<5;i++){
@@ -121,8 +121,7 @@ vec3 beamLight(vec2 tc){
 float h(vec2 p){return fract(52.982*(fract(dot(p,vec2(.06711056,.00583715)))));}
 // Only average contact light, never the underlying colours. Depth in
 // the green channel keeps thin poles and straps clear of the background.
-float filterAO(vec2 tc){
-  float distanceToEye=eyeDepth(rawDepth(tc));
+float filterAO(float distanceToEye){
   if(distanceToEye>=46.)return 1.;
   float center=encodeDepth(distanceToEye);
   vec2 coord=(gl_FragCoord.xy+.5)*.5;
@@ -176,14 +175,15 @@ void main(){
   vec2 tc=vUv;
   vec2 v=(tc-.5);
   vec3 hdr=texture2D(frame,tc).rgb;
-  if(useReflections)hdr=withReflections(hdr,tc);
+  float d=(useReflections||useAO||useBeam)?eyeDepth(rawDepth(tc)):0.;
+  if(useReflections)hdr=withReflections(hdr,tc,d);
   if(useAO){
-    float ao=filterAO(tc);
+    float ao=filterAO(d);
     // Ease off on bright light sources and reflections, before bloom.
     hdr*=mix(ao,1.,smoothstep(.8,1.6,max(hdr.r,max(hdr.g,hdr.b))));
   }
   // Headlight and daylight shafts scattered by dust (black unless the beam pass ran).
-  if(useBeam)hdr+=beamLight(tc);
+  if(useBeam)hdr+=beamLight(tc,d);
   #ifdef HDR_GLOW
     // Veiling glare: energy-conserving blend with the wide multi-scale blur
     // (five equal mips), then a little extra bloom around bright lamps.
@@ -206,7 +206,7 @@ void main(){
   // Cinema split-tone: cool teal shadows, warm amber highlights; zero at mid-grey weight so exposure holds.
   c+=gradeSplit*(gradeShadowTint*(1.-smoothstep(.0,.4,l))+gradeHighTint*smoothstep(.35,.95,l)+gradeMagenta*gradeMagentaTint*smoothstep(.05,.3,l)*(1.-smoothstep(.6,.95,l)));
   gl_FragColor=vec4(max(c,vec3(.0012)),1.);
-  // Rendered into an LDR target (the FXAA input), where three applies no output transform: encode here.
+  // Three applies no output transform to this ShaderMaterial (no #include <colorspace_fragment>): encode here.
   gl_FragColor=sRGBTransferOETF(gl_FragColor);
   gl_FragColor.rgb+=(h(tc/px)-.5)/255.;
 }`
@@ -275,18 +275,19 @@ void main(){
 }`
 // Jimenez 2014 (Call of Duty) 13-tap downsample; the input is clamped so a
 // single sun-glint texel can't flicker the whole glare.
-// Centre-weighted log-average luminance of the 1/16 mip, smoothed over time:
+// Centre-weighted log-average luminance of the 1/32 mip, smoothed over time:
 // quick to brighten, slow to darken. Reads and writes 1x1 targets only.
 const meter=`
 uniform sampler2D levels,prev;
 uniform float dt,snap,aspect;
 void main(){
   float sum=0.,weight=0.;
-  for(int y=0;y<18;y++)for(int x=0;x<32;x++){
-    vec2 c=(vec2(float(x),float(y))+.5)/vec2(32.,18.),d=(c-.5)*vec2(aspect,1.);
+  for(int y=0;y<9;y++)for(int x=0;x<16;x++){
+    vec2 c=(vec2(float(x),float(y))+.5)/vec2(16.,9.),d=(c-.5)*vec2(aspect,1.);
     // Camera-style centre weighting: Gaussian (sigma .3 of height) plus a floor.
     float w=.04+exp(-dot(d,d)/.18);
-    float lum=dot(texture2D(levels,c).rgb,vec3(.2126,.7152,.0722));
+    // mips[4] is not written during upsample (1x); scale by 2 to match mips[3] (down3+up(down4)) calibration.
+    float lum=dot(texture2D(levels,c).rgb,vec3(.2126,.7152,.0722))*2.;
     sum+=w*log2(clamp(lum,.002,2.));weight+=w;
   }
   float target=sum/weight,old=texelFetch(prev,ivec2(0),0).r;
@@ -378,7 +379,7 @@ export class Film {
     this.renderer=renderer
     this.hdr=renderer.extensions.has('EXT_color_buffer_float')
     const type=this.hdr?T.HalfFloatType:T.UnsignedByteType
-    this.main=new T.WebGLRenderTarget(16,16,{type,depthTexture:new T.DepthTexture(16,16,T.UnsignedIntType)})
+    this.main=new T.WebGLRenderTarget(16,16,{type,depthTexture:new T.DepthTexture(16,16,T.UnsignedIntType),storeMultisampledDepthBuffer:false})
     this.a=new T.WebGLRenderTarget(4,4,{type,depthBuffer:false})
     this.b=this.a.clone()
     // 1/2 .. 1/32 resolution; only allocated when float targets exist.
@@ -392,7 +393,7 @@ export class Film {
     this.contact=new T.ShaderMaterial({vertexShader,fragmentShader:occlusion,depthTest:false,depthWrite:false,uniforms:{
       zMap:{value:this.main.depthTexture},px:{value:new T.Vector2()},planes:{value:new T.Vector2()},focal:{value:1}
     }})
-    this.result=new T.ShaderMaterial({vertexShader,fragmentShader:post,depthTest:false,depthWrite:false,
+    this.result=new T.ShaderMaterial({vertexShader,fragmentShader:post,depthTest:false,depthWrite:false,toneMapped:false,
       defines:this.hdr?{HDR_GLOW:1,KEY:'.26',DUST_SKIRT:'.26'}:{KEY:'.26'},uniforms:{
       frame:{value:this.main.texture},halo:{value:this.a.texture},glare:{value:this.mips[0]?.texture??null},wide:{value:this.mips[2]?.texture??null},adapt:{value:this.adapted[0]?.texture??null},lift:{value:1},veil:{value:.022},dustHalo:{value:1},occlusionMap:{value:this.ao.texture},beamTex:{value:this.noBeam},beamPx:{value:new T.Vector2(1,1)},
       reflections:{value:null},receiverZ:{value:null},useReflections:{value:false},
@@ -413,10 +414,10 @@ export class Film {
     this.upsample=pass(up,{blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
       blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor})
     this.meterPass=new T.ShaderMaterial({vertexShader,fragmentShader:meter,depthTest:false,depthWrite:false,uniforms:{
-      levels:{value:this.mips[3]?.texture??null},prev:{value:null},dt:{value:0},snap:{value:1},aspect:{value:1}
+      levels:{value:this.mips[4]?.texture??null},prev:{value:null},dt:{value:0},snap:{value:1},aspect:{value:1}
     }})
     this.ldr=new T.WebGLRenderTarget(16,16,{type:T.UnsignedByteType,depthBuffer:false})
-    this.fxaa=new T.ShaderMaterial({vertexShader,fragmentShader:fxaa,depthTest:false,depthWrite:false,uniforms:{
+    this.fxaa=new T.ShaderMaterial({vertexShader,fragmentShader:fxaa,depthTest:false,depthWrite:false,toneMapped:false,uniforms:{
       inputFrame:{value:this.ldr.texture},pixel:{value:new T.Vector2()},sharpness:{value:0}
     }})
     this.noBeam.needsUpdate=true
@@ -525,7 +526,8 @@ export class Film {
   render(scene:T.Scene,camera:T.PerspectiveCamera){
     const r=this.renderer,v=this.result.uniforms
     const trace=this.screenReflections&&this.hdr
-    this.main.resolveDepthBuffer=this.main.storeMultisampledDepthBuffer=trace||v.useAO.value||!!this.beamState
+    this.main.resolveDepthBuffer=trace||v.useAO.value||!!this.beamState
+    this.main.storeMultisampledDepthBuffer=false
     r.setRenderTarget(this.main)
     r.render(scene,camera)
     const hit=trace?(this.reflections??=new ScreenReflections()).render(r,scene,camera,this.main):null
@@ -553,10 +555,13 @@ export class Film {
     }
     v.beamTex.value=this.scatter(r,camera)
     v.exposure.value=this.exposure
-    r.setRenderTarget(this.ldr)
+    const direct=this.main.samples>0&&this.sharpness===0
+    r.setRenderTarget(direct?null:this.ldr)
     this.quad.material=this.result;this.quad.render(r)
-    r.setRenderTarget(null)
-    this.quad.material=this.fxaa;this.quad.render(r)
+    if(!direct){
+      r.setRenderTarget(null)
+      this.quad.material=this.fxaa;this.quad.render(r)
+    }
   }
   // Half-resolution dust scattering; the 1x1 black texture stands in whenever the tier or density skips it.
   private scatter(r:T.WebGLRenderer,camera:T.PerspectiveCamera):T.Texture{

@@ -69,9 +69,14 @@ export function makeTrain(stock:RollingStock,destination:string,service:string,s
   // Sun through the windows lays hard patches on desk, seats and floor. Only
   // the car holding the camera casts and receives, so draw cost stays at one car.
   const printed:Material[]=[]
-  const shell:{mesh:Mesh,cast:boolean}[][]=[]
-  const running=/^(truck_|wheelset_|drawgear_)/,decals=/^(ad_|rider_|end_decals|strip_map|display_|sign_|mta_|ntt_|storm_|indicator_|pilot_|lamp_)/
-  let sunlit=-1
+  // 0: exterior shell, 1: interior casters (gel seats, opaque cab_* controls),
+  // 2: interior receivers (floor, interior decals, inactive cab screens),
+  // 3: exterior-only receivers (running gear, guards/gates),
+  // 4: exterior decals & door notices (receive outside and inside, never cast).
+  const shadows:{mesh:Mesh,role:0|1|2|3|4}[][]=[]
+  const running=/^(truck_|wheelset_|drawgear_)/,decals=/^(ad_|rider_|end_decals|strip_map|display_|sign_|mta_|ntt_|smee_placards|storm_|indicator_|pilot_|lamp_)/
+  const exteriorDecals=/^(end_decals|sign_|mta_|ntt_placards|smee_placards|storm_|indicator_|pilot_|lamp_)/,guards=/^(irt_gate_|guard_)/
+  let sunlit=-2
   const local=new Vector3()
   let occupied=run?.lowDetail?-1:0
   let visibleInside=!run?.lowDetail
@@ -91,14 +96,6 @@ export function makeTrain(stock:RollingStock,destination:string,service:string,s
       const door=/^door_([LR])\d+_([ab])$/.exec(o.name)
       if(door&&o instanceof Group)leaves.push({node:o,side:side(door[1]),z:o.position.z,slide:f.doorWidth*(door[2]==='a'?-.5:.5)})
       if(!(o instanceof Mesh))return
-      // Every opaque lit part receives, so panels and fittings sit in the wall's
-      // shadow. Printed sheets and lamps do not cast. Running gear is skipped.
-      const m=o.material
-      if(!run?.lowDetail&&m instanceof MeshStandardMaterial&&!m.transparent&&m.name!=='light'&&
-         !running.test(o.name)&&!running.test(o.parent?.name??'')){
-        const solid=!decals.test(o.name)&&/^(steel|paint|rubber|chrome)$/.test(m.name)
-        ;(shell[i]??=[]).push({mesh:o,cast:solid})
-      }
       if(cab){
         if(o.name==='lamp_head')o.material=i===0?lenses.head:lenses.dark
         if(o.name==='lamp_marker'&&i===f.count-1)o.material=lenses.tail
@@ -124,9 +121,45 @@ export function makeTrain(stock:RollingStock,destination:string,service:string,s
     })
   }
   const gangways=f.series==='R211T'?createGangways(cars,f.length,f.floor):undefined
-  const guards=short||long?createSmeeGuards(cars,layout,f):
+  const guardsObj=short||long?createSmeeGuards(cars,layout,f):
     r211?gangways?articulate(cars,layout,f,r211Profile):createR211Guards(cars,layout,f):
     f.coachLeft?createIrtGuards(cars,layout,f):createR160Guards(cars,layout,f)
+  const applyShadows=(inside:number)=>{
+    const out=inside<0
+    for(let i=0;i<shadows.length;i++){
+      const on=i===inside
+      for(const {mesh,role} of shadows[i]){
+        mesh.receiveShadow=role===0||role===4?out||on:role===3?out:on
+        mesh.castShadow=role===0?out||on:role===1?on:false
+      }
+    }
+  }
+  if(!run?.lowDetail){
+    for(let i=0;i<cars.length;i++){
+      const list:{mesh:Mesh,role:0|1|2|3|4}[]=[]
+      shadows.push(list)
+      cars[i].traverse(o=>{
+        if(!(o instanceof Mesh))return
+        const m=o.material
+        if(!(m instanceof MeshStandardMaterial)||m.transparent||m.name==='light'){
+          o.castShadow=false;o.receiveShadow=false
+          return
+        }
+        const parent=o.parent?.name??''
+        if(running.test(o.name)||running.test(parent)||guards.test(o.name)||/^guard_/.test(parent)||o.name.endsWith('_side_guards'))
+          list.push({mesh:o,role:3})
+        else if(exteriorDecals.test(o.name)||m.name==='nyc_door_notices')
+          list.push({mesh:o,role:4})
+        else if(decals.test(o.name)||m.name==='floor')
+          list.push({mesh:o,role:2})
+        else if((parent==='body'||parent.startsWith('door_'))&&/^(steel|paint|rubber|chrome|door_trim)$/.test(m.name))
+          list.push({mesh:o,role:0})
+        else if(m.name==='gel'||(o.name.startsWith('cab_')||parent.startsWith('cab_'))&&/^(steel|paint|rubber|chrome)$/.test(m.name))
+          list.push({mesh:o,role:/^cab_(screen|speed|systems|velocity)$/.test(o.name)?2:1})
+      })
+    }
+    applyShadows(-1)
+  }
   const previous=[0,0],aperture=[0,0]
   return {
     openGangway:!!gangways,
@@ -136,19 +169,22 @@ export function makeTrain(stock:RollingStock,destination:string,service:string,s
     placeTrucks:bindTrucks(cars,layout),
     setInteriorCar(index){occupied=index},
     updateDetail(eye){
-      let inside=-1
-      for(const i of new Set([0,occupied])){
-        if(i<0||i>=cars.length)continue
-        local.copy(eye);cars[i].worldToLocal(local)
-        if(Math.abs(local.x)<f.width/2&&Math.abs(local.z)<f.length/2&&local.y>f.floor&&local.y<f.height){inside=i;break}
-      }
-      if(inside!==sunlit){
-        for(const [i,list] of shell.entries())for(const {mesh,cast} of list??[]){
-          const on=i===inside
-          mesh.receiveShadow=on
-          mesh.castShadow=on&&cast
+      if(shadows.length){
+        let inside=-1
+        for(let k=0;k<2;k++){
+          const i=k?occupied:0
+          if(k&&i===0||i<0||i>=cars.length)continue
+          const car=cars[i]
+          car.updateMatrix()
+          if(car.parent)car.matrixWorld.multiplyMatrices(car.parent.matrixWorld,car.matrix)
+          else car.matrixWorld.copy(car.matrix)
+          local.copy(eye);car.worldToLocal(local)
+          if(Math.abs(local.x)<f.width/2&&Math.abs(local.z)<f.length/2&&local.y>f.floor&&local.y<f.height){inside=i;break}
         }
-        sunlit=inside
+        if(inside!==sunlit){
+          applyShadows(inside)
+          sunlit=inside
+        }
       }
       let near=false
       for(const update of details)if(update(eye))near=true
@@ -156,7 +192,7 @@ export function makeTrain(stock:RollingStock,destination:string,service:string,s
     },
     update(speed,notch,left,right,time,next,atStation=false,limit=0){
       gangways?.update()
-      guards?.update()
+      guardsObj?.update()
       aperture[0]=left;aperture[1]=right
       for(const leaf of leaves)leaf.node.position.z=leaf.z+leaf.slide*aperture[leaf.side]
       for(let i=0;i<2;i++){
@@ -170,7 +206,7 @@ export function makeTrain(stock:RollingStock,destination:string,service:string,s
     },
     dispose(){
       gangways?.dispose()
-      guards?.dispose()
+      guardsObj?.dispose()
       for(const material of Object.values(lenses))material.dispose()
       for(const material of printed)material.dispose()
       for(const car of cars)car.removeFromParent()

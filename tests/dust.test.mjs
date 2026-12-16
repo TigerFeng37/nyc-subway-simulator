@@ -118,14 +118,15 @@ test('beam shader marches to min(eyeDepth,60.) and resolves depth-aware',async()
   assert.match(beamMaterial().fragmentShader,/min\(eyeDepth\(textureLod\(zMap,vUv,0\.\)\.r\),REACH\)/)
   assert.match(beamMaterial().fragmentShader,/const float REACH=60\./)
   const film=new Film({extensions:{has:()=>false},capabilities:{maxSamples:4}})
-  assert.match(film.result.fragmentShader,/vec3 beamLight\(vec2 tc\)/)
+  assert.match(film.result.fragmentShader,/vec3 beamLight\(vec2 tc,float d\)/)
 })
 
 test('beamLight is gated behind useBeam in the result shader',async()=>{
   const {Film}=await import('../src/scene/post.ts')
   const film=new Film({extensions:{has:()=>false},capabilities:{maxSamples:4}})
   assert.match(film.result.fragmentShader,/uniform bool useBeam/)
-  assert.match(film.result.fragmentShader,/if\(useBeam\)hdr\+=beamLight\(tc\)/)
+  assert.match(film.result.fragmentShader,/if\(useBeam\)hdr\+=beamLight\(tc,d\)/)
+  assert.equal((film.result.fragmentShader.match(/rawDepth\(tc\)/g)??[]).length,1)
   assert.equal(film.result.uniforms.useBeam.value,false)
 })
 

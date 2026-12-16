@@ -95,19 +95,44 @@ test('post processing shares scene depth with half-resolution RG8 AO and skips b
     film.resize(1003,561,ao,4)
     film.render(new T.Scene(),new T.PerspectiveCamera())
     const sizes=draws.map(({target})=>target?[target.width,target.height]:null)
-    assert.deepEqual(sizes,[[1003,561],...hdr?[[502,281],[251,141],[126,71],[63,36],[32,18],[63,36],[126,71],[251,141],[502,281],[1,1],[250,140],[250,140],[250,140]]:[],...ao?[[502,281]]:[],[1003,561],null])
+    assert.deepEqual(sizes,[[1003,561],...hdr?[[502,281],[251,141],[126,71],[63,36],[32,18],[63,36],[126,71],[251,141],[502,281],[1,1],[250,140],[250,140],[250,140]]:[],...ao?[[502,281]]:[],null])
     assert.equal(draws.at(-1).target,null)
-    const resolve=draws.at(-2).uniforms
+    const resolve=draws.at(-1).uniforms
     assert.equal(resolve.useAO.value,ao)
     assert.equal(draws[0].target.resolveDepthBuffer,ao)
+    assert.equal(draws[0].target.storeMultisampledDepthBuffer,false)
     if(ao){
-      const {target,uniforms}=draws.at(-3)
+      const {target,uniforms}=draws.at(-2)
       assert.equal(target.depthBuffer,false)
       assert.equal(target.texture.format,T.RGFormat)
       assert.equal(target.texture.type,T.UnsignedByteType)
       assert.equal(uniforms.zMap.value,draws[0].target.depthTexture)
       assert.equal(resolve.occlusionMap.value,target.texture)
     }
+    if(hdr)assert.equal(draws[10].uniforms.levels.value,draws[5].target.texture)
+    film.dispose()
+  }
+})
+
+test('post processing runs ldr and fxaa passes when MSAA is off or sharpness is positive',()=>{
+  for(const [samples,sharpness] of [[0,0],[4,.25]]){
+    let current
+    const draws=[]
+    const renderer={
+      extensions:{has:()=>false},capabilities:{maxSamples:4},
+      setRenderTarget:t=>{current=t},
+      render:mesh=>draws.push({target:current,uniforms:mesh.material?.uniforms})
+    }
+    const film=new Film(renderer)
+    film.sharpness=sharpness
+    film.resize(1003,561,false,samples)
+    film.render(new T.Scene(),new T.PerspectiveCamera())
+    assert.deepEqual(draws.map(({target})=>target?[target.width,target.height]:null),[[1003,561],[1003,561],null])
+    assert.equal(draws[0].target.storeMultisampledDepthBuffer,false)
+    assert.equal(draws[1].uniforms.useAO.value,false)
+    assert.equal(draws[2].target,null)
+    assert.equal(draws[2].uniforms.inputFrame.value,draws[1].target.texture)
+    assert.equal(draws[2].uniforms.sharpness.value,sharpness)
     film.dispose()
   }
 })
