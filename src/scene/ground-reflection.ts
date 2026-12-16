@@ -15,14 +15,57 @@ export const railReach=254
 
 export function polishedPaving(name:string){return stone.has(name)||glazed.has(name)||tile.has(name)}
 
+type FloorCache={
+  pos:T.BufferAttribute|T.InterleavedBufferAttribute
+  norm:T.BufferAttribute|T.InterleavedBufferAttribute
+  posVer:number
+  normVer:number
+  spans:number[]
+}
+const floorCache=new WeakMap<T.BufferGeometry,FloorCache>()
+const attrVersion=(a:T.BufferAttribute|T.InterleavedBufferAttribute)=>
+  a instanceof T.InterleavedBufferAttribute?a.data.version:a.version
+
+function floorSpans(geometry:T.BufferGeometry){
+  const {normal,position}=geometry.attributes
+  if(!position||!normal)return []
+  const posVer=attrVersion(position),normVer=attrVersion(normal)
+  const cached=floorCache.get(geometry)
+  if(cached&&cached.pos===position&&cached.norm===normal&&cached.posVer===posVer&&cached.normVer===normVer)
+    return cached.spans
+  const ys:number[]=[]
+  let last=NaN
+  for(let i=0;i<position.count;i++){
+    if(Math.abs(normal.getY(i))>.9){
+      const y=position.getY(i)
+      if(Number.isFinite(y)&&y!==last){ys.push(y);last=y}
+    }
+  }
+  const spans:number[]=[]
+  if(ys.length){
+    ys.sort((a,b)=>a-b)
+    let lo=ys[0],prev=lo
+    for(let i=1;i<ys.length;i++){
+      const y=ys[i]
+      if(y-prev<.179)prev=y
+      else{spans.push(lo,prev);lo=prev=y}
+    }
+    spans.push(lo,prev)
+  }
+  floorCache.set(geometry,{pos:position,norm:normal,posVer,normVer,spans})
+  return spans
+}
+
 export function polishedFloor(group:T.Group,height:number){
   // Platform paving consists of sweeps in world space. The same tile
   // often appears on vertical walls, or on a separate mezzanine.
   return group.children.some(o=>{
     if(!(o instanceof T.Mesh)||o instanceof T.InstancedMesh||!o.visible||!polishedPaving(o.material.name))return false
-    const {normal,position}=o.geometry.attributes
-    for(let i=0;i<position.count;i++)
-      if(Math.abs(position.getY(i)-height)<.09&&Math.abs(normal.getY(i))>.9)return true
+    const spans=floorSpans(o.geometry)
+    for(let i=0;i<spans.length;i+=2){
+      const lo=spans[i],hi=spans[i+1]
+      if((height>=lo&&height<=hi)||Math.abs(lo-height)<.09||Math.abs(hi-height)<.09)return true
+    }
     return false
   })
 }

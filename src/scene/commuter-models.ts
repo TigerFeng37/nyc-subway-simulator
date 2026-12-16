@@ -3,7 +3,7 @@ import {unzip} from '../city.ts'
 import {fitImage} from '../ios.ts'
 import {CommuterRig,type Motion} from './commuter-rig.ts'
 import {softenShadowBoundary} from './sun-shadow.ts'
-import {CommuterItems} from './commuter-items.ts'
+import {CommuterItems,uploadInstances} from './commuter-items.ts'
 
 type Body={rig:CommuterRig;geometry:T.BufferGeometry[]}
 type Wardrobe={bodies:Body[];sheet:T.Texture}
@@ -208,13 +208,9 @@ export class CommuterModels{
   }
   end(){
     this.items.end()
-    for(const b of this.batches)if(b){
-      b.visible=b.count>0
-      if(b.visible){
-        b.instanceMatrix.needsUpdate=true
-        b.instanceColor!.needsUpdate=true
-      }
-    }
+    for(const b of this.batches)if(b)uploadInstances(b)
+    // Three r187 DataTexture updateRanges only supports height=1 single-row
+    // sub-uploads, so one full upload avoids N texSubImage2D calls per frame.
     if(this.count)this.poses.needsUpdate=true
   }
   dispose(){

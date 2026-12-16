@@ -1,4 +1,4 @@
-import {DepthFormat,DepthTexture,NearestFilter,ShaderChunk,ShaderLib,UnsignedIntType,WebGLRenderTarget,type DirectionalLight,type SpotLight} from 'three'
+import {DepthFormat,DepthTexture,NearestFilter,RedFormat,ShaderChunk,ShaderLib,UnsignedIntType,WebGLRenderTarget,type DirectionalLight,type SpotLight} from 'three'
 
 // Contact-hardening shadows (PCSS). A blocker search over raw depth
 // estimates the average distance to the occluder; the penumbra grows with
@@ -51,7 +51,7 @@ const unroll=(count:number,stride:number,body:(offset:string)=>string)=>
 const search=(sample:string)=>(n:number,stride:number)=>unroll(n,stride,()=>
   `float d=texture(map,c.xy+o).r;float b=step(d,c.z+dot(g,o));sum+=b*${sample};n+=b;`)
 const filter=(n:number,stride:number,fine:boolean)=>unroll(n,stride,()=>fine?
-  'lit+=softCompare(map,c.xy+o,c.z+dot(g,o));':'lit+=step(c.z+dot(g,o),texture(map,c.xy+o).r);')
+  'lit+=softCompare(map,hi,c.xy+o,c.z+dot(g,o));':'lit+=step(c.z+dot(g,o),texture(map,c.xy+o).r);')
 const radius=(code:string,r:string)=>code.replace(/RADIUS/g,r)
 const both=(f:(n:number,stride:number)=>string,r:string,high:number,low:number)=>
   `if(full){${radius(f(high,16/high),r)}}else{${radius(f(low,16/low),r)}}`
@@ -62,10 +62,11 @@ const both=(f:(n:number,stride:number)=>string,r:string,high:number,low:number)=
 // bilinear taps cost four fetches each and dominate the lit pass, so the
 // sun (small, sharp penumbrae) uses 4 where the lamp's spot uses 8.
 const softFilterFn=(name:string,small:number)=>/* glsl */`
-float ${name}(highp sampler2D map,vec3 c,vec2 g,float r,vec2 spin,bool full){
+float ${name}(highp sampler2D map,ivec2 texSize,vec3 c,vec2 g,float r,vec2 spin,bool full){
   float lit=0.;
-  if(r*float(textureSize(map,0).x)<3.){
+  if(r*float(texSize.x)<3.){
     spin=vec2(.92388,.38268);
+    ivec2 hi=texSize-1;
     ${both((n,st)=>filter(n,st,true),'r',small,small/2)}
     return lit/(full?${small}.:${small/2}.);
   }
@@ -95,8 +96,7 @@ float softLinear(float z,vec2 range){return range.x*range.y/(range.x-z*(range.x-
 const float softCap=.0065;
 // Bilinear comparison of the four texels around uv, as hardware PCF
 // does: edges stay smooth at a few texels' radius.
-float softCompare(highp sampler2D map,vec2 uv,float z){
-  ivec2 hi=textureSize(map,0)-1;
+float softCompare(highp sampler2D map,ivec2 hi,vec2 uv,float z){
   vec2 p=uv*vec2(hi+1)-.5;
   vec2 f=fract(p);
   ivec2 b=ivec2(floor(p));
@@ -113,7 +113,8 @@ ${softFilterFn('softFilterSun',4)}
 // per unit of depth difference. reach: deepest blocker searched (depth).
 float orthoShadow(highp sampler2D map,vec3 c,vec2 g,float pen,float minTexels,float reach,bool full){
   vec2 spin=softSpinAt();
-  float r=minTexels/float(textureSize(map,0).x);
+  ivec2 texSize=textureSize(map,0);
+  float r=minTexels/float(texSize.x);
   if(pen>0.){
     float sr=min(.5*pen*min(c.z,reach),softCap);
     float d0=texture(map,c.xy).r,b0=step(d0,c.z),sum=b0*d0,n=b0;
@@ -122,15 +123,16 @@ float orthoShadow(highp sampler2D map,vec3 c,vec2 g,float pen,float minTexels,fl
     if(n==(full?5.:3.))return 0.;
     r=clamp(.5*pen*(c.z-sum/n),r,max(r,softCap));
   }
-  return softFilterSun(map,c,g,r,spin,full);
+  return softFilterSun(map,texSize,c,g,r,spin,full);
 }
 // Perspective (spot): the penumbra at the receiver is
 // size*(dr-db)/db wide, a fraction size/(2 tan(half fov)) per unit of
 // (1/db-1/dr) of the map.
 float perspShadow(highp sampler2D map,vec3 c,vec2 g,float k,float minTexels,bool full,vec2 range){
   vec2 spin=softSpinAt();
+  ivec2 texSize=textureSize(map,0);
   float dr=softLinear(c.z,range);
-  float r=minTexels/float(textureSize(map,0).x);
+  float r=minTexels/float(texSize.x);
   if(k>0.){
     float sr=min(.5*k*2.33/dr,.05);
     float d0=texture(map,c.xy).r,b0=step(d0,c.z),sum=b0*softLinear(d0,range),n=b0;
@@ -140,7 +142,7 @@ float perspShadow(highp sampler2D map,vec3 c,vec2 g,float k,float minTexels,bool
     float db=sum/n;
     r=clamp(.5*k*(dr-db)/(db*dr),r,max(r,.05));
   }
-  return softFilter(map,c,g,r,spin,full);
+  return softFilter(map,texSize,c,g,r,spin,full);
 }
 #endif
 `
@@ -201,8 +203,7 @@ export function softShadowMap(light:DirectionalLight|SpotLight){
   depth.format=DepthFormat
   depth.compareFunction=null
   depth.minFilter=depth.magFilter=NearestFilter
-  shadow.map=new WebGLRenderTarget(x,y)
-  shadow.map.depthTexture=depth
+  shadow.map=new WebGLRenderTarget(x,y,{format:RedFormat,depthTexture:depth})
   shadow.map.texture.name=light.name+'.shadowMap'
   shadow.camera.updateProjectionMatrix()
   if((light as SpotLight).isSpotLight)configureSpot(light as SpotLight)

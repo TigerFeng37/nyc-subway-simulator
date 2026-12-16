@@ -134,11 +134,10 @@ export const resolveScreenReflections=/* glsl */`
   uniform sampler2D reflections;
   uniform highp sampler2D receiverZ;
   uniform bool useReflections;
-  vec3 withReflections(vec3 hdr,vec2 tc){
+  vec3 withReflections(vec3 hdr,vec2 tc,float front){
     vec4 hit=textureLod(reflections,tc,0.);
     if(hit.a<=.001)return hdr;
     float surface=eyeDepth(textureLod(receiverZ,tc,0.).r);
-    float front=eyeDepth(rawDepth(tc));
     float visible=1.-smoothstep(.001,.012,(surface-front)/(1.+front));
     vec2 px=1./vec2(textureSize(reflections,0));
     vec4 nearby=.25*(textureLod(reflections,tc+vec2(px.x,0.),0.)+textureLod(reflections,tc-vec2(px.x,0.),0.)+

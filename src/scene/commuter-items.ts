@@ -71,6 +71,20 @@ const matrix=new T.Matrix4(),item=new T.Matrix4()
 const fabric=[0x847969,0xf2ebdd,0x42444b,0x48637f,0x734843,0x516043]
 const color=new T.Color()
 
+/** Upload only the active prefix of dynamic instanced attributes. */
+export function uploadInstances(b:T.InstancedMesh){
+  b.visible=b.count>0
+  if(!b.visible)return
+  b.instanceMatrix.clearUpdateRanges()
+  b.instanceMatrix.addUpdateRange(0,b.count*16)
+  b.instanceMatrix.needsUpdate=true
+  if(b.instanceColor){
+    b.instanceColor.clearUpdateRanges()
+    b.instanceColor.addUpdateRange(0,b.count*3)
+    b.instanceColor.needsUpdate=true
+  }
+}
+
 /** Small items follow posed wrists and head joints, never the camera. */
 export class CommuterItems{
   private finish=new T.MeshStandardMaterial({roughness:.64,vertexColors:true})
@@ -116,13 +130,7 @@ export class CommuterItems{
       this.phones.setMatrixAt(this.phones.count++,matrix.multiplyMatrices(world,item))
     }
   }
-  end(){
-    for(const b of this.all){
-      b.visible=!!b.count
-      if(b.count)b.instanceMatrix.needsUpdate=true
-      if(b.instanceColor)b.instanceColor.needsUpdate=true
-    }
-  }
+  end(){for(const b of this.all)uploadInstances(b)}
   dispose(){
     for(const b of this.all){b.geometry.dispose();b.dispose()}
     this.finish.dispose()

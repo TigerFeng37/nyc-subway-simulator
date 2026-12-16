@@ -53,8 +53,10 @@ test('NYC underground rail seats leave the trough open and support the rail feet
   plates.getMatrixAt(0,close)
   assert.ok(pose.equals(close))
   assert.ok(plates.geometry.index.count>far.index.count)
+  assert.equal(plates.castShadow,false)
   railDetail(b,false)
   assert.equal(plates.geometry,far)
+  assert.equal(plates.castShadow,false)
 })
 
 for(const deck of [true,false])test('NYC '+(deck?'elevated':'ballasted')+' track retains full-width timber',t=>{

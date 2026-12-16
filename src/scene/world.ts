@@ -341,6 +341,8 @@ export class RailWorld {
     this.advance()
     this.releaseSaloonPaint()
     this.locate()
+    for(const car of this.train.cars)car.updateMatrixWorld()
+    this.train.updateDetail(this.camera.position)
     this.updateCommuters()
     this.lights(false)
     progress('Preparing lights and reflections')
@@ -470,6 +472,8 @@ export class RailWorld {
   async prepareCityHall(){
     this.advance()
     this.locate()
+    for(const car of this.train.cars)car.updateMatrixWorld()
+    this.train.updateDetail(this.camera.position)
     this.lights(false)
     await this.film.prepare(this.scene,this.camera)
     if(!this.closed)this.render()
@@ -523,11 +527,7 @@ export class RailWorld {
     this.scene.add(...this.train.cars)
     for(const car of this.train.cars){
       car.traverse(o=>{
-        if(o instanceof T.Mesh){
-          softenShadowBoundary(o.material,undefined,'1.',false)
-          o.castShadow=!o.material.transparent
-          o.receiveShadow=true
-        }
+        if(o instanceof T.Mesh)softenShadowBoundary(o.material,undefined,'1.',false)
       })
     }
   }
@@ -582,9 +582,6 @@ export class RailWorld {
     this.train.setInteriorCar(this.car)
     if(this.mode==='window'&&sitting)this.switchTo('passenger')
     this.sitting=sitting;this.walkZ=undefined;this.seat=0;this.windowHeight=1.4;this.rot={x:0,y:0}
-    this.train.cars[this.car].traverse(o=>{
-      if(o instanceof T.Mesh){o.castShadow=!o.material.transparent;o.receiveShadow=true}
-    })
   }
   get canWalk(){
     return this.mode==='platform'&&!this.sim.cityHall&&(this.sim.onFoot||this.sim.stopped)
@@ -1191,7 +1188,7 @@ export class RailWorld {
       if(this.parallel)this.spillTrain(this.parallel.consist)
       this.adjacent?.eachTrain(this.spillTrain)
     }
-    windowSpill.update(this.spillBuffer,this.camera.position,strength,prefs.quality!=='low')
+    windowSpill.update(this.spillBuffer,this.camera.position,strength,prefs.quality!=='low',this.camera)
     this.kit.structureLight?.update(this.renderer,this.scene,this.camera.position,this.sunDir,
       daylight*smoothstep(0,.15,sun.direct),useAmbientOcclusion(prefs,this.resolution.scale)?daylight*light:0,
       prefs.quality==='high',exterior)
@@ -1468,6 +1465,10 @@ export class RailWorld {
     this.variants.update(performance.now(),this.camera,this.litGroups??=[[this.lamp,this.fill],[this.bounce],this.dots],this.litWant)
   }
   private draw(){
+    this.train.updateDetail(this.camera.position)
+    this.traffic?.updateDetail(this.camera.position)
+    this.parallel?.updateDetail(this.camera.position)
+    this.adjacent?.updateDetail(this.camera.position)
     this.lights()
     this.litVariants()
     this.updateCommuters()
@@ -1478,10 +1479,6 @@ export class RailWorld {
     this.motes.update((now-this.motesAt)/1e3,this.camera,{density:this.dust,enabled:this.dustTier.motes,speed:this.sim.speed,
       wake:1-smoothstep(10,45,this.traffic?.passingGap(camd)??Infinity),spot:this.lamp})
     this.motesAt=now
-    this.train.updateDetail(this.camera.position)
-    this.traffic?.updateDetail(this.camera.position)
-    this.parallel?.updateDetail(this.camera.position)
-    this.adjacent?.updateDetail(this.camera.position)
     this.renderer.info.reset()
     this.updateReflections()
     const loop=this.sim.cityHall

@@ -10,7 +10,7 @@ type SurfacePoint=[point:T.Vector3,u:number,v:number,brightness?:number]
 export type Instance=[T.Matrix4,T.Color]
 type Buffer={p:number[],uv:number[],c:number[],i:number[]}
 type Projection=(d:number,x:number,p:Frame)=>[u:number,v:number]
-type Collection={shape:T.BufferGeometry;material:T.Material;instances:Instance[]}
+type Collection={shape:T.BufferGeometry;material:T.Material;matrices:number[];colors:number[]}
 const white=new T.Color(0xffffff)
 const yAxis=new T.Vector3(0,1,0)
 const unitBox=new T.BoxGeometry()
@@ -19,7 +19,11 @@ const unitPillar=new T.CylinderGeometry(.5,.5,1,28,1)
 // A shallow hemisphere. Its flat back sits flush against a flange.
 const rivetHead=new T.SphereGeometry(1,6,2,0,2*PI,0,HALF).rotateZ(-HALF)
 const unitPlane=new T.PlaneGeometry()
-const tmp=new T.Object3D(),quat=new T.Quaternion(),axis=new T.Vector3(),tmpVec=new T.Vector3(),tmpScale=new T.Vector3()
+const tmp=new T.Object3D(),quat=new T.Quaternion(),axis=new T.Vector3(),tmpVec=new T.Vector3(),tmpScale=new T.Vector3(),tmpMat=new T.Matrix4(),tmpColor=new T.Color()
+function* iterInstances(matrices:number[],colors:number[]):Generator<Instance>{
+  for(let i=0,j=0;i<matrices.length;i+=16,j+=3)
+    yield [new T.Matrix4().fromArray(matrices,i),new T.Color(colors[j],colors[j+1],colors[j+2])]
+}
 export function random(seed:number){
   let n=seed|0
   return ()=>((n=(Math.imul(n,1664525)+1013904223)|0)>>>0)/4294967296
@@ -97,10 +101,16 @@ export class Batch{
     const hash=shape.id+'-'+key
     let col=this.collections.get(hash)
     if(!col){
-      col={shape,material:this.kit.material(key),instances:[]}
+      col={shape,material:this.kit.material(key),matrices:[],colors:[]}
       this.collections.set(hash,col)
     }
-    col.instances.push([matrix.clone(),new T.Color(color)])
+    const e=matrix.elements
+    col.matrices.push(
+      e[0],e[1],e[2],e[3],e[4],e[5],e[6],e[7],
+      e[8],e[9],e[10],e[11],e[12],e[13],e[14],e[15]
+    )
+    tmpColor.set(color)
+    col.colors.push(tmpColor.r,tmpColor.g,tmpColor.b)
   }
   box(key:string,d:number,x:number,y:number,w:number,h:number,l:number,c:Shade=white,ry=0,rx=0,rz=0){
     this.place(unitBox,key,d,x,y,w,h,l,c,ry,rx,rz)
@@ -121,8 +131,8 @@ export class Batch{
   // Let late fittings clear the signs and piers already in this batch.
   // Inspect the original transforms before finish() uploads the instances.
   *panels(){
-    for(const {shape,instances} of this.collections.values()){
-      if(shape===unitPlane||shape===unitBox)yield {flat:shape===unitPlane,instances}
+    for(const {shape,matrices,colors} of this.collections.values()){
+      if(shape===unitPlane||shape===unitBox)yield {flat:shape===unitPlane,instances:iterInstances(matrices,colors)}
     }
   }
   rod(key:string,a:T.Vector3,b:T.Vector3,r:number,color:Shade=white,width=0){
@@ -131,7 +141,7 @@ export class Batch{
     quat.setFromUnitVectors(yAxis,axis.normalize())
     tmpVec.addVectors(a,b).multiplyScalar(.5)
     tmpScale.set(width||2*r,len,2*r)
-    this.add(width?unitBox:unitTube,key,new T.Matrix4().compose(tmpVec,quat,tmpScale),color)
+    this.add(width?unitBox:unitTube,key,tmpMat.compose(tmpVec,quat,tmpScale),color)
   }
   pipe(key:string,start:number,end:number,x:number,y:number,r:number,color:Shade=white){
     this.rod(key,this.coord(start,x,y),this.coord(end,x,y),r,color)
@@ -188,12 +198,14 @@ export class Batch{
   finish(outdoor=false){
     const light=this.kit.structureLight
     light?.batches.add(this.group)
-    for(const {shape,material,instances} of this.collections.values()){
+    for(const {shape,material,matrices,colors} of this.collections.values()){
       softenShadowBoundary(material,light)
-      const mesh=new T.InstancedMesh(shape,material,instances.length)
+      const mesh=new T.InstancedMesh(shape,material,colors.length/3)
       mesh.receiveShadow=material instanceof T.MeshStandardMaterial
-      mesh.castShadow=mesh.receiveShadow&&!material.transparent
-      instances.forEach(([m,c],idx)=>{mesh.setMatrixAt(idx,m);mesh.setColorAt(idx,c)})
+      mesh.castShadow=mesh.receiveShadow&&!material.transparent&&shape!==rivetHead&&material.name!=='nyc-fastener'
+      mesh.instanceMatrix.array.set(matrices)
+      mesh.instanceMatrix.needsUpdate=true
+      mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3)
       mesh.computeBoundingSphere()
       this.instances.push(mesh)
       this.group.add(mesh)

@@ -244,3 +244,73 @@ test('short movements reproject a ground reflection with the oblique depth and l
   view.dispose()
   assert.equal(view.depth.value,null)
 })
+
+test('polishedFloor caches horizontal height spans and invalidates on geometry mutations',t=>{
+  const room=new T.Group()
+  const tile=new T.Mesh(new T.PlaneGeometry(2,2,4,4).rotateX(-Math.PI/2),new T.MeshStandardMaterial({name:'nyct-paver'}))
+  room.add(tile)
+  assert.equal(polishedFloor(room,0),true)
+  assert.equal(polishedFloor(room,.2),false)
+
+  const getY=t.mock.method(tile.geometry.attributes.position,'getY')
+  assert.equal(polishedFloor(room,0),true)
+  assert.equal(polishedFloor(room,.089),true)
+  assert.equal(polishedFloor(room,.091),false)
+  assert.equal(getY.mock.callCount(),0,'subsequent calls reuse cached floor spans')
+
+  // In-place array write without needsUpdate stays cached; bumping version invalidates.
+  const pos=tile.geometry.attributes.position
+  for(let i=0;i<pos.count;i++)pos.setY(i,4)
+  assert.equal(polishedFloor(room,0),true)
+  assert.equal(polishedFloor(room,4),false)
+  pos.needsUpdate=true
+  assert.equal(polishedFloor(room,0),false)
+  assert.equal(polishedFloor(room,4),true)
+  assert.ok(getY.mock.callCount()>0)
+
+  // Normal mutation alone invalidates even when position.version is unchanged.
+  const norm=tile.geometry.attributes.normal
+  for(let i=0;i<norm.count;i++)norm.setXYZ(i,0,0,1)
+  norm.needsUpdate=true
+  assert.equal(polishedFloor(room,4),false)
+
+  // Replacing the position attribute invalidates even at version 0.
+  for(let i=0;i<norm.count;i++)norm.setXYZ(i,0,1,0)
+  norm.needsUpdate=true
+  const nextPos=new T.BufferAttribute(new Float32Array(pos.array.length),3)
+  for(let i=0;i<nextPos.count;i++)nextPos.setY(i,7.5)
+  tile.geometry.setAttribute('position',nextPos)
+  assert.equal(polishedFloor(room,4),false)
+  assert.equal(polishedFloor(room,7.5),true)
+
+  // Interleaved attributes track data.version across cache hits and mutations.
+  const interleaved=new T.InterleavedBuffer(new Float32Array([0,1.5,0,0,1,0, 1,1.5,0,0,1,0]),6)
+  const slab=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({name:'nyct-granite'}))
+  slab.geometry.setAttribute('position',new T.InterleavedBufferAttribute(interleaved,3,0))
+  slab.geometry.setAttribute('normal',new T.InterleavedBufferAttribute(interleaved,3,3))
+  const group=new T.Group().add(slab)
+  assert.equal(polishedFloor(group,1.5),true)
+  const igy=t.mock.method(slab.geometry.attributes.position,'getY')
+  assert.equal(polishedFloor(group,1.5),true)
+  assert.equal(igy.mock.callCount(),0)
+  interleaved.array[1]=interleaved.array[7]=6.2
+  interleaved.needsUpdate=true
+  assert.equal(polishedFloor(group,1.5),false)
+  assert.equal(polishedFloor(group,6.2),true)
+
+  // Merged ramp spans and disjoint gap-separated levels match vertex-by-vertex check.
+  const ys=[0,.1,.2,.38,2,2.18,5,5,5]
+  const pts=new Float32Array(ys.length*3),nrms=new Float32Array(ys.length*3)
+  for(let i=0;i<ys.length;i++){pts[i*3+1]=ys[i];nrms[i*3+1]=1}
+  const mixed=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({name:'tile'}))
+  mixed.geometry.setAttribute('position',new T.BufferAttribute(pts,3))
+  mixed.geometry.setAttribute('normal',new T.BufferAttribute(nrms,3))
+  const mixedPos=mixed.geometry.attributes.position,mixedNorm=mixed.geometry.attributes.normal
+  const mixedGroup=new T.Group().add(mixed)
+  for(const h of [-.095,-.09,-.089,0,.089,.09,.095,.15,.289,.29,.295,.38,.47,1.91,2.09,2.18,2.27,4.91,5,5.09]){
+    let expected=false
+    for(let i=0;i<mixedPos.count;i++)
+      if(Math.abs(mixedPos.getY(i)-h)<.09&&Math.abs(mixedNorm.getY(i))>.9){expected=true;break}
+    assert.equal(polishedFloor(mixedGroup,h),expected,'equivalence at height '+h)
+  }
+})

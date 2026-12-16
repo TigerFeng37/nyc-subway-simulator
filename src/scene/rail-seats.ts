@@ -262,10 +262,10 @@ export function railDetail(b:Batch,close:boolean){
   let meshes=fittings.get(b)
   if(!meshes){
     meshes=b.group.children.filter((m):m is T.InstancedMesh=>m instanceof T.InstancedMesh&&
-      (m.geometry===distant||m.geometry===shoreStone.near||closeOnly(m.geometry)))
+      (m.geometry===distant||m.geometry===near||m.geometry===shoreStone.near||closeOnly(m.geometry)))
     // Low relief details receive shadows from the train, ties and city
     // without adding extra draws to the sun and headlight shadow maps.
-    for(const mesh of meshes)if(closeOnly(mesh.geometry))mesh.castShadow=false
+    for(const mesh of meshes)if(closeOnly(mesh.geometry)||mesh.geometry===distant||mesh.geometry===near)mesh.castShadow=false
     fittings.set(b,meshes)
   }
   for(const mesh of meshes){
