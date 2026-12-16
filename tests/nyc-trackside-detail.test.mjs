@@ -100,7 +100,7 @@ test('elevated walk planks are staggered over supports and continue across a str
 test('cut panels, brackets and cable sweeps clear both running envelopes and share weather maps',t=>{
   const kit=surface(t)
   const maps=m=>{
-    const shader={uniforms:{},vertexShader:'',fragmentShader:''}
+    const shader={uniforms:{},vertexShader:'',fragmentShader:'#include <lights_fragment_end>'}
     m.onBeforeCompile(shader)
     return shader.uniforms
   }

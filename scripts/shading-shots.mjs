@@ -16,6 +16,7 @@ mkdirSync(out,{recursive:true})
 // Scenarios: 7 train elevated at 74 St-Broadway (Roosevelt Av); underground at Grand Central on the 6.
 const base='http://127.0.0.1:'+port
 const ELEV='/?line=7&station=710&dir=1'
+const ELEV6='/?line=6&station=611&dir=1'
 const UNDER='/?line=6&station=631&dir=1'
 const shots=[
   {name:'cab-elevated-day',url:ELEV,light:'day',view:'cab'},
@@ -24,6 +25,11 @@ const shots=[
   {name:'cab-underground',url:UNDER,light:'day',view:'cab'},
   {name:'cab-elevated-night',url:ELEV,light:'night',view:'cab'},
   {name:'exterior-elevated-night',url:ELEV,light:'night',view:'exterior',reuse:true},
+  {name:'exterior-elevated-night-low',url:ELEV,light:'night',view:'exterior',quality:'low'},
+  {name:'platform-elevated-night',url:ELEV,light:'night',view:'platform'},
+  {name:'platform-underground',url:UNDER,light:'night',view:'platform'},
+  {name:'exterior-elevated6-night',url:ELEV6,light:'night',view:'exterior'},
+  {name:'exterior-underground',url:UNDER,light:'night',view:'exterior'},
 ].filter(s=>!only||s.name===only||(s.reuse&&only===s.name))
 
 const server=await createServer({configFile:false,root,logLevel:'warn',server:{host:'127.0.0.1',port,strictPort:true}})
@@ -34,22 +40,22 @@ try{
   try{browser=await chromium.launch({channel:'chrome',headless:true,args})}
   catch(e){console.warn('Chrome unavailable, using bundled chromium:',e.message.split('\n')[0]);browser=await chromium.launch({headless:true,args})}
   let context,page,current
-  const fresh=async light=>{
+  const fresh=async(light,quality)=>{
     await context?.close()
     context=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1,locale:'en-US',timezoneId:'America/New_York'})
-    await context.addInitScript(light=>{
+    await context.addInitScript(([light,quality])=>{
       localStorage.setItem('ts:language:v1','en')
-      localStorage.setItem('ts:prefs:v1',JSON.stringify({quality:'high',ambientOcclusion:'on',light,muted:true,announcements:false,shake:false,assist:false}))
-    },light)
+      localStorage.setItem('ts:prefs:v1',JSON.stringify({quality,ambientOcclusion:'on',light,muted:true,announcements:false,shake:false,assist:false}))
+    },[light,quality])
     page=await context.newPage()
     page.on('pageerror',e=>console.warn('pageerror:',e.message))
     page.on('console',m=>{if(m.type()==='error')console.warn('console.error:',m.text().slice(0,300))})
   }
   for(const s of shots){
     const t0=Date.now()
-    const key=s.url+'|'+s.light
+    const key=s.url+'|'+s.light+'|'+(s.quality||'high')
     if(!(s.reuse&&current===key)){
-      await fresh(s.light)
+      await fresh(s.light,s.quality||'high')
       await page.goto(base+s.url,{waitUntil:'domcontentloaded'})
       await page.waitForSelector('#card',{timeout:60000})
       await page.locator('[data-do="drive"]:visible').first().click()
