@@ -4,7 +4,7 @@
 import {mix} from '../lines.ts'
 import {type Batch,HALF} from './geometry.ts'
 import {slab} from './nyc-cut-cover.ts'
-import {runningSurface} from './rail-seats.ts'
+import {weatheredRail} from './rail-oxide.ts'
 
 export type Axis=(d:number)=>number
 const steel=0x48504d,sides=[-1,1]
@@ -64,7 +64,7 @@ export function darkRoad(b:Batch,a:number,z:number,x:Axis){
   for(const k of sides){
     const u=k*gauge
     b.sweep('grime',a,z,[[u-.23,-.385],[u-.14,-.16],[u+.14,-.16],[u+.23,-.385]],0x68635e,2.1,2.5,x)
-    b.sweep('column',a,z,[[u-.03,-.16],[u-.03,-.012],[u+.03,-.012],[u+.03,-.16]],0x755742,1,2.5,x)
-    b.sweep(runningSurface(b.kit),a,z,[[u-.034,-.016],[u-.031,0],[u+.031,0],[u+.034,-.016]],0xa7a5a3,1,2.5,x)
+    b.sweep(weatheredRail(b.kit),a,z,[[u-.03,-.16],[u-.03,-.012],[u+.03,-.012],[u+.03,-.16]],0xc2a995,1,2.5,x)
+    b.sweep(weatheredRail(b.kit),a,z,[[u-.034,-.016],[u-.031,0],[u+.031,0],[u+.034,-.016]],0xffffff,1,2.5,x)
   }
 }

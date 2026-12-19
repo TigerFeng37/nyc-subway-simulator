@@ -126,8 +126,8 @@ export function provisions(c:Course){
         add('atlantic',1,-41,-1,3.82)
         break
       case '250':
-        // This portion of Eastern Parkway has one direction per level.
-        if(r==='3'||r==='4')add('utica',dir,0,53)
+        // Both levels have an unlaid branch south of the local road.
+        if(r==='3'||r==='4')add('utica',1,0,53)
         break
       case 'R36':
         // The other two stubs are on the West End approach beyond the
@@ -143,7 +143,7 @@ export function provisions(c:Course){
         add('bay-ridge',-1,-257.6,-211.88,7.72)
         break
       case 'R27':
-        if(r==='R')for(const s of [-1,1])add('whitehall',s,58,139,3.89)
+        for(const s of [-1,1])add('whitehall',s,58,139,3.89)
         break
     }
   }

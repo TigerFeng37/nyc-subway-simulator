@@ -47,7 +47,7 @@ export function ferryLeads(b:Batch,q:Box,a:number,z:number,roof:number,draw:(x:A
       if(!switches)continue
       const other=()=>axis()-k*2*pitch
       turnoutGear(b,a,z,Math.min(start,fork),Math.max(start,fork),
-        k>0?axis:other,k>0?other:axis,x,k>0,k<0,false)
+        k>0?axis:other,k>0?other:axis,x,k>0,k<0,false,'disused')
     }
     if(switches){
       grid(a,z,.625,d=>{

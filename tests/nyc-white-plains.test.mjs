@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {Vector3,Raycaster} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {railElevation} from '../src/nyc-trackwork.ts'
 import {trackOffsets,oppositeOffset} from '../src/union.ts'
 import {trackSection} from '../src/scene/way.ts'
@@ -22,7 +22,7 @@ function sample(c,kit,d,check){
   try{
     b.group.updateMatrixWorld(true)
     const solid=b.group.children.filter(m=>!m.material.transparent)
-    const chrome=solid.filter(m=>m.material.name==='chrome')
+    const surfaces=solid.filter(isRailSurface)
     const clear=(x,y,label)=>{
       const start=b.coord(d-2.31,x(d-2.31),y(d-2.31))
       const end=b.coord(d+2.31,x(d+2.31),y(d+2.31)).sub(start)
@@ -32,7 +32,7 @@ function sample(c,kit,d,check){
     const rail=(x,h=0)=>{
       for(const s of [-1,1]){
         const start=b.coord(d,x+s*(c.line.train.gauge+.068)*.5,h+.23)
-        const hit=new Raycaster(start,new Vector3(0,-1,0),.175,.285).intersectObjects(chrome)[0]
+        const hit=new Raycaster(start,new Vector3(0,-1,0),.175,.285).intersectObjects(surfaces)[0]
         assert.ok(hit,[c.line.code,c.dir,d,x,h,s].join(' '))
       }
     }

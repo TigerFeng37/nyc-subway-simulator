@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {Vector3,Raycaster} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {railElevation} from '../src/nyc-trackwork.ts'
 import {yard,courseX,p3,pm,paths,pwForks,east,roadY,yardHeight} from '../src/nyc-westchester-yard.ts'
 import {streetHeight} from '../src/nyc-land.ts'
@@ -60,7 +60,7 @@ for(const k of [1,-1]){
       try{
         b.group.updateMatrixWorld(true)
         const visible=b.group.children.filter(m=>!m.material.transparent)
-        const surfaces=visible.filter(m=>m.material.name==='chrome'||m.material.name==='steel')
+        const surfaces=visible.filter(m=>isRailSurface(m)||m.material.name==='steel')
         function railheads(f,name){
           for(const s of [-1,1]){
             const start=new Vector3(f.x-f.dz*s*gauge,f.y+.23,f.z+f.dx*s*gauge)

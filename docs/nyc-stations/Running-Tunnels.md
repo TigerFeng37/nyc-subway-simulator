@@ -6,4 +6,6 @@ The game uses this construction family between open station boxes. Frame spacing
 
 The wet concrete, iron and bench surfaces use the game's scanned materials with a common procedural map for rust, damp patches and mineral deposits. Its coordinates follow track distance across streaming boundaries. Round linings and their light sources follow the radius of each crossing. Adjacent tracks remain visible for 62 m inside the portals. Behind the dividing walls the renderer omits their track hardware and shells. The track and traffic models retain all routes.
 
+At 96 St on Second Avenue and 34 St–Hudson Yards, the approach scissors sit in a single two-track chamber. The model leaves 12 m between the outer switch and the twin tunnel mouths. The track spacing reaches its final value before the portals, so the two diagonal routes clear the dividing wall in either direction. These distances are layout estimates.
+
 For a visual check compare the Lexington Avenue local and the Eighth Avenue express between stations. Check the lower centre of the picture for moving highlights in the drain and the outer edges for braces intersecting the car. Compare Montague Street's iron ribs with the newer lining on Second Avenue and the repaired bench in the Canarsie tubes. Test both directions at the open ends of a crossing.

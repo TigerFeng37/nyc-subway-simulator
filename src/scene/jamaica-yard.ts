@@ -33,7 +33,7 @@ function branching(b:Batch,a:number,z:number,p:YardRamp,row:Row,draw:Draw){
       const stock=(d:number)=>row(d)[i],from=entering?stock:center,to=entering?center:stock
       const path=(d:number)=>mix(from(d),to(d),pointProgress(p,d))
       draw(path,0,true)
-      turnoutGear(b,a,z,p.a,p.z,from,to,path,entering,!entering)
+      turnoutGear(b,a,z,p.a,p.z,from,to,path,entering,!entering,true,'service')
     }
   }
 }

@@ -4,6 +4,9 @@ import * as T from 'three'
 import {rise} from '../src/scene/atlas-sas-layout.ts'
 import {stationing} from '../src/scene/union-fillers.ts'
 import {doorCentres,getTrainSpec} from '../src/train/fleet.ts'
+import {trackOffsets} from '../src/union.ts'
+import {terminalPlan} from '../src/scene/nyc-terminal-plan.ts'
+import {trackSection} from '../src/scene/way.ts'
 
 import {fixture,close,traverse} from './atlas-station.mjs'
 
@@ -61,6 +64,47 @@ for(const [id,equipment] of Object.entries(halls)){
     }
   })
 }
+
+test('96 St has two continuous diagonals in the open approach with the station loaded',t=>{
+  for(const dir of [1,-1]){
+    // The station owns the diagonals. Streaming track batches own the
+    // through rails and walls, so the two groups must be checked together.
+    const {course:c,batch:b,stop}=fixture(t,'Q05','Q',dir)
+    const {k,crossings}=terminalPlan(c).ends.find(p=>p.st===stop)
+    const {a,z,i,j}=crossings.find(p=>(p.a-stop.d)*k<0)
+    const way=trackSection(c,b.kit,a-3,z+3)
+    try{
+      way.group.updateMatrixWorld(true)
+      const steel=b.group.children.filter(m=>m.material.name==='chrome'&&!m.isInstancedMesh)
+      const solids=[...b.group.children,...way.group.children].filter(m=>!m.material.transparent)
+      // Each end curve occupies 24.7% of the lead. Probe both rails
+      // through the curved switches as well as the central diamond.
+      const count=Math.ceil((z-a)/.25)
+      const samples=process.env.ATLAS_RAYS?Array.from({length:count},(_,i)=>(i+.5)/count):
+        [.03,.18,.28,.39,.5,.61,.72,.82,.97]
+      const heights=process.env.ATLAS_RAYS?[.45,2.45,3.87,4.19]:[2.45]
+      for(const ratio of samples){
+        const d=a+ratio*(z-a),xs=trackOffsets(c,d),u=Math.min(ratio,1-ratio),r=.247
+        const w=u<r?.5*u*u/(r*(1-r)):(u-.5*r)/(1-r)
+        for(const t of [w,1-w]){
+          const x=xs[i]+t*(xs[j]-xs[i])
+          for(const side of [1,-1]){
+            const pos=b.coord(d,x+side*(c.line.train.gauge+.068)/2,.5)
+            const contact=new T.Raycaster(pos,new T.Vector3(0,-1,0),0,.535).intersectObjects(steel)[0]
+            assert.ok(contact,'missing crossover rail at '+d+' / '+x)
+            close(contact.distance,.4979)
+          }
+          for(const h of heights){
+            const eye=b.coord(d,x-1.55,h),width=b.coord(d,x+1.55,h).sub(eye)
+            const ray=new T.Raycaster(eye,width.normalize(),0,3.1)
+            const hit=ray.intersectObjects(solids)[0]
+            assert.ok(!hit,'diagonal blocked at '+d+' height '+h+' by '+hit?.object.material.name)
+          }
+        }
+      }
+    }finally{way.dispose()}
+  }
+})
 
 test('Roosevelt Island paid bridge connects both sides and the seven visible motors run',t=>{
   for(const dir of [-1,1]){

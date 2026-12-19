@@ -1,6 +1,7 @@
 // East New York Yard seen from the upper Canarsie island. Grade samples
 // are NAVD88 metres on the 2013–14 survey. The six stabling tracks on
 // the roof of the depot are distinctly higher than the main storage fan.
+import {weatheredRail} from './rail-oxide.ts'
 import * as T from 'three'
 import data from '../data/nyc-broadway-junction.json' with {type:'json'}
 import {junctionStreet as datum} from '../nyc-broadway-junction.ts'
@@ -241,8 +242,8 @@ export function eastNewYorkYard(state:Plan,b:Batch){
       b.sweep(ties,0,l,[[-1.342,-.157],[1.342,-.157]],0xffffff,2.684,3.18)
       for(const s of [-1,1]){
         const x=.7515*s
-        b.sweep('steel',0,l,[[x-.068,-.143],[x-.034,0],[x+.034,0],[x+.068,-.143]],
-          over?0xab9f8a:0x867662,1,2.874)
+        b.sweep(weatheredRail(b.kit),0,l,[[x-.068,-.143],[x-.034,0],[x+.034,0],[x+.068,-.143]],
+          0xffffff,1,2.874)
         if(over)b.sweep('column',0,l,[[x-.138,-.354],[x-.138,-.934],[x+.138,-.934],[x+.138,-.354]],iron,1,3.774)
       }
       if(over&&k!==1){

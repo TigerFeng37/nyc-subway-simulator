@@ -1,3 +1,4 @@
+import {weatheredRail} from './rail-oxide.ts'
 import * as T from 'three'
 import type {Course} from '../course.ts'
 import {smoothstep} from '../lines.ts'
@@ -39,7 +40,7 @@ export function leadPath(c:Course,t:number[],top:Top){
   return {point,side}
 }
 
-const steel=0x8d908c,green=0x365954
+const green=0x365954
 export function yardLeads(b:Batch,rows:number[][],top:Top){
   const pair=rows.map(t=>leadPath(b.course,t,top))
   if(pair.length!==2)return
@@ -56,8 +57,8 @@ export function yardLeads(b:Batch,rows:number[][],top:Top){
       const u=a+(z-a)*i/count,v=a+(z-a)*(i+1)/count
       for(const k of [-1,1]){
         const x=k*(b.course.line.train.gauge+.068)*.5
-        span(b,'chrome',at(u,x,-.028),at(v,x,-.028),.071,.057,steel)
-        span(b,'steel',at(u,x,-.116),at(v,x,-.116),.058,.127,0x625751)
+        span(b,weatheredRail(b.kit),at(u,x,-.028),at(v,x,-.028),.071,.057,0xffffff)
+        span(b,weatheredRail(b.kit),at(u,x,-.116),at(v,x,-.116),.058,.127,0xc2a995)
       }
       if(!side)continue
       for(const k of [-1,1]){

@@ -1,5 +1,8 @@
 // Turnout details drawn in rail coordinates so the fasteners, long ties
 // and check rails have the same orientation as a car's wheelsets.
+import type {RailUse} from '../nyc-rail-use.ts'
+import type {DrawRail} from './way.ts'
+import {weatheredRail} from './rail-oxide.ts'
 import type {Batch} from './geometry.ts'
 import {mix} from '../lines.ts'
 import type {StationPoint} from '../nyc-station-points.ts'
@@ -7,7 +10,7 @@ import {crossingOffset,crossingReturn,pointProgress,type Crossover} from '../nyc
 
 type Shift=(d:number)=>number
 export function turnoutGear(b:Batch,start:number,end:number,lo:number,hi:number,
-                            from:Shift,to:Shift,route:Shift,lead:boolean,trail:boolean,ties=true){
+                            from:Shift,to:Shift,route:Shift,lead:boolean,trail:boolean,ties=true,use:RailUse='running'){
   const track=(b.course.line.train.gauge+.068)*.5
   for(let i=Math.ceil(start/.625);i*.625<end-1e-5;i++){
     const d=i*.625,x=from(d),y=to(d)
@@ -23,6 +26,7 @@ export function turnoutGear(b:Batch,start:number,end:number,lo:number,hi:number,
   }
   const sense=Math.sign(to((lo+hi)/2)-from((lo+hi)/2))
   const length=hi-lo
+  const check=use==='running'?'steel':weatheredRail(b.kit)
   // Flared check rails alongside the two crossings, with point motors
   // at the toe of each movable blade.
   for(const endSign of [-1,1]){
@@ -37,8 +41,8 @@ export function turnoutGear(b:Batch,start:number,end:number,lo:number,hi:number,
         const t=(d-a)/(z-a)
         return u(d)+s*(track-.123-.079*Math.max(0,1-9*Math.min(t,1-t)))
       }
-      if(z>a)b.sweep('steel',a,z,[[-.061,-.137],[-.035,-.028],[-.032,-.014],[.034,-.014],
-        [.036,-.026],[.052,-.137]],0x988877,.91,.454,shift)
+      if(z>a)b.sweep(check,a,z,[[-.061,-.137],[-.035,-.028],[-.032,-.014],[.034,-.014],
+        [.036,-.026],[.052,-.137]],use==='running'?0x988877:0xcab9a5,.91,.454,shift)
     }
     const atBlade=at(.068)
     if(atBlade<start||atBlade>=end)continue
@@ -66,12 +70,12 @@ export function crossingDetail(b:Batch,start:number,end:number,area:Crossover,dr
 }
 
 export function stationPointDetail(b:Batch,start:number,end:number,q:StationPoint,
-                                   positions:(d:number)=>number[],draw:(shift:Shift)=>void,sleepers=true){
+                                   positions:(d:number)=>number[],draw:DrawRail,sleepers=true,use:RailUse='running'){
   const connect=(i:number,j:number,ties:boolean)=>{
     const from=(d:number)=>positions(d)[i],to=(d:number)=>positions(d)[j]
     const shift=(d:number)=>mix(from(d),to(d),pointProgress(q,d))
-    draw(shift)
-    turnoutGear(b,start,end,q.a,q.z,from,to,shift,true,true,ties)
+    draw(shift,0,true,use)
+    turnoutGear(b,start,end,q.a,q.z,from,to,shift,true,true,ties,use)
   }
   connect(q.i,q.j,sleepers)
   if(!q.single)connect(q.j,q.i,false)

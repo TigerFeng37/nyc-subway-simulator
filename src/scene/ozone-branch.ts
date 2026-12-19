@@ -1,6 +1,7 @@
 // Between Liberty Avenue and Aqueduct, the former LIRR viaduct
 // approaches the active pair from the east. Positive x is west, in
 // both directions of travel and on both arms of Liberty Junction.
+import {weatheredRail} from './rail-oxide.ts'
 import type {Course,Frame} from '../course.ts'
 import {mix,smoothstep} from '../lines.ts'
 import {otherBranch,rockaway,towardsBay,type Rockaway} from '../nyc-rockaway-junction.ts'
@@ -72,9 +73,9 @@ function remnants(b:Batch,a:number,z:number){
     const axis=(u:number)=>abandonedRoad(u,i)
     for(const s of directions){
       const x=s*.7515
-      b.sweep('grime',a,last,[[x-.078,-.159],[x-.023,-.115,.57],[x-.023,-.027],
+      b.sweep(weatheredRail(b.kit),a,last,[[x-.078,-.159],[x-.023,-.115,.57],[x-.023,-.027],
         [x-.036,-.016],[x-.035,0],[x+.035,0],[x+.036,-.016],[x+.022,-.027,.62],
-        [x+.022,-.115],[x+.077,-.159]],oxide,1.59,3.47,axis)
+        [x+.022,-.115],[x+.077,-.159]],0xdab9a0,1,3.47,axis)
     }
     interval(a,last,.657,(u,j)=>{
       const rng=random(113621+j*73+i*3273),x=axis(u)

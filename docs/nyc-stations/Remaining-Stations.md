@@ -23,7 +23,7 @@ The order combines weekday entries, what a rider sees from the train and how muc
 | 7 | Grand St · Chrystie Street (B D) | 19,015 | Fit the existing mezzanine at Grand and Chrystie to the two side platforms and their shared stair landing. |
 | 8 | 23 St · Eighth Avenue (C E) | 18,179 | Keep the 23 Street underpass open and the 25 Street connection closed on Eighth Avenue. |
 | 9 | Bowling Green (4 5) | 16,833 | Connect the asymmetric platforms through the lower room. Keep the former shuttle area separate from the active passenger path. |
-| 10 | Canal St · Eighth Avenue (A C E) | 15,034 | Map the stairs around the two IND islands and check the approach towards Chambers Street. Keep this distinct from the Canal Street complex east of here. |
+| 10 | Canal St · Eighth Avenue (A C E) | 15,034 | Map the stairs around the two IND islands. Keep the [different boarding edges for the C](Track-Map.md#comparing-services-on-the-same-tracks) on the way to and from Chambers Street. |
 
 ## Follow-ups at already modeled stations
 
@@ -34,10 +34,9 @@ The following locations already have dedicated features. Keep street scenery, PA
 | 1 | [Times Square–Port Authority](Times-Square.md) and [Bryant Park](42-Street-Shuttle.md) | Operate the in-station lifts, verify the paid route between levels and review the two ends of the shuttle passage. |
 | 2 | [Atlantic Avenue–Barclays Center](Atlantic-Avenue.md) | The three platform groups are connected on foot. Put working cars in the six platform shafts and verify the trip between the IRT, Pacific Street and Brighton levels. |
 | 3 | [South Ferry–Whitehall](Lower-Manhattan.md) | Check step-free routes between levels and the transfer to the Broadway platforms. |
-| 4 | [Columbus Circle](Columbus-Circle.md) to Seventh Avenue | Resolve the simplified four-to-six-track split south of the station. The five northern diagonals are in place. |
-| 5 | [Grand Central](Grand-Central.md), [Herald Square](Herald-Square.md) and [Court Square](Court-Square.md) | Refine the shuttle connection and mezzanine artwork, smaller works along the ramps, and the present ramp geometry at Court Square. |
-| 6 | [Howard Beach–JFK](Outdoor-Stations.md), [Broad Channel](Broad-Channel.md) and Hammels Wye | Inspect the AirTrain-facing passage and branch geometry together. Howard Beach has a dedicated bridge. Broad Channel still uses shared platform access and appears below. |
-| 7 | [Central Park West and 145 Street](Stacked-Platforms.md) | Compare the finishes at 72, 81, 86, 96 and 103 Streets with photographs. Review the transfer surfaces at 145 Street. The stacked track levels already exist. |
+| 4 | [Grand Central](Grand-Central.md), [Herald Square](Herald-Square.md) and [Court Square](Court-Square.md) | Refine the shuttle connection and mezzanine artwork, smaller works along the ramps, and the present ramp geometry at Court Square. |
+| 5 | [Howard Beach–JFK](Outdoor-Stations.md), [Broad Channel](Broad-Channel.md) and Hammels Wye | Inspect the AirTrain-facing passage and branch geometry together. Howard Beach has a dedicated bridge. Broad Channel still uses shared platform access and appears below. |
+| 6 | [Central Park West and 145 Street](Stacked-Platforms.md) | Compare the finishes at 72, 81, 86, 96 and 103 Streets with photographs. Review the transfer surfaces at 145 Street. The stacked track levels already exist. |
 
 ## All 157 by borough and line
 

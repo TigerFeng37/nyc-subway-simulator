@@ -1,6 +1,7 @@
 // At Canarsie the diagonal through the paved area is a survivor of a
 // larger fan. It diverges from the east ladder, not the passenger line.
 // Local u runs south and w east from Rockaway Parkway (see survey).
+import {weatheredRail} from './rail-oxide.ts'
 import {Vector3} from 'three'
 import survey from '../data/nyc-canarsie-yard.json' with {type:'json'}
 import {ayToe,oldSpur} from '../nyc-canarsie-yard.ts'
@@ -98,8 +99,8 @@ function road(b:Batch,line:Alignment,spur:boolean,ties:string){
     b.sweep(ties,0,spur?45:end,[[-1.342,-.15],[1.342,-.15]],0xffffff,2.684,1.943)
     for(const side of [-1,1]){
       const x=.7515*side
-      b.sweep(spur?'grime':'steel',0,end,[[x-.055,-.15],[x-.034,-.015],[x-.033,0],
-        [x+.033,0],[x+.034,-.015],[x+.055,-.15]],spur?0x8f6544:0x927d66,1.49,1.52)
+      b.sweep(weatheredRail(b.kit),0,end,[[x-.055,-.15],[x-.034,-.015],[x-.033,0],
+        [x+.033,0],[x+.034,-.015],[x+.055,-.15]],spur?0xdab9a0:0xffffff,1,1.52)
     }
     if(spur){
       const apron=b.kit.has('asphalt')?'asphalt':'bed'

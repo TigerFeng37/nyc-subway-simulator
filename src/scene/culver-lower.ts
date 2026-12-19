@@ -1,6 +1,7 @@
 // The passenger eye stays on the West End islands. Each opening is
 // a genuine well through the deck, with a closed gate at either end.
 // There is no landing registered on the lower level.
+import {weatheredRail} from './rail-oxide.ts'
 import {culver} from '../nyc-culver.ts'
 import type {BayContext} from './nyc-bay.ts'
 import {HALF,PI,random,tint,type Batch} from './geometry.ts'
@@ -106,7 +107,7 @@ export function lowerCulver(ctx:BayContext){
   }
   for(const s of sides){
     const u=x+s*(b.course.line.train.gauge+.068)*.5
-    b.sweep('steel',a,z,[[u-.048,y-.16],[u-.034,y],[u+.034,y],[u+.048,y-.16]],0x574438,.84)
+    b.sweep(weatheredRail(b.kit),a,z,[[u-.048,y-.16],[u-.034,y],[u+.034,y],[u+.048,y-.16]],0xdab9a0)
   }
   for(let d=a+.23;d<z;d+=.625)b.box('sleeper',d,x,y-.24,2.73,.168,.202,0x392e25)
   const end=ctx.north>0?a:z

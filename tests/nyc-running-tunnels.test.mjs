@@ -9,8 +9,11 @@ import {proportions,runningLight} from '../src/scene/tunnels.ts'
 import {archDepth,bay,drop,frameStyle,hangerPitch,hangerStart} from '../src/scene/nyc-cut-cover.ts'
 import {tunnelFinish} from '../src/scene/nyc-tunnel-finish.ts'
 import {portalView} from '../src/scene/nyc-bore.ts'
+import {terminalPlan} from '../src/scene/nyc-terminal-plan.ts'
 
-const samples=[['6',21614],['R',17886],['A',13050],['R',23132],['Q',1298],['L',3115]]
+// The six single bores at 13050 m use their own wall and lighting plan.
+// Sample the ordinary IND construction after the Sixth Avenue fork.
+const samples=[['6',21614],['R',17886],['A',13332],['R',23132],['Q',1298],['L',3115]]
 const find=(b,name)=>b.group.children.filter(m=>m.material.name===name)
 const ray=(b,from,to,meshes)=>{
   const eye=b.coord(...from),delta=b.coord(...to).sub(eye)
@@ -106,6 +109,39 @@ test('adjacent rails reach the visible portal and are omitted only behind the wa
       }
       b.dispose()
     }
+  }
+})
+
+test('96 St and Hudson Yards keep both switch ends and the diamond clear of the twin bores',t=>{
+  const kit=mockKit(t)
+  for(const route of ['Q','7','7X'])for(const dir of [1,-1]){
+    const c=course(route,dir),id=route==='Q'?'Q05':'726'
+    const {st,k,crossings}=terminalPlan(c).ends.find(q=>q.id===id)
+    const {a,z,single}=crossings.find(x=>(x.a-st.d)*k<0)
+    assert.equal(single,false)
+    const tube=tubeSections(c).find(p=>p.key.split('/').includes(id))
+    const mouth=k<0?tube.from:tube.to
+    const b=trackSection(c,kit,Math.min(a,mouth)-3,Math.max(z,mouth)+3)
+    b.group.updateMatrixWorld(true)
+    const solids=b.group.children.filter(m=>!m.material.transparent)
+    const heads=find(b,'chrome')
+    for(const d of [a+.25,(a+z)/2,z-.25]){
+      const [x,y]=trackOffsets(c,d)
+      if(id==='Q05')assert.equal(x-y,tube.gap,'the Q tracks remain parallel through the scissors')
+      for(const h of [.45,2.46,3.47]){
+        const hits=ray(b,[d,x,h],[d,y,h],solids)
+        assert.equal(hits.length,0,route+' '+dir+' obstruction at '+d+' by '+hits[0]?.object.material.name)
+      }
+    }
+    for(const d of [mouth-.1,mouth+.1]){
+      const tracks=trackOffsets(c,d)
+      assert.deepEqual(tracks,[0,-tube.gap])
+      for(const x of tracks)for(const sign of [-1,1]){
+        const u=x+sign*(c.line.train.gauge+.068)/2
+        assert.ok(ray(b,[d,u,.45],[d,u,-.07],heads).length,route+' missing rail at '+d+' / '+u)
+      }
+    }
+    b.dispose()
   }
 })
 

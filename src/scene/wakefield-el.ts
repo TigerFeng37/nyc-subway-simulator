@@ -98,7 +98,7 @@ export function wakefieldRails(b:Batch,a:number,z:number,q:Wakefield,draw:Draw){
           }
           draw(cut,0,true)
           turnoutGear(b,a,z,Math.min(lo,hi),Math.max(lo,hi),lo<hi?from:to,lo<hi?to:from,
-            cut,true,true,from===center)
+            cut,true,true,from===center,'service')
         }
       }
     }
@@ -108,7 +108,7 @@ export function wakefieldRails(b:Batch,a:number,z:number,q:Wakefield,draw:Draw){
       trunk(b,a,z,cut)
       const toe=mark-k*wtWest,end=mark-k*wtDivide
       turnoutGear(b,a,z,Math.min(toe,end),Math.max(toe,end),toe<end?center:yard,
-        toe<end?yard:center,cut,toe<end,toe>end)
+        toe<end?yard:center,cut,toe<end,toe>end,true,'service')
     }
   })
 }

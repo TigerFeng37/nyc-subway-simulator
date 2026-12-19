@@ -1,6 +1,7 @@
 // Local survey grids for the steel structure at W 240 St and the
 // ground-level shops east of Tenth Avenue. The first station on each
 // grid coincides with the end of a running-line switch.
+import {weatheredRail} from './rail-oxide.ts'
 import {CatmullRomCurve3,Vector3} from 'three'
 import type {Frame} from '../course.ts'
 import {clamp} from '../lines.ts'
@@ -59,10 +60,10 @@ function running(b:Batch,length:number,detail:boolean){
   const stride=detail?1.135:2.58
   for(const k of [-1,1]){
     const x=rail*k
-    b.sweep('grime',0,length,[[x-.058,-.15],[x-.034,-.086],[x-.034,-.019],
-      [x+.034,-.019],[x+.034,-.086],[x+.058,-.15]],0x906950,1.4,stride)
-    b.sweep('chrome',0,length,[[x-.034,-.019],[x-.026,0],[x+.026,0],[x+.034,-.019]],
-      0xd8d8cc,1.27,stride)
+    b.sweep(weatheredRail(b.kit),0,length,[[x-.058,-.15],[x-.034,-.086],[x-.034,-.019],
+      [x+.034,-.019],[x+.034,-.086],[x+.058,-.15]],0xc2a995,1,stride)
+    b.sweep(weatheredRail(b.kit),0,length,[[x-.034,-.019],[x-.026,0],[x+.026,0],[x+.034,-.019]],
+      0xffffff,1,stride)
   }
   for(let i=0,d=.246;d<length;d+=(detail?.625:.82),i++)
     b.box('sleeper',d,0,-.236,2.74,.174,.22,i%4?0x594a3d:0x664f41,0,b.frame(d).pitch)
@@ -108,7 +109,7 @@ export function stanchion(b:Batch,v:number,x:number,h:number,w:number=4){
 export function storeRoad(b:Batch,d:number,x:number,len:number,steel=false){
   // Straight layups outside the cab view use a coarser profile.
   for(const k of [-1,1]){
-    b.box('steel',d,x+k*rail,-.074,.084,.148,len,0xa29683)
+    b.box(weatheredRail(b.kit),d,x+k*rail,-.074,.084,.148,len,0xffffff)
     if(steel)b.box('column',d,x+k*rail,-.79,.279,.91,len,green)
   }
   b.box('sleeper',d,x,-.269,2.648,.188,len,0x524435)

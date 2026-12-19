@@ -20,8 +20,8 @@ export function pitkinFork(b:Batch,q:Site,a:number,z:number,at:Rows,draw:(x:Axis
     const route=(d:number)=>at(d)[i]
     const to=(d:number)=>main(d)-sign*3.86
     draw(route)
-    if(k>0)turnoutGear(b,a,z,point,heel,main,to,route,true,false,false)
-    else turnoutGear(b,a,z,heel,point,to,main,route,false,true,false)
+    if(k>0)turnoutGear(b,a,z,point,heel,main,to,route,true,false,false,'disused')
+    else turnoutGear(b,a,z,heel,point,to,main,route,false,true,false,'disused')
     for(let d=Math.ceil(a/.625)*.625;d<z-.0001;d+=.625){
       const gap=Math.abs(route(d)-main(d))
       if(gap>.38)b.box('sleeper',d,route(d),-.247,2.67,.141,.219,0x6e5648)

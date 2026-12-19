@@ -18,7 +18,8 @@ export function oldLight(c:Course,site:Ruin,d:number,i:number){
   const pitch=site.kind==='91st'||site.kind==='bleecker'?2:3
   if(i%pitch!==0||!platformSide(site,s,u))return
   const x=tracks.at(s>0?0:-1)!+s*(site.kind==='myrtle'?2.34:3.56)
-  return {x,y:3.286,color:site.kind==='bleecker'?0xc3d7f1:0xffc17e,intensity:pitch===2?8.2:5.8}
+  const rise=site.kind==='myrtle'?railElevation(c,d,s>0?0:tracks.length-1):0
+  return {x,y:3.286+rise,color:site.kind==='bleecker'?0xc3d7f1:0xffc17e,intensity:pitch===2?8.2:5.8}
 }
 
 function plainSide(b:Batch,a:number,z:number,roof:number,s:number,wall:Axis){
@@ -32,47 +33,12 @@ function plainSide(b:Batch,a:number,z:number,roof:number,s:number,wall:Axis){
   }
 }
 
-// The bridge approaches use a different through pair for B/Q and D/N.
-// Show the adjacent roads going into shadow on either side of the old
-// room, leaving both the player and the returning train on their own rails.
-function bridgeRoads(b:Batch,site:Ruin,a:number,z:number,roof:number,axes:Axes){
-  const bypass=/^NYC[DN]$/.test(b.course.line.code)
-  const row=(d:number)=>{
-    const [x,y]=axes(d)
-    return bypass?[x+3.86,x,y,y-3.86]:[x,x-3.86,y+3.86,y]
-  }
-  for(const i of bypass?[0,3]:[1,2]){
-    const at=(d:number)=>row(d)[i]
-    b.sweep('bed',a,z,[[-1.78,-.39],[-1.44,-.311],[1.46,-.311],[1.78,-.39]],0x524839,1.37,1,at)
-    for(const k of [-1,1]){
-      const x=k*.7515
-      b.sweep('grime',a,z,[[x-.052,-.178],[x-.019,-.052],[x-.036,0],[x+.036,0],[x+.019,-.052],[x+.052,-.178]],0xa5886d,.75,.89,at)
-    }
-    for(let j=Math.ceil(a/.677);j*.677<z;j++){
-      const d=j*.677
-      b.box('sleeper',d,at(d),-.239,2.742,.161,.212,0x473f38)
-    }
-    for(const d of [site.a,site.z]){
-      if(Math.abs(d-a)<.00001||Math.abs(d-z)<.00001)
-        b.box('gloom',d,at(d),roof*.48,3.87,roof+.63,.084,0x161513)
-      const k=d===site.a?1:-1
-      const l=Math.min(d,d+k*13),r=Math.max(d,d+k*13)
-      if(a>=r||z<=l)continue
-      for(const s of [-1,1]){
-        b.sweep('liner',Math.max(a,l),Math.min(z,r),[[s*1.925,-.421,.12],[s*1.925,roof,.47]],
-          0x5b5547,1.23,.96,at)
-      }
-    }
-  }
-  return row
-}
-
-export function oldChamber(b:Batch,site:Ruin,a:number,z:number,roof:number,side:number,tracks:Axes){
+export function oldChamber(b:Batch,site:Ruin,a:number,z:number,roof:number,side:number,axes:Axes){
   const mid=(a+z)/2,kind=site.kind
-  const axes=kind==='myrtle'?bridgeRoads(b,site,a,z,roof,tracks):tracks
   const style=frameStyle(b.course.nearestScenery(mid).nyc!.id)
-  const local=railElevation(b.course,mid,0)
-  const bed=-.39+railElevation(b.course,mid,1)
+  // At Myrtle the entire room is already on the upper track grade.
+  const local=kind==='myrtle'?0:railElevation(b.course,mid,0)
+  const bed=-.39+(kind==='myrtle'?0:railElevation(b.course,mid,1))
   const f=(kind==='myrtle'||kind==='bergen'?1.106:1.048)+local
   function surface(s:number){
     const rail=(d:number)=>axes(d).at(s>0?0:-1)!
@@ -88,7 +54,8 @@ export function oldChamber(b:Batch,site:Ruin,a:number,z:number,roof:number,side:
   }
   const left=surface(-1),right=surface(1)
   slab(b,a,z,left,right,bed,'bed',0x473f34,1.63)
-  archRoof(b,a,z,roof,left,right,style)
+  if(kind==='myrtle')slab(b,a,z,left,right,roof,'liner',0x928a7c,2.86,bay)
+  else archRoof(b,a,z,roof,left,right,style)
   // IRT five-foot bents, with a wider grid and a flatter soffit on
   // the IND. Leave the circular platform columns on their own grid.
   const pitch=kind==='bergen'?bay*3:bay
@@ -96,6 +63,7 @@ export function oldChamber(b:Batch,site:Ruin,a:number,z:number,roof:number,side:
     const d=i*pitch,r=axes(d),x=right(d),l=left(d)
     roofBeam(b,d,roof,(x+l)/2,x-l,style)
     for(let j=1;j<r.length;j++){
+      if(kind==='myrtle'&&r[j-1]-r[j]>6.5)continue // A3 crossover
       const u=(r[j-1]+r[j])/2,h=roof-.284-bed
       const color=kind==='bergen'?0x605c43:0x40372e
       b.box('column',d,u,bed+h/2,.233,h,.059,color)

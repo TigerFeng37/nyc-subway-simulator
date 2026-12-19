@@ -1,5 +1,8 @@
 import {BackSide,BoxGeometry,Color,Mesh,RepeatWrapping,ShaderMaterial,Vector3,type Texture} from 'three'
 import type {solarPosition} from './solar.ts'
+import './aerial.ts'
+
+export const skyRange=23000
 
 // Render the far plane once, behind opaque geometry. Use the two existing
 // HDR panoramas for cloud structure, without recomputing a cube map per frame.
@@ -11,6 +14,7 @@ void main(){
   gl_Position=p.xyww;
 }`
 const fragmentShader=`
+#include <aerial_pars>
 uniform sampler2D clearMap, sunsetMap;
 uniform vec3 sun, horizon;
 uniform float daylight, warmth, opacitySky, drift;
@@ -60,7 +64,14 @@ void main(){
   sky+=warmth*vec3(.52,.14,.045)*exp(-r*9.);
   // Ground bounce in the lower hemisphere of the radiance probe.
   sky=mix(horizon*vec3(.16,.125,.097),sky,smoothstep(-.26,-.002,d.y));
-  gl_FragColor=vec4(sky*opacitySky,1.);
+  // Looking away from an opening, the same distant bore colour must
+  // remain behind the streamed tunnel. The outdoor probe sees full sky.
+  vec3 farRay=d*${skyRange}.;
+  if(max(aerialAhead.w,aerialBehind.w)>0.&&aerialOutside<.5){
+    float opening=max(openAir(farRay),smoothstep(0.,.5,aerialOutside));
+    sky=mix(aerialBore,sky,opening);
+  }else sky*=opacitySky;
+  gl_FragColor=vec4(intoTunnel(sky,farRay),1.);
 }`
 
 export class Sky {

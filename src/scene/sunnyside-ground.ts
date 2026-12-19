@@ -5,6 +5,7 @@ import {interval} from './tunnels.ts'
 import type {Batch} from './geometry.ts'
 import type {YardLight} from './yard-light.ts'
 import type {Surfaces} from './materials.ts'
+import {weatheredRail} from './rail-oxide.ts'
 
 // Storage tracks under the Queens Boulevard viaduct. The boundary follows
 // the two outer rails sampled every 20 m. Grade is a scenic interpolation.
@@ -90,7 +91,8 @@ function ribbon(stride=1){
   function row(x:number,z:number,y:number,x2:number,z2:number,d:number,w:number,start:boolean){
     const i=points.length/3
     points.push(x,y,z,x2,level(x2)+y-level(x),z2)
-    if(w)uv.push(d/.626,-w,d/.626,w)
+    if(stride===2)uv.push(0,d,.122,d)
+    else if(w)uv.push(d/.626,-w,d/.626,w)
     else uv.push(0,4,0,4)
     const p=i-2*stride
     if(!start)indices.push(p,p+1,i,i,p+1,i+1)
@@ -106,13 +108,16 @@ function ribbon(stride=1){
 }
 
 export function ballast(b:Batch,lights:YardLight){
-  const base=ribbon(),steel=ribbon(2)
+  const base=ribbon(),steel=ribbon(2),storage=ribbon(2)
   for(let j=0;j<yard.edges.length;j+=2){
     const x=west+10*j
     base.row(x,yard.edges[j],level(x),x,yard.edges[j+1],0,0,j===0)
   }
   const rows:number[][]=[]
   for(const [index,track] of yard.tracks.entries()){
+    // Bit zero is the mapped yard service flag. The electrified
+    // through tracks share the same ballast and overhead wiring.
+    const heads=track[0]&1?storage:steel
     let length=0
     for(let i=1;i<track.length;i+=2){
       const x=track[i]*.1,z=track[i+1]*.1
@@ -125,7 +130,7 @@ export function ballast(b:Batch,lights:YardLight){
       base.row(x+u*1.88,z+v*1.88,y,x-u*1.88,z-v*1.88,length,1.88,first)
       for(const sign of [-1,1]){
         const a=.75*sign+.061,c=.75*sign-.061
-        steel.row(x+u*a,z+v*a,level(x)+.193,x+u*c,z+v*c,0,0,first)
+        heads.row(x+u*a,z+v*a,level(x)+.193,x+u*c,z+v*c,length+sign*.62,0,first)
       }
     }
     if(track[0]&4)rows.push(track)
@@ -137,6 +142,7 @@ export function ballast(b:Batch,lights:YardLight){
     b.kit.set('sunnyside-rail',new T.MeshStandardMaterial({color:0xb1a69b,metalness:.68,roughness:.32}))
   }
   b.ownMesh(steel.geometry(),b.kit.material('sunnyside-rail'))
+  b.ownMesh(storage.geometry(),b.kit.material(weatheredRail(b.kit)))
   return {rows,material}
 }
 

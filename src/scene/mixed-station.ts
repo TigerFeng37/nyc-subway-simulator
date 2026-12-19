@@ -1,5 +1,7 @@
 // A transfer may leave a tunnel, cross the street datum and end on an
 // el. Keep the exterior railway and station house on one survey grid.
+import {weatheredRail} from './rail-oxide.ts'
+import {platformRailUse} from '../nyc-rail-use.ts'
 import {clamp,smoothstep} from '../lines.ts'
 import type {District} from '../nyc-mixed-stations.ts'
 import type {Service} from '../nyc-services.ts'
@@ -42,11 +44,12 @@ export function approach(line:Line){
   const iron=0x455851
   for(const [lo,hi] of [[a-196,a],[z,z+196]]){
     const end=lo===z?Math.max(z+37,ctx.deck.d+122):Math.min(a-37,ctx.deck.d-122)
-    for(const x of rails){
+    for(const [i,x] of rails.entries()){
+      const live=platformRailUse(ctx.id,i,rails.length,b.course.dir)==='running'
       const start=lo===z?end:lo,stop=lo===z?hi:end
       for(const k of [-1,1]){
         const u=x+k*.7515
-        b.sweep('steel',start,stop,[[u-.064,-.16],[u-.029,0],[u+.029,0],[u+.064,-.16]],0x99836f)
+        b.sweep(live?'steel':weatheredRail(b.kit),start,stop,[[u-.064,-.16],[u-.029,0],[u+.029,0],[u+.064,-.16]],live?0x99836f:0xffffff)
         b.sweep('column',lo,hi,[[u-.16,-.332],[u+.16,-.332],[u+.16,-1],[u-.16,-1]],iron)
       }
       interval(start,stop,.612,d=>b.box('sleeper',d,x,-.259,2.69,.17,.19,0x5c5242))

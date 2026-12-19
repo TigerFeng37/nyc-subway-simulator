@@ -1,6 +1,7 @@
 // Static yard trackage and interlocking. Horizontal survey coordinates
 // are in the estate frame. Meet the moving service on its real railhead,
 // including the different lift and spacing of the 2 and 5 approaches.
+import {weatheredRail} from './rail-oxide.ts'
 import {MeshStandardMaterial,RepeatWrapping} from 'three'
 import {smoothstep} from '../lines.ts'
 import {trackOffsets} from '../union.ts'
@@ -50,18 +51,19 @@ function sleeperMap(b:Batch){
 
 // Render nearby individual ties in relief. The more distant fan uses
 // the same pitch and gauge with a single repeat across the sleeper bed.
-export function road(b:Batch,a:number,z:number,curve:Curve,mode:'lead'|'yard'|'far'|'relic'='yard'){
+export function road(b:Batch,a:number,z:number,curve:Curve,mode:'lead'|'yard'|'far'|'relic'='yard',running=false){
   const count=Math.ceil((z-a)/(mode==='far'?4.1:mode==='lead'?1.42:2.451))
   const point=(d:number,x:number,y:number)=>{
     const [u,h]=curve(d)
     return b.coord(d,u+x,h+y)
   }
+  const rust=running?undefined:weatheredRail(b.kit)
   for(const k of [-1,1]){
     const x=k*.7515
-    b.ribbon('grime',mode==='relic'?0x713a24:0x875333,count,(t,j)=>
-      [point(a+(z-a)*t,x+.066*j*k,-.019-.134*j),t*count,j])
-    b.ribbon(mode==='relic'?'grime':'steel',mode==='relic'?0x885139:0xb0a492,count,(t,j)=>
-      [point(a+(z-a)*t,x+(j-.5)*.069,0),t*count,j])
+    b.ribbon(rust??'grime',running?0x875333:0xc2a995,count,(t,j)=>
+      [point(a+(z-a)*t,x+.066*j*k,-.019-.134*j),.15*j,a+(z-a)*t])
+    b.ribbon(rust??'steel',mode==='relic'?0xdab9a0:running?0xb0a492:0xffffff,count,(t,j)=>
+      [point(a+(z-a)*t,x+(j-.5)*.069,0),.069*j,a+(z-a)*t])
     if(mode!=='lead'&&mode!=='relic'){
       b.ribbon('column',green,count,(t,j)=>[point(a+(z-a)*t,x,-.356-.524*j),t*count,j])
     }
@@ -109,14 +111,15 @@ export function active(state:Layout,b:Batch,index:number):Curve{
   }
 }
 
-export function switchRoute(b:Batch,a:number,z:number,from:Curve,to:Curve){
+export function switchRoute(b:Batch,a:number,z:number,from:Curve,to:Curve,running=false){
   const path:Curve=d=>{
     const t=Math.max(0,Math.min(1,(d-a)/(z-a)))
     const w=t*t*(3-2*t)
     const [x,h]=from(d),[u,v]=to(d)
     return [x+(u-x)*w,h+(v-h)*w]
   }
-  road(b,a,z,path,'lead')
+  road(b,a,z,path,'lead',running)
+  const check=running?'steel':weatheredRail(b.kit)
   for(const k of [-1,1]){
     const main=k<0?from:to,end=k<0?a:z
     const d=end-k*2.61,[x,h]=main(d)
@@ -131,7 +134,7 @@ export function switchRoute(b:Batch,a:number,z:number,from:Curve,to:Curve){
         return b.coord(m+v,u+(c===path?-side:side)*(.582-off),y-.037)
       }
       for(const [u,v] of [[-2.13,-1.67],[-1.67,1.67],[1.67,2.13]])
-        b.rod('steel',p(u),p(v),.035,0x87928d,.065)
+        b.rod(check,p(u),p(v),.035,running?0x87928d:0xcab9a5,.065)
     }
   }
   return path
@@ -254,7 +257,7 @@ export function sidings(state:Layout,b:Batch){
     switchRoute(b,a+8.6,z-3.19,up,middle)
     switchRoute(b,Math.max(99.93,lo),Math.min(151.78,hi),middle,down)
     switchRoute(b,190,233,middle,down)
-    switchRoute(b,190.76,257.08,down,up)
+    switchRoute(b,190.76,257.08,down,up,true)
     oldTracks(b,up)
     shops(b,down)
   })

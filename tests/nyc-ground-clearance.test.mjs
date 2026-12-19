@@ -50,3 +50,25 @@ test('the rendered district mesh stays beneath every open cut and the visible mo
   assert.deepEqual(seen,new Set(Object.values(atlasStops).filter(s=>s.structure==='Open Cut').map(s=>s.gtfs)))
   assert.ok(count>200)
 })
+
+test('the street above 137 St clears the portal approach and returns when walking upstairs',t=>{
+  const kit=mockKit(t),ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))
+  for(const dir of [1,-1]){
+    const c=course('1',dir),st=c.stations.find(s=>s.nyc.id==='115')
+    const q=pointAt(c.line.path,dir===1?st.d:c.length-st.d)
+    const ground=new CityGround(kit,c,[])
+    ground.mesh.material.side=DoubleSide
+    // The train and the walker use the same tile. Neither change of
+    // viewpoint should need a move to another block to reset the grade.
+    for(const street of [false,true,false]){
+      ground.update(q.x,q.y,st.d,[],undefined,undefined,street)
+      for(const offset of street?[0]:[-60,-55,0,86,100,115]){
+        const p=c.frame(st.d+dir*offset)
+        ray.ray.origin.set(p.x,p.y+15,p.z)
+        const [hit]=ray.intersectObject(ground.mesh,false)
+        assert.ok(hit&&(street?hit.point.y>p.y+5:hit.point.y<p.y-.38),dir+' / '+offset)
+      }
+    }
+    ground.dispose()
+  }
+})

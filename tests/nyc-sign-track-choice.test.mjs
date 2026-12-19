@@ -93,6 +93,19 @@ test('J and M share a physical direction and Queensboro Plaza has two boarding I
   assert.ok(astoria.trains.every(t=>t.link==='to-R09'&&t.dir===-1))
 })
 
+test('the C shares the E edge downtown and the A edge uptown at Canal St',()=>{
+  for(const dir of [1,-1]){
+    const groups=lookup('C','A34',dir)
+    const sides=Object.fromEntries(groups.map(g=>[g.where,g.trains.map(t=>t.route)]))
+    assert.deepEqual(sides,dir>0?{track:['E'],across:['A','A2']}:{track:['A','A2'],across:['E']})
+    for(const choice of groups)assert.ok(choice.trains.every(t=>t.dir===dir))
+    for(const route of ['A','A2','E']){
+      const option=lookup(route,'A34',dir).find(g=>g.trains.some(t=>t.route==='C'))
+      assert.equal(option.where,(route==='E')===(dir>0)?'track':'across')
+    }
+  }
+})
+
 test('a local detour keeps the permanent 7 and diamond signs on their normal tracks',()=>{
   for(const dir of [-1,1])for(const route of ['7','7X']){
     const c=courseFor(route,dir)

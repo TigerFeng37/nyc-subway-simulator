@@ -1,5 +1,5 @@
-// Additional switches visible from a station. They do not change the
-// timetabled route through the plant. See docs/nyc-stations/Track-Map.md.
+// Fixed switches visible from a station, including the diagonals used
+// by scheduled trains. See docs/nyc-stations/Track-Map.md.
 import type {Course} from './course.ts'
 import {physicalNorth} from './nyc-decks.ts'
 import {section} from './union.ts'
@@ -8,10 +8,12 @@ import {prospectLead} from './nyc-brighton.ts'
 import {queensPoints} from './nyc-queens-points.ts'
 import {westEndPoints} from './nyc-west-end.ts'
 import {brooklynPoints} from './nyc-brooklyn-points.ts'
+import {canalLead} from './nyc-fulton-leads.ts'
 import {libertyPoints} from './nyc-liberty.ts'
 import {rockawayPoints} from './nyc-rockaway-junction.ts'
 import {jacksonPoints,willetsPoints} from './nyc-willets-points.ts'
 import {huntersPoints} from './nyc-hunters-point.ts'
+import {jamaicaPoints} from './nyc-jamaica-line.ts'
 import {heraldPoints} from './nyc-herald-points.ts'
 import {washingtonPoints} from './nyc-fort-washington.ts'
 import {inwoodPoints} from './nyc-inwood-yard.ts'
@@ -19,9 +21,11 @@ import {harlemPoints} from './nyc-ind-harlem-rails.ts'
 import {dyckmanPoints} from './nyc-ind-inwood.ts'
 import {westSidePoints} from './nyc-broadway-yard.ts'
 import {jeromePoints} from './nyc-jerome-yard.ts'
-import {pelhamPoints,thirdExpress} from './nyc-pelham-rail.ts'
+import {pelhamPoints} from './nyc-pelham-rail.ts'
+import {bedfordPoints} from './nyc-bedford-park.ts'
 import {whitePlainsPoints} from './nyc-white-plains.ts'
 import {wakefieldPoints} from './nyc-wakefield.ts'
+import {whitehallPoints} from './nyc-whitehall.ts'
 import {ayThroat} from './nyc-canarsie-yard.ts'
 
 // Pair zero starts at the west (diagram left) edge looking north. The
@@ -37,12 +41,22 @@ const eightLead:PointPlan={id:'N02',end:1,pair:1,near:218,far:288,single:'west'}
 const kingsLead:PointPlan={id:'N08',end:1,pair:1,near:134,far:178,single:'east'}
 const plans:PointPlan[]=[
   ayThroat,
+  // S223 connects G and T on both levels under 63 Street. The C555
+  // and C556 diagonals span the full island width south of 72 Street.
+  {id:'B08',end:-1,pair:0,midpoint:true,near:327.9,far:372},
+  {id:'Q03',end:-1,pair:0,midpoint:true,near:95.77,far:173.4},
   // S406 has its own east-side siding (see nyc-sidings). Immediately
   // beyond closed 18 St only the N406 133/135 scissors are still in use.
   {id:'635',end:1,pair:0,near:116.99,far:153.08},
   // Q123 / Q125 in the road west of 3 Av, 325.5 m from the L island.
   {id:'L05',end:1,pair:0,midpoint:true,near:108.78,far:132.7},
+  // MTA DOS IRT-E-541/543 west of Utica, E-507/509 east. Each
+  // directional pair has its own scissors, shared by the 3 and 4.
+  {id:'250',end:1,pair:0,midpoint:true,near:116.1,far:161.9},
+  {id:'250',end:-1,pair:0,midpoint:true,near:113.18,far:199.72},
   ...brooklynPoints,
+  {id:'A34',end:1,pair:2,...canalLead},
+  {id:'A34',end:-1,pair:0,...canalLead},
   ...libertyPoints,
   ...rockawayPoints,
   ...westEndPoints,
@@ -50,6 +64,7 @@ const plans:PointPlan[]=[
   ...willetsPoints,
   ...jacksonPoints,
   huntersPoints,
+  ...jamaicaPoints,
   ...heraldPoints,
   {id:'244',end:-1,pair:0,midpoint:true,near:98.17,far:122.75},
   ...westSidePoints,
@@ -67,8 +82,10 @@ const plans:PointPlan[]=[
   ...washingtonPoints,
   ...jeromePoints,
   ...pelhamPoints,
+  ...bedfordPoints,
   ...whitePlainsPoints,
   ...wakefieldPoints,
+  ...whitehallPoints,
   {id:'D26',end:-1,pair:0,midpoint:true,near:prospectLead[0],far:prospectLead[1],single:'east'},
   {id:'D26',end:-1,pair:2,midpoint:true,near:prospectLead[0],far:prospectLead[1],single:'west'},
   {id:'D26',end:-1,pair:1,midpoint:true,near:302.5,far:361.5},
@@ -158,19 +175,23 @@ export function stationPoints(c:Course){
   const known=cache.get(c)
   if(known)return known
   const points:StationPoint[]=[]
-  const list=c.line.code==='NYC6X'&&c.dir>0?[...plans,thirdExpress]:plans
-  if(c.line.nyc)for(const p of list){
+  if(c.line.nyc)for(const p of plans){
     // A train using the diagonal already draws it along its running
     // path. At 74 St the two 7X directions take different diagonals.
     const active=c.line.code===p.running||c.line.code==='NYCFX'&&p.running==='NYCF'&&p.id==='G08'
     if(active&&(!p.runningDir||p.runningDir===c.dir))continue
+    // The M leaves Broadway at Myrtle. East of that junction its
+    // branch no longer follows the J/Z tracks to Kosciuszko Street.
+    if(p.id==='M11'&&c.line.code==='NYCM')continue
+    if(p.id==='250'&&p.end===c.dir)continue
     const st=c.scenery.find(s=>s.nyc?.id===p.id)
     if(!st)continue
     const plan=section(st)
     // A diagonal can be beyond a merge, e.g. the last switch north of 145.
     const roads=p.roads??plan.rails.length
     if(p.pair+1>=roads)continue
-    const n=physicalNorth(c,p.id),k=n*p.end,edge=p.midpoint?st.d:k>0?plan.z:plan.a
+    const n=p.id==='M16'&&c.line.code==='NYCM'?c.dir:physicalNorth(c,p.id)
+    const k=n*p.end,edge=p.midpoint?st.d:k>0?plan.z:plan.a
     const a=edge+k*(k>0?p.near:p.far),z=edge+k*(k>0?p.far:p.near)
     const west=n<0?p.pair:roads-1-p.pair,east=west-n
     const startWest=p.single?(p.single==='east')===(k>0):n<0

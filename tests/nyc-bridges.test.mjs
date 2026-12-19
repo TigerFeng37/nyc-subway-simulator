@@ -9,7 +9,7 @@ import {Surfaces} from '../src/scene/materials.ts'
 import {bridgeSection} from '../src/scene/nyc-bridges.ts'
 import {center,rhythm} from '../src/scene/nyc-bridge-steel.ts'
 import {pivot} from '../src/scene/nyc-bridge-bay.ts'
-import {suspension,suspensionSkyline} from '../src/scene/nyc-bridge-suspension.ts'
+import {suspension,suspensionSkyline,suspensionRoads} from '../src/scene/nyc-bridge-suspension.ts'
 import {liftSkyline} from '../src/scene/nyc-bridge-lift.ts'
 import {NYCWaters} from '../src/scene/nyc-bridge-water.ts'
 
@@ -88,7 +88,7 @@ for(const [route,kind,dir] of [['D','manhattan',1],['Q','manhattan',-1],['J','wi
     if(east(p)){
       const q=suspension(c,p)
       suspensionSkyline(b,p)
-      windows.push(mid-q.half,mid+q.half,mid-q.anchor,mid+q.anchor)
+      windows.push(p.from+24,p.to-24,mid-q.half,mid+q.half,mid-q.anchor,mid+q.anchor)
       if(q.man)rails.push(q.x-10.92*q.side+1.93,q.x-10.92*q.side-1.93)
     }
     if(kind==='broadway'){
@@ -176,3 +176,44 @@ for(const [route,dir] of [['N',1],['M',-1],['1',1],['A',-1],['F',1]]){
     assert.equal(scene.children.length,0)
   })
 }
+
+test('Manhattan upper roadways continue over both approach track pairs outside the truss',t=>{
+  const kit=surfaces(t)
+  for(const route of ['B','D','N','Q'])for(const dir of [-1,1]){
+    const c=build(route,dir),p=citySpans(c)[0],q=suspension(c,p)
+    const b=new Batch(c,kit,'Upper approaches')
+    suspensionRoads(b,p)
+    b.finish()
+    b.group.updateMatrixWorld(true)
+    for(const d of [p.from+22,q.d-q.anchor-35,q.d+q.anchor+35,p.to-22]){
+      for(const side of [-1,1]){
+        const ray=new T.Raycaster(b.coord(d,q.x+side*10.92,6.2),new T.Vector3(0,-1,0),0,.45)
+        assert.ok(ray.intersectObjects(b.group.children).some(hit=>hit.object.material.name==='base'),route+' '+dir+' '+d)
+      }
+    }
+    b.dispose()
+  }
+})
+
+test('opposite Manhattan track pair runs into a lined throat at each portal',t=>{
+  const kit=surfaces(t)
+  for(const route of ['D','Q'])for(const dir of [-1,1]){
+    const c=build(route,dir),p=citySpans(c)[0],q=suspension(c,p)
+    const m=q.x-q.side*10.92
+    for(const [d,k] of [[p.from,-1],[p.to,1]]){
+      const b=new Batch(c,kit,'Companion tunnel')
+      bridgeSection(b,Math.min(d,d-k*5),Math.max(d,d-k*5))
+      b.finish()
+      b.group.updateMatrixWorld(true)
+      for(const s of [-1,1]){
+        const x=m+s*1.93
+        const start=b.coord(d-k,x,2),v=b.coord(d+k*6,x,2).sub(start)
+        const ray=new T.Raycaster(start,v.clone().normalize(),0,v.length())
+        assert.equal(ray.intersectObjects(b.group.children).length,0)
+        const roof=new T.Raycaster(b.coord(d+k*5,x,6),new T.Vector3(0,-1,0),0,1.6)
+        assert.ok(roof.intersectObjects(b.group.children).length)
+      }
+      b.dispose()
+    }
+  }
+})

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
 import {fixture,close} from './atlas-station.mjs'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {physicalNorth} from '../src/nyc-decks.ts'
 import {trackOffsets,oppositeOffset} from '../src/union.ts'
 import {bedford,houstonScreen,tailPosition} from '../src/nyc-ind-tails.ts'
@@ -144,12 +144,13 @@ test('both Grant roads clear the old bumpers and four lower rails reach the bulk
       const d=at(u),axes=trackOffsets(c,d)
       const b=trackSection(c,kit,d-10,d+10)
       b.group.updateMatrixWorld(true)
-      const rails=b.group.children.filter(o=>o.material.name==='chrome'&&!o.isInstancedMesh)
+      const rails=b.group.children.filter(o=>isRailSurface(o)&&!o.isInstancedMesh)
       for(const [i,x] of axes.entries()){
         const y=railElevation(c,d,i)
         const origin=b.coord(d,x+.75,y+.2)
         const hits=new Raycaster(origin,down,0,.29).intersectObjects(rails)
         assert.ok(hits.length,[dir,u,i].join(' '))
+        assert.equal(hits[0].object.material.name,i===1||i===4?'chrome':'rail-oxide')
         close(hits[0].distance,.2)
       }
       for(const i of [1,4])for(const x of [-1.48,0,1.48]){
@@ -184,12 +185,13 @@ test('running rails, descending track, end screens and bumpers are present in st
       const d=at(u),axes=trackOffsets(c,d)
       const b=trackSection(c,kit,d-9,d+9)
       b.group.updateMatrixWorld(true)
-      const rails=b.group.children.filter(o=>o.material.name==='chrome'&&!o.isInstancedMesh)
+      const rails=b.group.children.filter(o=>isRailSurface(o)&&!o.isInstancedMesh)
       for(const [i,x] of axes.entries()){
         const y=railElevation(c,d,i)
         const origin=b.coord(d,x+.75,y+.2)
         const hits=new Raycaster(origin,down,0,.29).intersectObjects(rails)
         assert.ok(hits.length,[route,dir,u,i].join(' '))
+        assert.equal(hits[0].object.material.name,i===0||i===axes.length-1?'chrome':'rail-oxide')
         close(hits[0].distance,.2)
       }
       if(u===end-6){

@@ -1,5 +1,7 @@
 import {clamp,mix,smoothstep} from '../lines.ts'
 import type {Course,Frame} from '../course.ts'
+import {trackPitch} from '../nyc-crossovers.ts'
+import {lex63Site,lex63Width} from '../nyc-lex63.ts'
 import {plazaRunning} from '../nyc-plaza.ts'
 import type {Train} from '../train/index.ts'
 import {gapAt,isTube,proportions} from './tunnels.ts'
@@ -70,11 +72,25 @@ export function exterior(c:Course,front:number,face:number,turn:number,tilt:numb
     outdoorSpan=mix(2.06,3.55,smoothstep(0,1.25,height-parapet))
     outdoorSpan=mix(outdoorSpan,1.5,cover)
   }
-  const tunnelSpan=tube?1.71:proportions(c).side-.78
+  // A support can sit half a track pitch away on either side of a
+  // running track. Leave room for its flanges and the lamp brackets
+  // in a flying junction, even when the next train is on another level.
+  let tunnelSpan=tube?1.71:c.line.nyc?trackPitch*.5-.35:proportions(c).side-.78
+  // Retract before the single-track walls at Lexington, including the
+  // lamp brackets at eye height. Ease back out in the adjoining tunnels.
+  const lex=!open&&lex63Site(c)
+  if(lex){
+    const u=(lex.st.d-d)*c.dir
+    const blend=smoothstep(-28,0,Math.min(u-lex.west,lex.east-u))
+    tunnelSpan=mix(tunnelSpan,Math.min(tunnelSpan,lex63Width(lex.q,u)-.39),blend)
+  }
   const span=mix(tunnelSpan,outdoorSpan,open)
   // Leave room for the bearing posts between tracks and for the opposing car.
   const right=Math.min(span,mix(gap*.5-.28,gap-1.9,open))
-  const x=clamp(Math.sin(angle)*length,-mix(span,station.side<0?1.19:1.7,near),
-    mix(right,station.side>0?1.19:1.65,near))
+  // Pull in early on the platform side. On the wall side, wait until
+  // the lens has cleared the last lamp before using station clearance.
+  const wall=mix(Math.min(span,1.7),1.7,inside)
+  const x=clamp(Math.sin(angle)*length,-mix(span,station.side<0?1.19:wall,near),
+    mix(right,station.side>0?1.19:Math.min(1.65,wall),near))
   return {d,x,height}
 }

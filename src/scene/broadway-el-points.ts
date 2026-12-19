@@ -18,7 +18,7 @@ export function inwoodSwitch(b:Batch,a:number,z:number,at:(d:number)=>number[],d
     const from=lead?rail:center,to=lead?center:rail
     const taper=(d:number)=>from(d)+(to(d)-from(d))*pointProgress(p,d)
     draw(taper)
-    turnoutGear(b,a,z,p.a,p.z,from,to,taper,lead,!lead)
+    turnoutGear(b,a,z,p.a,p.z,from,to,taper,lead,!lead,true,'service')
     if(p.local===0)for(const x of [-.821,.821])
       b.sweep('column',a,z,[[x-.133,-.422],[x+.133,-.422],[x+.133,-1.135],[x-.133,-1.135]],0x475a50,1.24,.957,center)
   }

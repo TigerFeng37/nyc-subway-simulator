@@ -1,15 +1,58 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3,Raycaster} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
+import {inspect} from './nyc-track-rays.mjs'
+import {pointProgress} from '../src/nyc-crossovers.ts'
 import {jeromeJunction,jeromeLevel,jeromeRoads,westing} from '../src/nyc-jerome-yard.ts'
 import {stationPoints} from '../src/nyc-station-points.ts'
 import {trackOffsets,oppositeOffset} from '../src/union.ts'
-import {junctionPlan} from '../src/nyc-junctions.ts'
+import {branchOffset,junctionPlan} from '../src/nyc-junctions.ts'
 import {leadFrame} from '../src/scene/jerome-yard.ts'
 import {trackSection} from '../src/scene/way.ts'
 
 for(const dir of [1,-1]){
+  test('138 St · 4 and 5 share the JM fork, through tracks and Harlem approach · '+dir,t=>{
+    const kit=mockKit(t)
+    const runs=['4','5'].map(route=>{
+      const c=course(route,dir),st=c.scenery.find(v=>v.nyc.id==='416')
+      const at=s=>st.d+dir*s
+      const west=stationPoints(c).find(p=>p.id==='416')
+      const arms=junctionPlan(c).arms.filter(q=>q.stop===st&&q.key==='416/621')
+      assert.equal(arms.length,1)
+      const [east]=arms
+      assert.equal(east.kind,'merge')
+      assert.deepEqual([west.i,west.j],dir>0?[1,0]:[2,1])
+      assert.deepEqual([east.index,east.target],[1,1+dir])
+      assert.equal(dir>0?west.a:west.z,at(81.5))
+      assert.equal(dir>0?west.z:west.a,at(116.07))
+      assert.equal(east.cut,at(135.06))
+      assert.equal(dir>0?east.a:east.z,at(81.5))
+      // Both paths begin on JM. Keep its reference axis for probes
+      // whose wheelbase straddles the change from three rails to two.
+      const row=d=>trackOffsets(c,d,st,at(85))
+      const samples=process.env.ATLAS_RAYS?Array.from({length:99},(_,i)=>80+i):
+        [81,92,100,114,118,125,132,136,160]
+      for(const s of [...samples,225,310])inspect(c,kit,at(s),(contact,b)=>{
+        contact((d,x,y)=>b.coord(d,x,y),'running')
+        contact((d,x,y)=>b.coord(d,x+oppositeOffset(c,d),y),'return')
+        if(s<=116.07)contact((d,x,y)=>{
+          const r=row(d)
+          return b.coord(d,x+r[west.i]+(r[west.j]-r[west.i])*pointProgress(west,d),y)
+        },'251')
+        if(s<=135.06)contact((d,x,y)=>b.coord(d,x+branchOffset(east,d,row(d)),y),'255')
+      })
+      return s=>trackOffsets(c,at(s))
+    })
+    for(let s=0;s<318;s+=.5){
+      const row=runs[0](s)
+      assert.deepEqual(row,runs[1](s))
+      assert.equal(row.length,s<=135.06?3:2)
+      assert.equal(row[0],0)
+      if(s>=168)assert.ok(Math.abs(row[1]+5.19)<1e-6)
+    }
+  })
+
   test('Jerome center road reaches the last Woodlawn turnout, direction '+dir,()=>{
     const c=course('4',dir),plan=jeromeJunction(c)
     assert.equal(plan.mark,c.scenery.find(s=>s.nyc.id==='405').d)
@@ -48,14 +91,14 @@ for(const dir of [1,-1]){
       try{
         b.group.updateMatrixWorld(true)
         const visible=b.group.children.filter(m=>!m.material.transparent)
-        const chrome=visible.filter(m=>m.material.name==='chrome')
+        const surfaces=visible.filter(isRailSurface)
         for(const [name,nodes] of Object.entries(jeromeRoads)){
           if(u<nodes[0][0]||u>nodes.at(-1)[0])continue
           const frame=leadFrame(c,p,name,d)
           for(const k of [-1,1]){
             const start=new Vector3(frame.x-frame.dz*k*gauge,frame.y+.23,frame.z+frame.dx*k*gauge)
             const ray=new Raycaster(start,new Vector3(0,-1,0),0,.32)
-            assert.ok(ray.intersectObjects(chrome).length,`${name} ${u} m rail ${k}`)
+            assert.ok(ray.intersectObjects(surfaces).length,`${name} ${u} m rail ${k}`)
           }
         }
         for(const x of [0,-3.86,-7.72])for(const side of [-1,1]){

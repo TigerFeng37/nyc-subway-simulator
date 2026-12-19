@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {oppositeOffset,trackOffsets} from '../src/union.ts'
 import {junctionPlan,branchOffset} from '../src/nyc-junctions.ts'
 import {coneyAnchor,coneySite} from '../src/nyc-coney.ts'
@@ -61,7 +61,7 @@ for(const service of ['F','FX'])for(const dir of [1,-1]){
       const b=trackSection(c,kit,center-4.5,center+4.5)
       try{
         b.group.updateMatrixWorld(true)
-        const heads=b.group.children.filter(q=>q.material.name==='chrome')
+        const heads=b.group.children.filter(isRailSurface)
         const bodies=b.group.children.filter(q=>!q.material.transparent)
         for(const x of exits)for(const k of [-1,1]){
           const u=b.coord(center,x+k*.7515,.362)

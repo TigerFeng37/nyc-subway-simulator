@@ -23,11 +23,12 @@ function scissors({course:c,batch:b}){
   assert.equal(count,2)
   assert.equal(crossings.length,2)
   assert.equal(buffers.length,0)
-  const rails=b.group.children.filter(m=>m.material.name==='chrome'&&!m.isInstancedMesh)
   const sides=[]
   for(const {a,z,i,j,single} of crossings){
     assert.deepEqual([i,j,single],[0,1,false])
     const side=Math.sign(((a+z)*.5-st.d)*k)
+    const finish=side>0?'rail-oxide':'chrome'
+    const rails=b.group.children.filter(m=>m.material.name===finish&&!m.isInstancedMesh)
     sides.push(side)
     for(let n=0;n<=10;n++){
       const d=a+n*(z-a)/10

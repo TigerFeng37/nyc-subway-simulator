@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {aerial} from './aerial.ts'
+import {aerial,stationFogDensity} from './aerial.ts'
 import {isExpress,type Service} from '../nyc-services.ts'
 import type {Departure} from '../nyc-platform-choice.ts'
 import {routeLabel} from '../nyc-atlas.ts'
@@ -16,7 +16,7 @@ import {prefs} from '../preferences.ts'
 import {saloonLighting} from '../train/saloon-lighting.ts'
 import {cabOpenSky} from '../train/cab-sky.ts'
 import {SolarClock} from './solar.ts'
-import {Sky} from './sky.ts'
+import {Sky,skyRange} from './sky.ts'
 import {aimSun,softenShadowBoundary} from './sun-shadow.ts'
 import {softLight,softQuality,softShadowMap} from './soft-shadows.ts'
 import {insideCar,nearSun} from './near-sun.ts'
@@ -32,8 +32,8 @@ import {groveDetail} from './grove-detail.ts'
 import {RailReflection} from './rail-reflection.ts'
 import {polishedFloor,railReach} from './ground-reflection.ts'
 import {coatTrain,reflectTrain,viewedTrain} from './train-finish.ts'
-import {runningLight} from './tunnels.ts'
-import {platformStart,section} from '../union.ts'
+import {proportions,runningLight} from './tunnels.ts'
+import {platformStart,section,trackOffsets} from '../union.ts'
 import {Station} from './station.ts'
 import {clearPassingCars,exterior} from './exterior.ts'
 import {blendPassage,standingZ,walkAlong} from './aisle.ts'
@@ -211,7 +211,7 @@ export class RailWorld {
   private carPositions:number[]=[]
   private eyeDistance=0
   private front=0
-  private portals:{at:number;out:number}[]=[]
+  private portals:{at:number;out:number;plane:T.Vector3;mouth?:T.Vector4;halfHeight:number}[]=[]
   private point=new T.Vector3()
   private focus=new T.Vector3()
   private resolution=new AutoAdapt()
@@ -248,7 +248,7 @@ export class RailWorld {
     // Local camera precision is set by the near plane. Include the far
     // Manhattan skyline in the culling frustum on outdoor NYC routes.
     if(this.course.line.nyc&&cityVisibleFrom(this.course,sim.position)){
-      this.camera.far=23000
+      this.camera.far=skyRange
       this.kit.structureLight=new StructureLight()
       this.city=new NYCSkyline(this.scene,this.kit,this.course)
       this.avenues=new AvenueTraffic(this.scene,this.kit,this.course,roadsAt(this.course))
@@ -275,11 +275,25 @@ export class RailWorld {
     this.attach()
   }
   private setRange(){
-    this.openRange=this.city?23000:2410
+    this.openRange=this.city?skyRange:2410
     this.portals.length=0
-    const zones=this.course.track.zones
-    for(const [i,[at,under]] of zones.entries())
-      if(i&&zones[i-1][1]!==under)this.portals.push({at,out:under?-1:1})
+    const c=this.course,zones=c.track.zones,{side,roof}=proportions(c)
+    for(const [i,[at,under]] of zones.entries()){
+      if(!i||zones[i-1][1]===under)continue
+      const out=under?-1:1,p=c.frame(at)
+      const x=out*p.dx,z=out*p.dz
+      const plane=new T.Vector3(x,z,-x*p.x-z*p.z)
+      // Only a long tunnel needs to hide its streaming edge from outside.
+      // Leave the opposite opening visible on the Franklin Avenue shuttle.
+      let mouth
+      if(c.line.nyc&&c.tunnel(at-out*railReach)){
+        const day=at+out*.01,rails=trackOffsets(c,at,c.nearestScenery(day),day)
+        const left=rails.at(-1)!,right=rails[0]
+        const mid=c.place(at,(left+right)*.5,roof*.5)
+        mouth=new T.Vector4(mid.x,mid.y,mid.z,(right-left)*.5+side)
+      }
+      this.portals.push({at,out,plane,mouth,halfHeight:roof*.5})
+    }
   }
   private addSky(){
     if(!this.city||this.sky)return
@@ -1115,21 +1129,34 @@ export class RailWorld {
     // tunnel when the cab has already emerged. The sky can be visible long
     // before direct sun reaches the current eye position.
     let outside=underground?0:1,sky=outside
-    for(const gate of this.portals){
-      const ray=(camd-gate.at)*gate.out
-      if(Math.abs(ray)<28)outside=smoothstep(-19,17,ray)
-      if(underground&&ray<=1)sky=Math.max(sky,smoothstep(-210,-42,ray))
-    }
-    // A passenger can walk out into daylight above the enclosed
-    // Manhattan-bound track at Wilson Avenue, or descend from it.
-    if(s.nyc?.id==='L20'&&walk){
+    const ahead=aerial.aerialAhead.value,behind=aerial.aerialBehind.value,inward=aerial.aerialInward.value
+    ahead.w=behind.w=inward.w=0
+    let entry=0
+    const link=archer||hubDaylight(hub?.state,walk)
+    if(link){
+      outside=link.outside;sky=link.sky
+    }else if(s.nyc?.id==='L20'&&walk){
+      // Wilson Avenue has daylight above the enclosed Manhattan-bound track.
       const h=(s.nyc.level==='upper'?5.7:0)+(walk.height??0)
       outside=smoothstep(2.1,5.55,h)
       sky=smoothstep(.5,2.4,h)
+    }else for(const gate of this.portals){
+      const ray=(camd-gate.at)*gate.out
+      if(Math.abs(ray)>=railReach)continue
+      if(ray>=-19&&ray<=17)outside=smoothstep(-19,17,ray)
+      // Keep the far bore in shadow through the entire exposure change.
+      if(ray>-48&&gate.mouth){
+        entry=smoothstep(-48,-19,ray)*(1-smoothstep(145,railReach,ray))
+        aerial.aerialMouth.value.copy(gate.mouth)
+        inward.set(-gate.plane.x,-gate.plane.y,gate.halfHeight,0)
+      }
+      if(ray>=17)continue
+      const weight=smoothstep(-railReach,-90,ray),plane=gate.out>0?ahead:behind
+      if(weight>plane.w)plane.set(gate.plane.x,gate.plane.y,gate.plane.z,weight)
+      sky=Math.max(sky,weight)
     }
-    const link=archer||hubDaylight(hub?.state,walk)
-    if(link){outside=link.outside;sky=link.sky}
     this.horizon.copy(night).lerp(skyBlue,light).lerp(dusk,twilight)
+    aerial.aerialOutside.value=outside
     this.sky?.update(sun,this.horizon,sky,sim.elapsed)
     const sunlitView=outside>.5&&this.film.colorSpace==='HDR'
     if(sunlitView&&sky===1){
@@ -1143,6 +1170,8 @@ export class RailWorld {
         this.probeLight=light;this.probeTwilight=twilight
       }
     }
+    // The radiance probe above sees unobstructed sky.
+    inward.w=entry
     const environment=sunlitView&&this.daylightEnv?this.daylightEnv:this.env!
     this.rivers.setSky(sunlitView?this.daylightEnv?.texture:undefined)
     this.scene.environment=environment.texture
@@ -1264,7 +1293,7 @@ export class RailWorld {
       this.bounce.color.set(0xffebd3)
       this.bounce.intensity=1.18*(1-.75*station)*(1-light*outside)
     }else this.interiorLight(station)
-    this.fog.color.copy(dark).lerp(inside,station*.65).lerp(this.horizon,outside)
+    this.fog.color.copy(dark).lerp(inside,station*.65)
     // The Astoria bridge towers stand beyond 1 km. Keep the air clear
     // enough for them while retaining the rapid falloff inside tunnels.
     const haze=c.line.nyc?mix(.00056,.00037,light)+twilight*.00008:mix(.00185,.00121,light)+twilight*.00019
@@ -1276,10 +1305,7 @@ export class RailWorld {
       const forward=smoothstep(.28,.91,Math.cos(this.rot.x))
       clear*=1.-forward*(1.-smoothstep(4,55,bounds.z-camd))
     }
-    this.fog.density=mix(mix(tunnel,.0118,clear),haze,outside)
-    // Outdoor haze: the same extinction scale as the old FogExp2 haze, but
-    // exponential in distance and thinning with altitude (see aerial.ts).
-    aerial.aerialOutside.value=outside
+    this.fog.density=mix(mix(tunnel,stationFogDensity,clear),haze,outside)
     // Station lamps also reach the cab only through its windows, so keep part
     // of the aperture term underground. Tunnel ambient is too dim to matter.
     cabOpenSky.value=mix(.8,1,outside)
@@ -1292,6 +1318,18 @@ export class RailWorld {
     aerial.aerialDust.value=hazeCoefficient(this.dust)
     // Unlit bores scatter far less light than lit station halls: keep the far bore dark.
     aerial.aerialDustColor.value.copy(this.fog.color).lerp(sunWhite,.35).multiplyScalar(1.2*mix(DUST_BORE_LIGHT,1,station))
+    // Put the ambient part of the haze in the fog colour shared by the
+    // tunnel and the clear background. Only local light varies with depth.
+    const ambient=this.dustFlag==='0'?0:mix(.048,.10,station)
+    this.fog.color.lerp(aerial.aerialDustColor.value,ambient)
+    aerial.aerialBore.value.copy(this.fog.color)
+    // At a portal the two sides keep distinct fog colours. In a stairwell
+    // or concourse the entire view follows the pedestrian's daylight ramp.
+    if(ahead.w||behind.w)aerial.aerialHorizon.value.copy(this.horizon)
+    else{
+      this.fog.color.lerp(this.horizon,outside)
+      aerial.aerialHorizon.value.copy(this.fog.color)
+    }
     aerial.aerialSigma.value=haze*.6
     aerial.aerialSun.value.set(sun.x,sun.y,sun.z)
     aerial.aerialSunColor.value.setRGB(1,.39,.145).lerp(sunWhite,smoothstep(.04,.47,sun.y)).multiplyScalar(sun.direct)

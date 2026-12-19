@@ -6,7 +6,7 @@ import {stationPoints} from '../src/nyc-station-points.ts'
 import {trackOffsets,oppositeOffset} from '../src/union.ts'
 import {coord} from '../src/scene/geometry.ts'
 import {trackSection} from '../src/scene/way.ts'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {parallelRuns,parallelPosition} from '../src/nyc-passing.ts'
 
 for(const route of ['A','A2','B','C','D'])for(const dir of [1,-1]){
@@ -47,16 +47,18 @@ for(const route of ['A','A2','B','C','D'])for(const dir of [1,-1]){
       const d=at(v),b=trackSection(c,kit,d-3.951,d+3.951)
       try{
         b.group.updateMatrixWorld(true)
-        const chrome=b.group.children.filter(o=>o.material.name==='chrome')
+        const surfaces=b.group.children.filter(isRailSurface)
         const own=occupant(q,v),roads=v===163?['A5','A6']:v>435?['C1','C2','C34']:[]
-        function hit(x,y){
+        function hit(x,y,finish){
           for(const k of [-1,1]){
             const ray=new Raycaster(coord(c.frame(d),x+k*.7515,y+.174),new Vector3(0,-1,0),0,.231)
-            assert.ok(ray.intersectObjects(chrome).length,v+' missing stock '+x+' '+k+' '+y)
+            const hits=ray.intersectObjects(surfaces)
+            assert.ok(hits.some(h=>h.object.material.name===finish),v+' missing '+finish+' stock '+x+' '+k+' '+y)
           }
         }
-        hit(0,0)
-        for(const road of roads)hit((own.x-railX(q,v,road))*dir,railY(v,road)-own.y)
+        hit(0,0,'chrome')
+        for(const road of roads)hit((own.x-railX(q,v,road))*dir,railY(v,road)-own.y,
+          road==='C1'||road==='C2'?'chrome':'rail-oxide')
         for(const x of [0,-1.431,1.431])for(const h of [1.334,4.276]){
           const pos=s=>coord(c.frame(d+s),x,h)
           const delta=pos(3.847).sub(pos(-3.847))

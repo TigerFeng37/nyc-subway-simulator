@@ -1,3 +1,4 @@
+import {platformRailUse} from '../nyc-rail-use.ts'
 import type {BayContext,Deck} from './nyc-bay.ts'
 import type {Batch} from './geometry.ts'
 import {platformChoice,type PlatformChoice} from '../nyc-platform-choice.ts'
@@ -34,26 +35,29 @@ const planes=new WeakMap<Batch,Plane>()
 // the shadow of the end wall. The rest of the interstation tunnel belongs
 // to the active service and should not be drawn at this other elevation.
 export function approaches(ctx:BayContext,terminal?:'start'|'end'){
-  // The plaza junction streams all four roads through both decks.
-  if(ctx.id==='718'||ctx.id==='R09')return
+  // These junctions stream all four roads through both decks.
+  if(ctx.id==='718'||ctx.id==='R09'||ctx.id==='B08')return
   const {b,plan:{a,z,rails,left,right},station}=ctx
   const outside=station.st.outside
   const middle=(left+right)*.5
   // Rogers provides both floors all the way to the west portal of
   // Nostrand Av. Do not leave a second stub or a curtain in its throat.
-  const rogersStart=ctx.id==='248'&&b.course.dir>0,rogersEnd=ctx.id==='248'&&b.course.dir<0
+  // At 103 and 72 Streets the two outer approaches are also streamed
+  // continuously on both levels, up to the platform edge.
+  const before=ctx.id==='248'||ctx.id==='A18'||ctx.id==='621',after=ctx.id==='A22'||ctx.id==='621'
+  const openStart=b.course.dir>0?before:after,openEnd=b.course.dir>0?after:before
   const jamaica=ctx.id==='G05'
-  const start=jamaica&&b.course.dir>0?a:terminal==='start'?a-2.32:ctx.id==='D42'||rogersStart?a:Math.min(a-37,ctx.deck.d-122)
-  const end=jamaica&&b.course.dir<0?z:terminal==='end'?z+2.32:ctx.id==='D42'||rogersEnd?z:Math.max(z+37,ctx.deck.d+122)
-  if(jamaica)otherArcherTail(ctx,(a,z,x,power)=>railsAt(b,a,z,false,false,false,x,power))
+  const start=jamaica&&b.course.dir>0?a:terminal==='start'?a-2.32:ctx.id==='D42'||openStart?a:Math.min(a-37,ctx.deck.d-122)
+  const end=jamaica&&b.course.dir<0?z:terminal==='end'?z+2.32:ctx.id==='D42'||openEnd?z:Math.max(z+37,ctx.deck.d+122)
+  if(jamaica)otherArcherTail(ctx,(a,z,x,power)=>railsAt(b,a,z,false,false,false,x,power,false,'service'))
   for(const [i,x] of rails.entries()){
     const side=x>middle?1:-1
     const power=rails.length===4?(i%2?-1:1):ctx.id==='626'||ctx.id==='629'?-side:side
-    railsAt(b,start,end,false,outside,outside,()=>x,power)
+    railsAt(b,start,end,false,outside,outside,()=>x,power,false,platformRailUse(ctx.id,i,rails.length,b.course.dir))
     if(outside)continue
     for(const [lo,hi] of [[start-.39,a+.03],[z-.03,end+.39]]){
       if(jamaica&&(lo<a)===(b.course.dir>0))continue
-      if((terminal==='start'||rogersStart)&&lo<a||(terminal==='end'||rogersEnd)&&lo>a)continue
+      if((terminal==='start'||openStart)&&lo<a||(terminal==='end'||openEnd)&&lo>a)continue
       if(ctx.id==='L20'&&ctx.deck.level===0){
         wilsonApproach(b,lo,hi)
         continue

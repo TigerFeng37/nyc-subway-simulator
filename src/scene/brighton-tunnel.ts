@@ -1,5 +1,6 @@
 // The four mouths under the Flatbush fare hall carry two independent
 // pairs of tracks. Model the diverging tunnel up to its first dark bend.
+import type {DrawRail} from './way.ts'
 import type {Platform} from '../course.ts'
 import {prospectMouth,shuttleMouth} from '../nyc-brighton.ts'
 import {pointProgress} from '../nyc-crossovers.ts'
@@ -9,9 +10,8 @@ import {slab} from './nyc-cut-cover.ts'
 import {interval,tunnelLight} from './tunnels.ts'
 
 type Axis=(d:number)=>number
-type Draw=(axis:Axis,feed:number,points:boolean)=>void
 export function shuttleTurnout(b:Batch,a:number,z:number,p:{a:number;z:number},
-                               positions:(d:number)=>number[],draw:Draw){
+                               positions:(d:number)=>number[],draw:DrawRail){
   const from=(d:number)=>positions(d)[0],to=(d:number)=>positions(d)[1]
   const active=b.course.dir>0
   const axis=active?()=>0:(d:number)=>from(d)+(to(d)-from(d))*pointProgress(p,d)
@@ -19,7 +19,7 @@ export function shuttleTurnout(b:Batch,a:number,z:number,p:{a:number;z:number},
   turnoutGear(b,a,z,p.a,p.z,from,to,axis,true,true)
 }
 
-export function prospectBores(b:Batch,a:number,z:number,st:Platform,positions:(d:number)=>number[],draw:Draw){
+export function prospectBores(b:Batch,a:number,z:number,st:Platform,positions:(d:number)=>number[],draw:DrawRail){
   const k=b.course.dir,mid=(a+z)/2,n=(st.d-mid)*k
   if(n<prospectMouth||n>shuttleMouth)return false
   const shuttle=b.course.line.code==='NYCSF',rails=st.nyc!.decks!.rails
@@ -54,7 +54,7 @@ export function prospectBores(b:Batch,a:number,z:number,st:Platform,positions:(d
   }
   if(n<137){
     const other=shuttle?[rails[1],rails[2]]:[rails[0],rails[3]]
-    for(const x of other)draw(()=>x,0,false)
+    for(const [i,x] of other.entries())draw(()=>x,0,false,!shuttle&&i===(k>0?0:1)?'service':'running')
     if(shuttle)box(()=>other[1]-2.14,()=>other[0]+2.14,false)
     else for(const x of other)box(()=>x-2.14,()=>x+2.14,false)
     // Fill the concrete webs between the different divisions.

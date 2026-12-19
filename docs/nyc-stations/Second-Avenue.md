@@ -18,6 +18,12 @@ The first four upper rail depths follow table 3. The choice of level for the 63 
 
 The mapped lengths, station ends and stair groups were checked against [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the Open Database License. Compare [72 St](https://www.openstreetmap.org/way/907192926), [86 St](https://www.openstreetmap.org/way/907191897), [96 St](https://www.openstreetmap.org/way/907191896), [Lexington upper](https://www.openstreetmap.org/way/907193902) and [lower](https://www.openstreetmap.org/way/907193903), and [both Roosevelt](https://www.openstreetmap.org/way/907909895) [Island platforms](https://www.openstreetmap.org/way/907909896). Geometry is procedural and intentionally retains the same layout as a train reverses.
 
+## Track approaches
+
+Ride downtown from 96 Street in the front view. The two diagonals cross between 137 and 211 m from the platform center. The [two tunnel openings](Running-Tunnels.md) begin another 12 m beyond the last switch. On arrival from 86 Street the entire crossing is visible as you leave the tube.
+
+At [Lexington Avenue and 63 Street](Stacked-Platforms.md#lexington-avenue-and-63-street), westbound trains share the upper island and eastbound trains share the lower one. On each floor the Q runs along the north wall and the M along the south wall. Take either train west from the station to see the connecting switches on that level. The [approach tests](../../tests/nyc-lex63.test.mjs) compare the track across the island with a ride on the other service.
+
 ## Platform to lower mezzanine
 
 The [MTA equipment inventory](https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fnyct_ene_equipments.json) provides landing descriptions, equipment IDs and direction of travel. The game does not use real-time outage data. Offsets below are in metres from platform center, positive toward 96 St or Queens.
@@ -40,5 +46,7 @@ The same opening rectangles control the walk, shaft cuts, header positions and b
 - Original procedural studies stand in for the public art. The [MTA's 72 Street](https://www.mta.info/agency/arts-design/collection/perfect-strangers), [86 Street](https://www.mta.info/agency/arts-design/collection/subway-portraits) and [Lexington Avenue](https://www.mta.info/agency/arts-design/collection/elevated) project pages and [96 Street reference views](https://subwaynut.com/second_ave_subway/96_street/p2.php) informed the placement of standing figures, portrait panels, amber glass and blue friezes. The simulator loads no reference photographs.
 
 ## Verification
+
+Run `ATLAS_RAYS=1 node --test tests/second-avenue.test.mjs tests/nyc-lex63.test.mjs` to trace both diagonals at 96 Street every 25 cm and check the Q and M approaches at Lexington Avenue every meter. The 96 Street check loads the station and the running tunnel together so the test can detect a wall across either switch.
 
 [Route tests](../../tests/second-avenue.test.mjs) cover both service directions, both Lexington levels, overhead clearances along the walking path, lift and handrail collision, escalator directions, the Roosevelt Island bridge and walking aisle, and the mesh barriers at the doorways of eight-car M and ten-car F formations. [Interior tests](../../tests/atlas-interior.test.mjs) check cuts in the ceiling and the lifetime of station materials.

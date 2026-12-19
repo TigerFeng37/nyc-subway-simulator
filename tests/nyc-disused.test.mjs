@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3,Color,Scene,ShaderMaterial,Matrix4} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {fixture} from './atlas-station.mjs'
 import {closedSections} from '../src/scene/nyc-remnants.ts'
 import {section,trackOffsets,oppositeOffset} from '../src/union.ts'
@@ -199,11 +199,11 @@ function across(b,list,d,x,y,s){
   const axis=b.coord(d,x+s,y).sub(src).normalize()
   return new Raycaster(src,axis,0,15).intersectObjects(list)
 }
-function railContact(b,list,d,x,y){
+function railContact(b,list,d,x,y,finish='chrome'){
   for(const k of [-1,1]){
     const start=b.coord(d,x+k*(b.course.line.train.gauge+.068)/2,y+.38)
     const hits=new Raycaster(start,new Vector3(0,-1,0),0,.47).intersectObjects(list)
-    assert.ok(hits.some(h=>h.object.material.name==='chrome'),b.course.line.code+' rail at '+d)
+    assert.ok(hits.some(h=>h.object.material.name===finish),b.course.line.code+' rail at '+d)
   }
 }
 
@@ -450,7 +450,7 @@ test('BMT City Hall storage descends from Canal as a pair. Only the west stair b
     assert.equal(row.length,4)
     for(const [i,x] of row.entries()){
       const lower=i===1||i===2
-      railContact(b,list,d,x,lower?branchLevel(pair[0],d):0)
+      railContact(b,list,d,x,lower?branchLevel(pair[0],d):0,lower?'rail-oxide':'chrome')
     }
     close(oppositeOffset(c,d),row[3])
     const lane=across(b,list,d,.08,2.37,-1)
@@ -503,10 +503,10 @@ test('the shuttle pocket at Bowling Green ends at its short island, with no turn
       railContact(rail,steel,p,0,0)
       railContact(rail,steel,p,oppositeOffset(c,p),0)
     }
-    railContact(rail,steel,end+dir*2,axle,0)
+    railContact(rail,steel,end+dir*2,axle,0,'rail-oxide')
     const from=rail.coord(end-dir*2,axle+.7515,.387)
     assert.ok(!new Raycaster(from,new Vector3(0,-1,0),0,.475).intersectObjects(steel)
-      .some(h=>h.object.material.name==='chrome'))
+      .some(h=>isRailSurface(h.object)))
     rail.dispose()
   }
 })
@@ -537,7 +537,7 @@ test('both old South Ferry leads diverge east, then remain above the separate 1 
       if(u===242||u===304){
         const y=u===242?0:c.frame(at(248)).y-c.frame(d).y
         const offset=7.72+(u===242?0:.00122*(u-248)**2)
-        for(const x of rails)railContact(b,list,d,x-dir*offset,y)
+        for(const x of rails)railContact(b,list,d,x-dir*offset,y,'rail-oxide')
         if(u===304)assert.ok(y>1)
       }
       if(u===194||u===304){
@@ -710,7 +710,7 @@ test('Brooklyn Manor has room for the old Rockaway Beach line between Jamaica Av
         const from=coord(p,x-2.055,.41)
         const ray=new Raycaster(from,down,0,.47)
         const hit=ray.intersectObjects(list)[0]
-        assert.equal(hit.object.material.name,'grime')
+        assert.equal(hit.object.material.name,'rail-oxide')
         close(hit.distance,.41)
         ray.ray.origin.copy(coord(p,x+2.055,.41))
         assert.equal(ray.intersectObjects(list).length,0)
@@ -737,7 +737,7 @@ test('the four old Ozone Park roads clear the el and break off separately alongs
       const hits=new Raycaster(origin,down,0,.325).intersectObjects(list)
       if(u>abandonedEnds[i])assert.equal(hits.length,0,'surplus rail at '+u)
       else{
-        assert.equal(hits[0]?.object.material.name,'grime','missing rail at '+u)
+        assert.equal(hits[0]?.object.material.name,'rail-oxide','missing rail at '+u)
         close(hits[0].distance,.27,.005)
       }
     }
@@ -829,14 +829,15 @@ test('the third track at East 105 leads to both Canarsie ladders and one survivi
     const b=trackSection(c,kit,Math.min(d,turn)-3,Math.max(d,turn)+3),list=geometry(b)
     for(const u of [ayToe-1.7,-266,-224,ayAnchor]){
       const at=local(u),axes=trackOffsets(c,at)
-      for(const x of u<ayToe?axes:dir>0?axes.slice(0,2):axes.slice(-2))railContact(b,list,at,x,0)
+      for(const x of dir>0?axes.slice(0,2):axes.slice(-2))railContact(b,list,at,x,0)
+      if(u<ayToe)railContact(b,list,at,axes[dir>0?2:0],0,'rail-oxide')
     }
     const down=new Vector3(0,-1,0)
     for(const x of [-.7515,.7515,-4,4]){
       const ray=new Raycaster(line.at(82,x,.4),down,0,.67)
       const surface=ray.intersectObjects(list)[0]
       if(Math.abs(x)<1){
-        assert.equal(surface.object.material.name,'grime')
+        assert.equal(surface.object.material.name,'rail-oxide')
         close(surface.distance,.4)
       }else assert.equal(surface.object.material.name,'bed')
     }

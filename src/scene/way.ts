@@ -13,7 +13,14 @@ import {flatbushCuts,flatbushBores} from './flatbush-tunnel.ts'
 import {hillsideSection} from './hillside-relay.ts'
 import {archerTail} from './archer-tails.ts'
 import {archerCuts,archerSection} from './archer-junction.ts'
+import {lex63Cuts,lex63Section} from './lex63-tunnel.ts'
+import {lex125Cuts,lex125Section} from './lex125-tunnel.ts'
+import {dekalbCuts,dekalbSection} from './dekalb-junction.ts'
+import {columbusCuts,columbusSection} from './columbus-fork.ts'
+import {queensPlazaCuts,queensPlazaSection} from './queens-plaza-fork.ts'
+import {parkCuts,parkSection} from './central-park-tunnel.ts'
 import {rogersCuts,rogersSection} from './rogers-junction.ts'
+import {bedfordCuts,bedfordSection} from './bedford-park.ts'
 import {coronaSection} from './willets-point-yard.ts'
 import {inwoodSwitch} from './broadway-el-points.ts'
 import {alley} from '../nyc-ind-harlem-rails.ts'
@@ -78,6 +85,8 @@ import {ayToe,ayAnchor,canarsieU} from '../nyc-canarsie-yard.ts'
 import {canarsieFan} from './canarsie-yard.ts'
 import {batteryAt,ferryLeads} from './battery-junction.ts'
 import {Batch,tint} from './geometry.ts'
+import {railUse,type RailUse} from '../nyc-rail-use.ts'
+import {weatheredRail} from './rail-oxide.ts'
 import {guardSurface,railSeat,runningSurface,slabChannel} from './rail-seats.ts'
 import {ballastBed,tiePitch as pitch} from './track-ballast.ts'
 import type {Surfaces} from './materials.ts'
@@ -87,6 +96,7 @@ import {drain,gapAt,interval,isTube,portal,proportions,returnBore,throatLength,t
 export {gapAt,isTube,proportions,gateOfTunnel,tunnelLight} from './tunnels.ts'
 
 type Offset=(d:number)=>number
+export type DrawRail=(x:Offset,feed:number,points?:boolean,use?:RailUse)=>void
 
 // The cover is a separate board, held clear of the conductor on brackets.
 // Mirror the entire assembly on the opposing line to stay off both platforms.
@@ -111,14 +121,15 @@ function thirdRail(b:Batch,a:number,z:number,x0:Offset,side:number,slab:boolean)
     if(i%3===1)b.box('rubber',d+.137,u,.231,.237,.005,.018,0x372c24)
   })
 }
-function roadbed(b:Batch,a:number,z:number,x0:Offset,deck:boolean,outside:boolean,rail:number){
+function roadbed(b:Batch,a:number,z:number,x0:Offset,deck:boolean,outside:boolean,rail:number,oxide?:string){
   if(deck){
     for(const s of [-1,1]){
       const guard=s*(rail-.214)
-      b.sweep('grime',a,z,[[guard-.055,-.167],[guard-.048,-.077],[guard+.046,-.077],[guard+.054,-.167]],
-        0x79523a,.71,2,x0)
-      b.sweep(b.course.line.nyc?guardSurface(b.kit):'steel',a,z,[[guard-.046,-.077,.68],
-        [guard-.037,-.058],[guard+.037,-.058],[guard+.046,-.077,.68]],0x886045,1,2,x0)
+      b.sweep(oxide??'grime',a,z,[[guard-.055,-.167],[guard-.048,-.077],[guard+.046,-.077],[guard+.054,-.167]],
+        oxide?0x968375:0x79523a,.71,2,x0)
+      b.sweep(oxide??(b.course.line.nyc?guardSurface(b.kit):'steel'),a,z,[[guard-.046,-.077,.68],
+        [guard-.037,-.058],[guard+.037,-.058],[guard+.046,-.077,.68]],oxide?0xb3a296:0x886045,1,2,x0,
+        undefined,oxide?(d,u)=>[u-x0(d),d+s*.87]:undefined)
     }
     return
   }
@@ -137,25 +148,29 @@ function roadbed(b:Batch,a:number,z:number,x0:Offset,deck:boolean,outside:boolea
   }
   b.sweep('rubber',a,z,[[-1.82,-.361],[1.82,-.361]],0x211e1b,1,2,x0)
 }
-export function railsAt(b:Batch,a:number,z:number,second:boolean,deck:boolean,outside:boolean,offset?:Offset,powerSide?:number,diverging=false){
+export function railsAt(b:Batch,a:number,z:number,second:boolean,deck:boolean,outside:boolean,
+                        offset?:Offset,powerSide?:number,diverging=false,use:RailUse='running'){
   const c=b.course,mid=(a+z)*.5
   const x0=offset??(second?(d:number)=>gapAt(c,d):()=>0)
   // Gauge is measured between the inside faces, not between rail centres.
   const rail=(c.line.train.gauge+.068)*.5
-  if(!diverging)roadbed(b,a,z,x0,deck,outside,rail)
+  const oxide=use==='running'?undefined:weatheredRail(b.kit)
+  const crown=oxide??runningSurface(b.kit)
+  const color=use==='disused'?0xdab9a0:oxide?0xffffff:0xe9e8e3
+  if(!diverging)roadbed(b,a,z,x0,deck,outside,rail,oxide)
   for(const s of [-1,1]){
     const x=rail*s
-    b.sweep('grime',a,z,[[x-.073,-.15,.4],[x-.072,-.132],[x-.012,-.112],[x-.011,-.052],[x-.034,-.044],[x-.034,-.019],
+    b.sweep(oxide??'grime',a,z,[[x-.073,-.15,.4],[x-.072,-.132],[x-.012,-.112],[x-.011,-.052],[x-.034,-.044],[x-.034,-.019],
       [x+.034,-.019],[x+.034,-.044],[x+.011,-.052],[x+.012,-.112],[x+.072,-.132],[x+.073,-.15,.4]],
-      0xa88468,.65,2,x0)
-    b.sweep(runningSurface(b.kit),a,z,[[x-.034,-.019,.52],[x-.034,-.008,.79],[x-.029,-.0024],
+      oxide?0x948478:0xa88468,.65,2,x0)
+    b.sweep(crown,a,z,[[x-.034,-.019,.52],[x-.034,-.008,.79],[x-.029,-.0024],
       [x-.022,0],[x+.022,0],[x+.029,-.0024],[x+.034,-.008,.79],[x+.034,-.019,.52]],
-      0xe9e8e3,1,2,x0,undefined,(d,u)=>[(u-x0(d)-x)*s,d-s*.62])
+      color,1,2,x0,undefined,(d,u)=>[(u-x0(d)-x)*s,d-s*.62])
     interval(a,z,11.887,d=>{
       const joint=x0(d)+x+s*.028
-      b.box('grime',d,joint,-.085,.038,.066,.59,0x865338)
+      b.box(oxide??'grime',d,joint,-.085,.038,.066,.59,oxide?0xab9989:0x865338)
       for(const off of [-.219,-.075,.075,.219]){
-        b.box('steel',d+off,joint+s*.025,-.088,.026,.038,.041,0x645340)
+        b.box(oxide??'steel',d+off,joint+s*.025,-.088,.026,.038,.041,oxide?0xbdb8a6:0x645340)
       }
     },s*.62)
   }
@@ -234,6 +249,7 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
   }
   const transitions:number[]=[]
   const points=stationPoints(c).filter(p=>p.a<z&&a<p.z)
+  const bedford=bedfordCuts(b,a,z,split)
   const limits=c.line.nyc?terminalLimits(c):undefined
   const harlem=alley(c)
   if(harlem)for(const d of harlem.cuts)if(a<d&&d<z)split.push(d)
@@ -261,6 +277,12 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
     for(const d of provisions(c).cuts)if(d>a&&d<z)split.push(d)
     sidingCuts(c,a,z,split)
     beachCuts(c,a,z,split)
+    lex63Cuts(c,a,z,split)
+    lex125Cuts(c,a,z,split)
+    dekalbCuts(c,a,z,split)
+    columbusCuts(c,a,z,split)
+    queensPlazaCuts(c,a,z,split)
+    parkCuts(c,a,z,split)
     rogersCuts(c,a,z,split)
     archerCuts(c,a,z,split)
     jamaicaCuts(c,a,z,split)
@@ -341,25 +363,27 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
         if(outside)streetScene(b,start,end,true)
         continue
       }
+      const tracks=(deck:boolean,outside:boolean,defaultUse:RailUse='running'):DrawRail=>
+        (x,feed,points,use=defaultUse)=>railsAt(b,start,end,false,deck,outside,x,feed,points,use)
       if(st.nyc.id==='G05'&&c.archer&&c.archer.k*(mid-c.archer.edge)>0){
         archerTail(b,c.archer,st.nyc.level==='upper',start,end,
-          (a,z,x,feed)=>railsAt(b,a,z,false,false,false,x,feed))
+          (a,z,x,feed)=>railsAt(b,a,z,false,false,false,x,feed,false,'service'))
         continue
       }
-      if(st.nyc.id==='F01'&&!platform&&hillsideSection(b,start,end,
-        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
-      if((st.nyc.id==='A02'||st.nyc.id==='A03')&&indInwoodSection(b,start,end,points,
-        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
-      if(harlem&&harlemSection(b,harlem,start,end,points,
-        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
-      if(fort&&fortSection(b,start,end,points,
-        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
-      if(archerSection(b,start,end,
-        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
-      if(rogersSection(b,start,end,
-        (x,feed,points)=>railsAt(b,start,end,false,false,false,x,feed,points)))continue
-      if((c.line.code==='NYC7'||c.line.code==='NYC7X')&&coronaSection(b,start,end,
-        (x,feed,points)=>railsAt(b,start,end,false,true,true,x,feed,points))){
+      if(st.nyc.id==='F01'&&!platform&&hillsideSection(b,start,end,tracks(false,false,'service')))continue
+      if((st.nyc.id==='A02'||st.nyc.id==='A03')&&indInwoodSection(b,start,end,points,tracks(false,false)))continue
+      if(harlem&&harlemSection(b,harlem,start,end,points,tracks(false,false)))continue
+      if(bedford&&bedfordSection(b,bedford,start,end,points,tracks(false,false)))continue
+      if(fort&&fortSection(b,start,end,points,tracks(false,false)))continue
+      if(archerSection(b,start,end,tracks(false,false)))continue
+      if(lex63Section(b,start,end,tracks(false,false)))continue
+      if(lex125Section(b,start,end,tracks(false,false)))continue
+      if(dekalbSection(b,start,end,tracks(false,false)))continue
+      if(columbusSection(b,start,end,tracks(false,false)))continue
+      if(queensPlazaSection(b,start,end,tracks(false,false)))continue
+      if(parkSection(b,start,end,tracks(false,false)))continue
+      if(rogersSection(b,start,end,tracks(false,false)))continue
+      if((c.line.code==='NYC7'||c.line.code==='NYC7X')&&coronaSection(b,start,end,tracks(true,true))){
         streetScene(b,start,end,false)
         continue
       }
@@ -403,31 +427,30 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
         return row
       }
       if((st.nyc.id==='A61'||st.nyc.id==='A63'||st.nyc.id==='H01')&&
-        rockawayJunction(b,start,end,positions,(x,feed,points)=>railsAt(b,start,end,false,true,true,x,feed,points))){
+        rockawayJunction(b,start,end,positions,tracks(true,true))){
         streetScene(b,start,end,false)
         continue
       }
+      const yardTrack=tracks(true,true,'service')
+      const serviceTrack=tracks(deck,outside,'service')
       let northern=st.nyc.id==='101'||st.nyc.id==='109'?inwoodSwitch(b,start,end,positions,
-        x=>railsAt(b,start,end,false,true,true,x,0,true)):0
-      if(c.line.code==='NYC1')northern|=yardSpurs(b,start,end,
-        (x,feed,points)=>railsAt(b,start,end,false,true,true,x,feed,points))
+        x=>yardTrack(x,0,true)):0
+      if(c.line.code==='NYC1')northern|=yardSpurs(b,start,end,yardTrack)
       const tube=tubeAt(c,mid)
       const enclosed=tube&&insideBore(tube,mid)
       const battery=batteryAt(c,mid)
-      if(battery)ferryLeads(b,battery,start,end,proportions(c).roof,
-        (x,power,points)=>railsAt(b,start,end,false,false,false,x,power,points))
+      if(battery)ferryLeads(b,battery,start,end,proportions(c).roof,tracks(false,false,'disused'))
       const westEnd=st.nyc.id==='B12'&&culverDistance(c,st,mid)
       if(westEnd&&westEnd>st.half&&westEnd<culver.points)
-        culverTracks(b,st,start,end,positions,(x,points)=>railsAt(b,start,end,false,false,true,x,0,points))
+        culverTracks(b,st,start,end,positions,(x,points)=>railsAt(b,start,end,false,false,true,x,0,points,'service'))
       const leads=pitkinAt(c,mid)
       const extension=leads&&pitkinFork(b,leads,start,end,positions,
-        x=>railsAt(b,start,end,false,false,false,x,0,true))
+        x=>railsAt(b,start,end,false,false,false,x,0,true,'disused'))
       const forked=st.nyc.id==='G33'&&bedfordFork(b,st,start,end,positions,
-        x=>railsAt(b,start,end,false,false,false,x,0,true))
-      const avenueX=st.nyc.id==='F38'&&avenueXTurnouts(b,start,end,st,
-        (x,power,points)=>railsAt(b,start,end,false,true,true,x,power,points))
-      if(st.nyc.id==='A57'||st.nyc.id==='A65')northern|=libertyLeads(b,start,end,positions,
-        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points))
+        x=>railsAt(b,start,end,false,false,false,x,0,true,'service'))
+      const avenueX=st.nyc.id==='F38'&&avenueXTurnouts(b,start,end,st,yardTrack)
+      if(st.nyc.id==='A57'||st.nyc.id==='A65')northern|=libertyLeads(b,start,end,positions,serviceTrack)
+      const usage=(i:number)=>railUse(c,st,mid,i,rails.length)
       for(let i=0;i<rails.length;i++){
         if(enclosed&&rails[i]!==0||forked&&(i===1||i===2)||extension&&(i===2||i===3))continue
         const offset=(d:number)=>positions(d)[i]
@@ -450,11 +473,11 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
         const power=crossoverHere||cross||noPower||splitCulver||extension||limits&&terminalPowerGap(c,mid,i)?0:side?(i===0?-1:1):i%2===0?1:-1
         if(!outerRail(i)&&innerVoid(c,mid))continue
         const connection=arms.find(p=>p.index===i)
+        const use=connection?.kind==='siding'?'service':usage(i)
         if(connection){
           if(connection.kind==='merge'&&connection.into*(mid-connection.cut)>0)
             roadbed(b,start,end,offset,deck,outside,(c.line.train.gauge+.068)*.5)
-          const build=()=>junctionTrack(b,connection,start,end,positions,
-            (x,feed,points)=>railsAt(b,start,end,false,deck,outside,x,feed,points),outside,power,proportions(c).roof)
+          const build=()=>junctionTrack(b,connection,start,end,positions,tracks(deck,outside,use),outside,power,proportions(c).roof,use)
           if(connection.key==='G32/G33')b.grade(d=>bedfordLevel(c,st,d,mid),build)
           else build()
           continue
@@ -466,32 +489,22 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
           b.onRail(d=>forkRail(c,d,c.dir>0),()=>railsAt(b,start,end,false,deck,outside,()=>0,power))
           continue
         }
-        const draw=()=>railsAt(b,start,end,false,deck,outside,offset,power)
+        const draw=()=>railsAt(b,start,end,false,deck,outside,offset,power,false,use)
         if(railElevation(c,start,i,mid)||railElevation(c,end,i,mid)||railElevation(c,mid,i))
           b.grade(d=>railElevation(c,d,i,mid),draw)
         else draw()
       }
-      if(!outside)jamaicaRails(b,start,end,ramp,positions,
-        (x,power,points)=>railsAt(b,start,end,false,false,false,x,power,points))
-      if(church)churchRails(b,start,end,church,positions,
-        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points))
-      if(college)collegeTracks(b,start,end,college,positions,
-        (x,power,points)=>railsAt(b,start,end,false,false,false,x,power,points))
-      if(jerome)jeromeTracks(b,start,end,jerome,
-        (x,power,points)=>railsAt(b,start,end,false,true,true,x,power,points))
-      if(westchester)westchesterTracks(b,start,end,westchester,
-        (x,power,points)=>railsAt(b,start,end,false,true,true,x,power,points))
-      if(nereid)wakefieldRails(b,start,end,nereid,
-        (x,power,points)=>railsAt(b,start,end,false,true,true,x,power,points))
-      if(branch5)dyreTracks(b,start,end,branch5,
-        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points))
+      if(!outside)jamaicaRails(b,start,end,ramp,positions,tracks(false,false,'service'))
+      if(church)churchRails(b,start,end,church,positions,serviceTrack)
+      if(college)collegeTracks(b,start,end,college,positions,tracks(false,false,'service'))
+      if(jerome)jeromeTracks(b,start,end,jerome,yardTrack)
+      if(westchester)westchesterTracks(b,start,end,westchester,yardTrack)
+      if(nereid)wakefieldRails(b,start,end,nereid,yardTrack)
+      if(branch5)dyreTracks(b,start,end,branch5,tracks(deck,outside))
       if(!platform&&!outside&&flatbushBores(b,start,end,positions))continue
-      if(shuttle)shuttleTurnout(b,start,end,shuttle,positions,
-        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points))
-      if(!outside&&st.nyc.id==='D26'&&prospectBores(b,start,end,st,positions,
-        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points)))continue
-      if(siding)sidingDetail(b,start,end,siding,positions,
-        (x,power,points)=>railsAt(b,start,end,false,deck,outside,x,power,points),
+      if(shuttle)shuttleTurnout(b,start,end,shuttle,positions,tracks(deck,outside))
+      if(!outside&&st.nyc.id==='D26'&&prospectBores(b,start,end,st,positions,tracks(deck,outside)))continue
+      if(siding)sidingDetail(b,start,end,siding,positions,serviceTrack,
         x=>roadbed(b,start,end,x,deck,outside,(c.line.train.gauge+.068)*.5),
         extras.some(p=>Math.min(p.i,p.j)===siding.pair))
       // The full city model has both halves of the scissors on every
@@ -503,7 +516,11 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
       for(const [j,q] of extras.entries()){
         const shared=cross&&cross.a===q.a&&cross.z===q.z||
           extras.some((p,i)=>i<j&&p.i===q.j&&p.j===q.i&&p.a===q.a&&p.z===q.z)
-        const draw=()=>stationPointDetail(b,start,end,q,positions,x=>railsAt(b,start,end,false,deck,outside,x,0,true),!shared)
+        // A route can own a set of switches beyond its last berth,
+        // including the C relays at 168 St and Euclid. Follow the rails.
+        const first=usage(q.i)
+        const use=first==='running'?usage(q.j):first
+        const draw=()=>stationPointDetail(b,start,end,q,positions,tracks(deck,outside),!shared,use)
         const relay=q.id==='A09'&&arms.find(p=>p.key==='A07/A09'&&p.index===q.i)
         if(q.id==='204')b.grade(d=>railElevation(c,d,1),draw)
         else if(relay)b.grade(d=>branchLevel(relay,d),draw)

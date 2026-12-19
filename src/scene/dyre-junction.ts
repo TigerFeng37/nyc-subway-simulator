@@ -1,6 +1,7 @@
 // The southbound Dyre track crosses above W2, WM and W3 on a
 // riveted span. Railheads, footwalks, opposing trains and yard walls
 // must all share the same two elevations on either service.
+import type {DrawRail} from './way.ts'
 import {smoothstep} from '../lines.ts'
 import {streetHeight} from '../nyc-land.ts'
 import {chain,southFly,northFork,flyEnd,level,referenceX,wm,w3,y1,y2,unionCuts,
@@ -12,7 +13,6 @@ import {turnoutGear} from './nyc-points.ts'
 import {pier,span} from './wakefield-el.ts'
 
 type Shift=(d:number)=>number
-type Draw=(offset:Shift,feed:number,diverging:boolean)=>void
 const west=()=>0
 const tracks=[west,wm,w3,y1,y2]
 const shift=(q:Site,i:number)=>(d:number)=>{
@@ -64,7 +64,7 @@ export function dyreGap(q:Site,d:number){
     u>=q.dyre+northTests[0]&&u<q.dyre+northTests[2])
 }
 
-export function dyreTracks(b:Batch,a:number,z:number,q:Site,draw:Draw){
+export function dyreTracks(b:Batch,a:number,z:number,q:Site,draw:DrawRail){
   const k=q.k,mid=(a+z)/2,u=chain(q,mid)
   const cross=(lo:number,hi:number,from:Shift,to:Shift,lead=true,trail=true)=>{
     if(u<lo||u>hi)return
@@ -72,10 +72,10 @@ export function dyreTracks(b:Batch,a:number,z:number,q:Site,draw:Draw){
       const w=smoothstep(lo,hi,chain(q,d))
       return (1-w)*from(d)+w*to(d)
     }
-    draw(path,0,true)
+    draw(path,0,true,'service')
     const p=q.mark-lo*k,r=q.mark-hi*k
-    if(p<r)turnoutGear(b,a,z,p,r,from,to,path,lead,trail)
-    else turnoutGear(b,a,z,r,p,to,from,path,trail,lead)
+    if(p<r)turnoutGear(b,a,z,p,r,from,to,path,lead,trail,true,'service')
+    else turnoutGear(b,a,z,r,p,to,from,path,trail,lead,true,'service')
   }
   if(u>southFly&&u<flyEnd){
     // On a 2 ride both Y tracks are scenery. On a 5 ride keep the
@@ -84,7 +84,7 @@ export function dyreTracks(b:Batch,a:number,z:number,q:Site,draw:Draw){
       if((i===4||i===2)&&u<northFork)continue
       b.grade(d=>level(q,chain(q,d),i===3),()=>{
         const x=shift(q,i)
-        draw(x,u<346||i<3&&dyreGap(q,mid)?0:i===0||i===3?k:-k,false)
+        draw(x,u<346||i<3&&dyreGap(q,mid)?0:i===0||i===3?k:-k,false,i===1?'service':'running')
       })
     }
     b.grade(d=>level(q,chain(q,d),false),()=>{

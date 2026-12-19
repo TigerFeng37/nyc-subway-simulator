@@ -2,6 +2,7 @@
 // Beyond the ends the two lines have independent grades and headings.
 // A short crossover between the two upper roads is a separate pair of
 // rails. Neither passenger service takes that connection.
+import {weatheredRail} from './rail-oxide.ts'
 import {clamp,mix,smoothstep} from '../lines.ts'
 import type {Course,Frame} from '../course.ts'
 import {oppositeDivision,plazaRail,plazaSeparation,plazaSite,type Division,type Plaza} from '../nyc-plaza.ts'
@@ -184,12 +185,13 @@ function scissors(b:Batch,a:number,z:number,p:Plaza,q:Diamond){
     for(const sign of [-1,1]){
       const x=(d:number)=>shift(d)*sign
       const cross=(d:number)=>x(d)*(1-2*amount(d))
-      railsAt(b,a,z,false,true,true,cross,0,true)
-      turnoutGear(b,a,z,lo,hi,x,d=>-x(d),cross,true,true,false)
+      const use=q.line==='transfer'?'service':'running'
+      railsAt(b,a,z,false,true,true,cross,0,true,use)
+      turnoutGear(b,a,z,lo,hi,x,d=>-x(d),cross,true,true,false,use)
       const frog=(lo+hi)*.5+sign*3.79
       if(frog>=a&&frog<z){
         b.box('grime',frog,0,-.126,.512,.083,2.774,0x874f38)
-        b.box('steel',frog,0,-.027,.082,.081,2.343,0xa39a8d)
+        b.box(use==='service'?weatheredRail(b.kit):'steel',frog,0,-.027,.082,.081,2.343,use==='service'?0xffffff:0xa39a8d)
       }
     }
   })
@@ -198,12 +200,13 @@ function scissors(b:Batch,a:number,z:number,p:Plaza,q:Diamond){
 function middle(b:Batch,a:number,z:number,p:Plaza,line:Division,axis:(up:boolean)=>Axis){
   const u=((a+z)*.5-p.st.d)*p.k
   const [turn,last]=turnout[line]
+  const use=line==='R09'?'service':'running'
   if(u<turn)return
   const left=axis(false),right=axis(true)
   const center=connection(left,right,()=>.5)
   b.onRail(center,()=>{
     if(u>=last){
-      railsAt(b,a,z,false,true,true,undefined,p.k)
+      railsAt(b,a,z,false,true,true,undefined,p.k,false,use)
       steelwork(b,a,z,p,line,0)
       return
     }
@@ -213,8 +216,8 @@ function middle(b:Batch,a:number,z:number,p:Plaza,line:Division,axis:(up:boolean
       const entry=(d:number)=>s*p.k*.5*plazaSeparation(line,(d-p.st.d)*p.k)
       const shift=(d:number)=>entry(d)*(1-smoothstep(turn,last,(d-p.st.d)*p.k))
       const zero=()=>0
-      railsAt(b,a,z,false,true,true,shift,0,true)
-      turnoutGear(b,a,z,lo,hi,p.k>0?entry:zero,p.k>0?zero:entry,shift,p.k>0,p.k<0)
+      railsAt(b,a,z,false,true,true,shift,0,true,use)
+      turnoutGear(b,a,z,lo,hi,p.k>0?entry:zero,p.k>0?zero:entry,shift,p.k>0,p.k<0,true,use)
     }
     interval(a,z,1.829,d=>{
       const span=plazaSeparation(line,(d-p.st.d)*p.k)

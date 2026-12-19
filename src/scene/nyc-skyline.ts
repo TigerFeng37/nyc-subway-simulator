@@ -490,10 +490,10 @@ export class NYCSkyline{
       if(flush&&this.jobs.length){
         this.deadline=Infinity
         while(this.jobs.length&&!this.grove?.readyToPlace)this.jobs.shift()!()
-        this.ground.update(q.x,q.y,d,this.patches.values(),this.sun,this.grove?.stagedPlants??this.grove?.plants)
+        this.ground.update(q.x,q.y,d,this.patches.values(),this.sun,this.grove?.stagedPlants??this.grove?.plants,connected)
         while(this.jobs.length)this.jobs.shift()!()
       }else{
-        this.ground.update(q.x,q.y,d,this.patches.values(),this.sun,this.grove?.plants)
+        this.ground.update(q.x,q.y,d,this.patches.values(),this.sun,this.grove?.plants,connected)
         if(this.jobs.length)this.pumpJobs()
       }
     }

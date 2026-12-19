@@ -478,6 +478,9 @@ export function tunnel(b:Batch,a:number,z:number,tube:boolean){
       else if(!passage||!passage.beam(d))roofBeam(b,d,roof,(l+x)/2,x-l,style)
       if(!right&&loop?.side!==1)wallFrame(b,d,i,roof,x,1,style)
       if(!left&&loop?.side!==-1)wallFrame(b,d,i,roof,l,-1,style)
+      // At 138 St the 251 leg ends before 255. Keep both rows of
+      // columns clear of the converging rails until JM is gone.
+      if(st.nyc!.id==='416'&&arms.some(q=>q.key==='416/621'))return
       if(pitkin)return pitkinPost(b,pitkin,tracks,d,i,roof,bed)
       if(yard)collegeSupports(b,college,d,i,roof,bed)
       if(merge){

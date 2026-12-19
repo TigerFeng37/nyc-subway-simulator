@@ -442,14 +442,8 @@ void main(){
   float depth=range*mix(air,fogDensity,portal);
   float haze=1.-exp(-depth*(.56+.44*smoothstep(60.,1360.,range)));
   vec3 atmosphere=fogColor*mix(vec3(.651,.737,.904),vec3(1.),portal);
-  if(aerialOutside>0.){
-    vec3 ray=-toEye;
-    float tau=aerialDepth(ray);
-    haze=mix(haze,1.-exp(-tau),aerialOutside);
-    atmosphere=mix(atmosphere,aerialColor(ray,tau,fogColor),aerialOutside);
-  }
   vec3 result=mix(color,atmosphere,haze);
-  gl_FragColor=vec4(result,1.);
+  gl_FragColor=vec4(cityView(result,color,-toEye,1.),1.);
   #include <colorspace_fragment>
 }
 `

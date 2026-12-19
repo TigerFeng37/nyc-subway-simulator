@@ -1,6 +1,7 @@
 // The two A roads stay underneath the C. The route helper interpolates
 // the centres of the moving trains. Here we sweep each actual bore down
 // its own centreline so the flyunder has no flat frogs or crossing ties.
+import type {DrawRail} from './way.ts'
 import type {Batch} from './geometry.ts'
 import {trackOffsets} from '../union.ts'
 import type {StationPoint} from '../nyc-station-points.ts'
@@ -10,7 +11,6 @@ import {tunnelFinish} from './nyc-tunnel-finish.ts'
 import {interval} from './tunnels.ts'
 
 type Shift=(d:number)=>number
-type Draw=(x:Shift,power:number,points:boolean)=>void
 function caseway(b:Batch,a:number,z:number,x:Shift,wide:boolean,side:number){
   const wall=tunnelFinish(b.kit,'wall'),r=wide?3.851:1.925
   const top=4.925
@@ -40,7 +40,7 @@ function caseway(b:Batch,a:number,z:number,x:Shift,wide:boolean,side:number){
 // The C camera's terminus is the station itself. Keep the centre
 // tracks at berth height beyond it, with their second scissors above
 // the falling A. The through A view uses the normal upper-branch box.
-export function fortSection(b:Batch,a:number,z:number,points:StationPoint[],draw:Draw){
+export function fortSection(b:Batch,a:number,z:number,points:StationPoint[],draw:DrawRail){
   const q=washington(b.course),mid=(a+z)/2
   if(!q||!fortLevels(q,southOf168(q,mid)))return false
   const rows=new Map<number,number[]>(),st=b.course.nearestScenery(mid)
@@ -61,11 +61,11 @@ export function fortSection(b:Batch,a:number,z:number,points:StationPoint[],draw
       if(q.local&&inner){
         if(i===1)caseway(b,a,z,d=>(positions(d)[1]+positions(d)[2])*.5,true,side)
       }else caseway(b,a,z,position,false,side)
-      draw(position,exits.some(p=>p.i===i||p.j===i)?0:side,false)
+      draw(position,exits.some(p=>p.i===i||p.j===i)?0:side,false,q.local&&inner?'service':'running')
     }
     if(q.local!==inner)b.grade(d=>overpass(q,d),paint)
     else paint()
   }
-  for(const p of exits)stationPointDetail(b,a,z,p,positions,x=>draw(x,0,true))
+  for(const p of exits)stationPointDetail(b,a,z,p,positions,draw,true,q.local?'service':'running')
   return true
 }

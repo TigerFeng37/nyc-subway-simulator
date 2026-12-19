@@ -106,7 +106,7 @@ function fork(b:Batch,a:number,z:number,q:Wye,draw:Draw){
       const low=mark-k*toe,high=mark-k*heel,forward=high>low
       b.grade(d=>pwElevation(b.course,d,1)??0,()=>{
         draw(rail,0,true)
-        turnoutGear(b,a,z,Math.min(low,high),Math.max(low,high),forward?track:lead,forward?lead:track,rail,true,true)
+        turnoutGear(b,a,z,Math.min(low,high),Math.max(low,high),forward?track:lead,forward?lead:track,rail,true,true,true,'service')
         for(const t of [-1,1])plateGirder(b,a,z,d=>rail(d)+t*.772,.759,paint)
       })
     }
@@ -134,6 +134,6 @@ export function westchesterTracks(b:Batch,a:number,z:number,q:Wye,draw:Draw){
     const local=(d:number)=>courseX(k,here(q,d),p3(here(q,d)))
     const other=(d:number)=>courseX(k,here(q,d),east(name,end))
     b.grade(d=>pwElevation(b.course,d,k>0?2:0)??0,()=>
-      turnoutGear(b,a,z,Math.min(p,r),Math.max(p,r),p<r?local:other,p<r?other:local,rail,p<r,p>r))
+      turnoutGear(b,a,z,Math.min(p,r),Math.max(p,r),p<r?local:other,p<r?other:local,rail,p<r,p>r,true,'service'))
   }
 }

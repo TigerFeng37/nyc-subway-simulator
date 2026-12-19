@@ -38,7 +38,7 @@ export function culverTracks(b:Batch,st:Platform,a:number,z:number,row:Rails,
       const toe=at(culver.points),end=at(culver.fork)
       const join=(d:number)=>mix(lower(d),main(d),smoothstep(culver.fork,culver.points,u(d)))
       draw(join,true)
-      turnoutGear(b,a,z,Math.min(toe,end),Math.max(toe,end),k>0?main:lower,k>0?lower:main,join,k>0,k<0)
+      turnoutGear(b,a,z,Math.min(toe,end),Math.max(toe,end),k>0?main:lower,k>0?lower:main,join,k>0,k<0,true,'service')
       continue
     }
     if(i!==1&&v<culver.stop)continue

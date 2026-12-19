@@ -1,6 +1,7 @@
 // BMT City Hall is a different station from the Lexington loop.
 // The west lower island has the only stair that breaks through the
 // upper platform. Its gate is a barrier, never a passenger transition.
+import {weatheredRail} from './rail-oxide.ts'
 import type {BayContext} from './nyc-bay.ts'
 import {HALF,PI,type Batch,random,tint} from './geometry.ts'
 import {canvasMap} from './materials.ts'
@@ -97,7 +98,7 @@ export function cityHallStorage(ctx:BayContext){
   for(const x of [rails[0],mid,rails[1]]){
     for(const j of sides){
       const v=x+j*(b.course.line.train.gauge+.068)/2
-      b.sweep('steel',a,z,[[v-.065,-drop-.16],[v-.036,-drop],[v+.036,-drop],[v+.064,-drop-.16]],0x786448,.78)
+      b.sweep(weatheredRail(b.kit),a,z,[[v-.065,-drop-.16],[v-.036,-drop],[v+.036,-drop],[v+.064,-drop-.16]],0xffffff)
     }
     for(let d=a+.31;d<z;d+=.625)b.box('sleeper',d,x,-drop-.239,2.7,.167,.224,0x403229)
   }

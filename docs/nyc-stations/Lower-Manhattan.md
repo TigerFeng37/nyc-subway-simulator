@@ -42,7 +42,15 @@ Look through the openings across the southernmost track for the former Williamsb
 
 `tests/nyc-essex.test.mjs` follows both transfer paths, both crossovers and the two exit landings in both directions, including the M's reversed geographic orientation. It checks all twelve flights and both escalator motors.
 
+### Essex Street to Myrtle Avenue
+
+From the Brooklyn-bound island, follow the M from the outer track or the J/Z from the center. Both tracks feed the same [Williamsburg Bridge](Bridges.md) track. The model stretches the lead at switch 109 to about 100–180 m east of the platform midpoint to clear the island and ease the turn. On the Brooklyn side, look for the stop beam on the middle track just west of [Marcy Avenue](https://en.wikipedia.org/wiki/Marcy_Avenue_station#Station_layout).
+
+The [Jamaica line](https://www.nycsubway.org/wiki/BMT_Nassau_Street-Jamaica_Line) has a reversible express track. In the simulator, a Z toward Manhattan takes switch 195 onto the middle track before Myrtle Avenue and 865 back to the local before Marcy. Toward Jamaica, it uses 863 and 183 in that order. The [MTA DOS track centerlines](https://catalog.data.gov/dataset/mta-dos-track-linear-referencing-system-lrs) give the horizontal switch positions. [Track checks](../../tests/nyc-jamaica-line.test.mjs) compare all six trips on shared track, accounting for the M’s opposite timetable direction.
+
 ## South Ferry and Whitehall Street
+
+The R uses the outside tracks at Whitehall. The W enters and leaves the middle track on different legs of the north fork. Both services show the two forks and the start of the descent toward the Montague tunnel. The [MTA track lines](https://data.ny.gov/d/dyuj-5if7) place N23 about 116–167 m north of the station centre. The [game](../../src/nyc-whitehall.ts) shifts S023 12 m south to 111–169 m from the centre so a 75-foot car clears the ends of the islands.
 
 The 1 terminal faces the Staten Island Ferry end of Battery Park on a separate diagonal grid. Its central stair and the opposing pair of escalators share a paid landing leading toward the R and W. At Whitehall the route descends to a second, lower mezzanine before dividing into separate stairways for Brooklyn and Queens. A second paired crossing at the north end leads up to the Stone Street fare bank.
 

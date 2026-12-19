@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,Vector3,Raycaster} from 'three'
 import tracks from '../src/data/nyc-corona.json' with {type:'json'}
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {headroom} from './hub-rays.mjs'
 import {close} from './atlas-station.mjs'
 import {trackOffsets} from '../src/union.ts'
@@ -80,7 +80,7 @@ for(const route of ['7','7X'])for(const dir of [1,-1])
       const d=at(s),batch=trackSection(c,kit,d-2,d+2)
       try{
         batch.group.updateMatrixWorld(true)
-        const chrome=batch.group.children.filter(o=>o.material.name==='chrome')
+        const surfaces=batch.group.children.filter(isRailSurface)
         const samples=[[upper(s),low(s)+flyover(s)]]
         for(const k of [-1,1]){
           samples.push([center(s)+k*spread(s),low(s)])
@@ -88,7 +88,7 @@ for(const route of ['7','7X'])for(const dir of [1,-1])
         }
         for(const [x,h] of samples)for(const k of [-1,1]){
           const origin=batch.coord(d,x+k*gauge,h+.297)
-          const hit=new Raycaster(origin,new Vector3(0,-1,0),0,.351).intersectObjects(chrome)[0]
+          const hit=new Raycaster(origin,new Vector3(0,-1,0),0,.351).intersectObjects(surfaces)[0]
           assert.ok(hit,'rail missing at '+s+' x '+x+' h '+h)
         }
       }finally{batch.dispose()}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {Group,Raycaster,Vector3} from 'three'
 import {headroom} from './hub-rays.mjs'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {trackOffsets,oppositeOffset} from '../src/union.ts'
 import {pointProgress} from '../src/nyc-crossovers.ts'
 import {stationPoints} from '../src/nyc-station-points.ts'
@@ -76,7 +76,7 @@ for(const dir of [1,-1]){
         const a=Math.min(u,v),z=Math.max(u,v),b=trackSection(c,kit,a,z)
         try{
           b.group.updateMatrixWorld(true)
-          const rail=b.group.children.filter(m=>m.material.name==='chrome')
+          const rail=b.group.children.filter(isRailSurface)
           const solid=new Group()
           solid.children=b.group.children.filter(m=>!m.material.transparent)
           const check=headroom({batch:{group:solid},steps:{group:new Group()}})

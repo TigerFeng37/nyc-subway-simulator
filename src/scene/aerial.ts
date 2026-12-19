@@ -1,20 +1,53 @@
 import * as T from 'three'
-import {HAZE_MAX} from './dust.ts'
+
+// The clearest underground air is at the platform. Even when the eye
+// emerges, tunnel lamps cannot cast their light through outdoor distances.
+export const stationFogDensity=.0118
 
 // Analytic aerial perspective. Air thins exponentially with altitude, so the
 // optical depth along a ray has a closed form. Haze scatters the horizon
 // colour (bluer when near, merging into the sky when far) plus a Mie lobe
-// toward the sun. Outdoors it replaces FogExp2's squared falloff in every
-// fog chunk; with `outside`=0 the chunks reproduce FogExp2 exactly.
+// toward the sun. Indoors the much shorter sight lines use FogExp2, with
+// a separate term for locally lit dust.
 export const aerial={
   aerialSun:{value:new T.Vector3(0,1,0)},aerialSunColor:{value:new T.Color(0)},
-  aerialSigma:{value:3e-4},aerialDust:{value:0},aerialDustColor:{value:new T.Color(0)},aerialHeight:{value:450},aerialOutside:{value:0}
+  aerialSigma:{value:3e-4},aerialDust:{value:0},aerialDustColor:{value:new T.Color(0)},aerialHeight:{value:450},aerialOutside:{value:0},
+  aerialHorizon:{value:new T.Color(0)},aerialBore:{value:new T.Color(0)},
+  aerialAhead:{value:new T.Vector4(0,0,0,0)},aerialBehind:{value:new T.Vector4(0,0,0,0)},
+  aerialMouth:{value:new T.Vector4()},aerialInward:{value:new T.Vector4(0,0,0,0)}
 }
 
 const pars=/* glsl */`
 uniform vec3 aerialSun,aerialSunColor;
 uniform float aerialSigma,aerialHeight,aerialOutside,aerialDust;
-uniform vec3 aerialDustColor;
+uniform vec3 aerialDustColor,aerialHorizon,aerialBore;
+uniform vec4 aerialAhead,aerialBehind,aerialMouth,aerialInward;
+// The eye can still be underground while the fragment is out in daylight.
+// Each portal is an outward-facing plane in world XZ, weighted by how much
+// of the opening is visible. A short tunnel can have both ends in view.
+float openAir(vec3 ray){
+  if(max(aerialAhead.w,aerialBehind.w)<=0.)return aerialOutside;
+  vec3 p=vec3(cameraPosition.xz+ray.xz,1.);
+  float ahead=aerialAhead.w*smoothstep(-5.,13.,dot(aerialAhead.xyz,p));
+  float behind=aerialBehind.w*smoothstep(-5.,13.,dot(aerialBehind.xyz,p));
+  return mix(aerialOutside,1.,max(ahead,behind));
+}
+// Seen from outside, only rays passing through the mouth travel in
+// tunnel fog. Measure that part of the path, leaving the lintel, street
+// and sky above the opening in daylight.
+vec3 intoTunnel(vec3 color,vec3 ray){
+  if(aerialInward.w<=0.)return color;
+  vec3 origin=cameraPosition-aerialMouth.xyz;
+  vec2 axis=aerialInward.xy;
+  float start=max(0.,-dot(origin.xz,axis)),end=dot(ray.xz,axis);
+  if(end<=start)return color;
+  vec3 hit=origin+ray*(start/end);
+  float across=abs(dot(hit.xz,vec2(-axis.y,axis.x)))-aerialMouth.w;
+  float edge=max(across,abs(hit.y)-aerialInward.z);
+  float depth=(end-start)*.0205;
+  float shade=(1.-smoothstep(0.,.4,edge))*(1.-exp(-depth*depth));
+  return mix(color,aerialBore,shade*aerialInward.w);
+}
 // Optical depth of a camera-relative ray (world axes), integrating
 // exp(-y/H) from the eye: d*exp(-eye/H)*(1-exp(-k))/k with k=ray.y/H.
 float aerialDepth(vec3 ray){
@@ -24,20 +57,34 @@ float aerialDepth(vec3 ray){
 }
 // In-scattered radiance. Near haze keeps the blue of the sky dome; once
 // optically thick it equals the horizon colour the sky shader fades to.
-vec3 aerialColor(vec3 ray,float tau,vec3 horizon){
+vec3 aerialColor(vec3 ray,float tau){
   float thick=1.-exp(-1.7*tau);
-  vec3 air=horizon*mix(vec3(.8,.885,1.),vec3(1.),thick);
+  vec3 air=aerialHorizon*mix(vec3(.8,.885,1.),vec3(1.),thick);
   // Henyey-Greenstein, g=.7, scaled to a gentle glow.
   float mie=.51/pow(max(1.49-1.4*dot(normalize(ray),aerialSun),.05),1.5);
   return air+aerialSunColor*mie*.045;
+}
+// Scatter a little extra light in the mouth while the eye is in shadow.
+vec3 outdoorView(vec3 surface,vec3 ray,float visibility,float reach,out float haze){
+  float tau=aerialDepth(ray)+.035*(visibility-aerialOutside);
+  haze=1.-exp(-tau)*reach;
+  return mix(surface,aerialColor(ray,tau),haze);
+}
+vec3 cityView(vec3 shaded,vec3 surface,vec3 ray,float reach){
+  float visibility=openAir(ray);
+  if(visibility<=0.)return shaded;
+  float haze;
+  return intoTunnel(mix(shaded,outdoorView(surface,ray,visibility,reach,haze),visibility),ray);
 }
 `
 const T_=T.ShaderChunk as Record<string,string>
 T_.aerial_pars=pars
 T_.fog_pars_vertex=/* glsl */`
 #ifdef USE_FOG
-	varying float vFogDepth;
-	varying vec3 vAerialRay;
+	// Sample inside thin, partially covered triangles. At an MSAA pixel
+	// centre the extrapolated distance can be behind the camera.
+	centroid varying float vFogDepth;
+	centroid varying vec3 vAerialRay;
 #endif
 `
 T_.fog_vertex=/* glsl */`
@@ -49,8 +96,8 @@ T_.fog_vertex=/* glsl */`
 T_.fog_pars_fragment=/* glsl */`
 #ifdef USE_FOG
 	uniform vec3 fogColor;
-	varying float vFogDepth;
-	varying vec3 vAerialRay;
+	centroid varying float vFogDepth;
+	centroid varying vec3 vAerialRay;
 	#ifdef FOG_EXP2
 		uniform float fogDensity;
 	#else
@@ -68,16 +115,36 @@ T_.fog_fragment=/* glsl */`
 		float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
 	#endif
 	vec3 fogged = mix( gl_FragColor.rgb, fogColor, fogFactor );
-	if ( aerialOutside > 0. ) {
-		float aerialTau = aerialDepth( vAerialRay );
-		float aerialFactor = 1. - exp( - aerialTau );
-		vec3 aerialFog = mix( gl_FragColor.rgb, aerialColor( vAerialRay, aerialTau, fogColor ), aerialFactor );
-		fogged = mix( fogged, aerialFog, aerialOutside );
-		fogFactor = mix( fogFactor, aerialFactor, aerialOutside );
+	#ifdef FOG_EXP2
+		// The background already includes ambient dust. Local lamps illuminate
+		// a finite stretch of it. Extinguish that extra light before the clip
+		// plane so the last visible ribs and the empty bore agree.
+		const float lampReach = 224.;
+		if ( aerialDust > 0. && vFogDepth > 0. && vFogDepth < lampReach ) {
+			float litPath = vFogDepth * exp( -max( ${stationFogDensity}, fogDensity ) * vFogDepth );
+			litPath *= 1. - smoothstep( 120., lampReach, vFogDepth );
+			fogged = mix( fogged, aerialDustColor, aerialDust * litPath );
+		}
+	#endif
+	float visibility = openAir( vAerialRay );
+	if ( visibility > 0. ) {
+		vec3 surface = gl_FragColor.rgb;
+		#ifdef STANDARD
+			// The scene lights follow the eye. Supply the missing sky and
+			// sun on the exposed track without lighting up the cab as well.
+			if ( visibility > aerialOutside ) {
+				vec3 n = inverseTransformDirection( normal, viewMatrix );
+				vec3 fill = aerialHorizon * ( .5 + .18 * n.y );
+				fill += .6 * aerialSunColor * max( 0., dot( n, aerialSun ) );
+				surface += material.diffuseColor * fill * ( visibility - aerialOutside );
+			}
+		#endif
+		float aerialFactor;
+		vec3 aerialFog = outdoorView( surface, vAerialRay, visibility, 1., aerialFactor );
+		fogged = mix( fogged, aerialFog, visibility );
+		fogFactor = mix( fogFactor, aerialFactor, visibility );
 	}
-	// Light dust hanging in large station halls, fading out through portals.
-	if ( aerialDust > 0. ) fogged = mix( fogged, aerialDustColor, min( .22 + .1 * aerialDust / ${HAZE_MAX.toFixed(4)}, 1. - exp( - aerialDust * vFogDepth ) ) );
-	gl_FragColor.rgb = fogged;
+	gl_FragColor.rgb = intoTunnel( fogged, vAerialRay );
 #endif
 `
 

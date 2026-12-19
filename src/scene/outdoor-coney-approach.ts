@@ -1,6 +1,7 @@
 // The north end of Stillwell sorts eight roads into four and crosses
 // Coney Island Creek in two pairs. South of the shed the westernmost
 // pair stops. The remaining six tracks turn toward West 8th Street.
+import {weatheredRail} from './rail-oxide.ts'
 import type {Course,Frame} from '../course.ts'
 import {mix,smoothstep} from '../lines.ts'
 import {coneySite,coneyT,coneySpacing,coneyDistance,coneyRail,coneySurvey,
@@ -61,13 +62,13 @@ export function coneyCuts(c:Course,a:number,z:number,cuts:number[]){
 
 // Straight timber sleepers, third rail cover and paired steel stringers.
 // A lighter rail section is used for inactive and more distant roads.
-function scenic(b:Batch,a:number,z:number,power:number,distant=false,shift?:(d:number)=>number){
+function scenic(b:Batch,a:number,z:number,power:number,distant=false,storage?:string,shift?:(d:number)=>number){
   const step=distant?3.74:1.74
   for(const k of sides){
     const x=.7515*k
     if(distant){
-      b.sweep('grime',a,z,[[x,-.18],[x,-.03]],oxide,1,step,shift)
-      b.sweep('steel',a,z,[[x-.054,0],[x+.054,0]],0xb3afa1,1,step,shift)
+      b.sweep(storage??'grime',a,z,[[x,-.18],[x,-.03]],storage?0xc2a995:oxide,1,step,shift)
+      b.sweep(storage??'steel',a,z,[[x-.054,0],[x+.054,0]],storage?0xffffff:0xb3afa1,1,step,shift)
     }else{
       b.sweep('grime',a,z,[[x-.066,-.156],[x-.027,-.115],[x-.026,-.023],[x+.026,-.023],
       [x+.027,-.115],[x+.066,-.156]],oxide,1,step)
@@ -158,7 +159,7 @@ function deck(w:Way){
   }
   // D1 and D2 widen long before the centre track begins. Only the
   // inactive approach continues beyond the toe into the station.
-  if(west&&near)bay50Scissors(b,a,z,x=>railsAt(b,a,z,false,true,true,x,0,true))
+  if(west&&near)bay50Scissors(b,a,z,x=>railsAt(b,a,z,false,true,true,x,0,true,'service'))
   if(west&&!near&&m>=bayLimit||line==='N'&&m>=1434){
     const count=west?1:2
     for(let j=0;j<count;j++){
@@ -167,8 +168,8 @@ function deck(w:Way){
       const joining=!west&&m<1567
       b.onRail(at(line,east),()=>{
         const power=joining?0:side*(east?1:-1)
-        if(distant)scenic(b,a,z,power,true,x)
-        else railsAt(b,a,z,false,elevated,true,x,power,joining)
+        if(distant)scenic(b,a,z,power,true,weatheredRail(b.kit),x)
+        else railsAt(b,a,z,false,elevated,true,x,power,joining,'service')
         if(joining){
           interval(a,z,.625,d=>{
             const v=x(d)
@@ -387,9 +388,9 @@ export function aquariumSection(b:Batch,a:number,z:number){
         const local=(d:number)=>oceanRoads(c,d,mid)![i]
         const express=(d:number)=>oceanRoads(c,d,mid)![i?2:1]
         const forward=start<end
-        railsAt(b,a,z,false,true,true,express,0,true)
+        railsAt(b,a,z,false,true,true,express,0,true,'service')
         turnoutGear(b,a,z,Math.min(start,end),Math.max(start,end),
-          forward?local:express,forward?express:local,express,forward,!forward)
+          forward?local:express,forward?express:local,express,forward,!forward,true,'service')
       }
     }
     return false

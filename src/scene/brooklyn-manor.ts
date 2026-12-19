@@ -1,5 +1,6 @@
 // Three layers on Jamaica Avenue, west of 104 St. The two-tone plate
 // girders carry the old Rockaway Beach Branch underneath the J and Z.
+import {weatheredRail} from './rail-oxide.ts'
 import {manor} from '../nyc-queens-branch.ts'
 import type {Course} from '../course.ts'
 import {trackOffsets} from '../union.ts'
@@ -11,7 +12,7 @@ import {plant} from './understory.ts'
 import {tree} from './streetscape.ts'
 import {parkedCar} from './parked-car.ts'
 
-const oxide=0x83462d,black=0x453830,rail=0x794831
+const oxide=0x83462d,black=0x453830
 const grey=0xaaa99e,concrete=0x9e907a,top=0x54463c
 const street=manor.street-manor.rail
 const half=10.48,reach=105
@@ -155,8 +156,8 @@ function oldRail(b:Batch){
   // bare apart from broken timbers between the girders.
   for(const side of directions){
     const x=-2.055+side*.7515
-    b.sweep('grime',-reach,reach,[[x-.078,-.16],[x-.034,-.141],[x-.034,0],[x+.034,0],
-      [x+.034,-.141],[x+.078,-.16]],rail,1.41,4.46)
+    b.sweep(weatheredRail(b.kit),-reach,reach,[[x-.078,-.16],[x-.034,-.141],[x-.034,0],[x+.034,0],
+      [x+.034,-.141],[x+.078,-.16]],0xdab9a0,1,4.46)
   }
 }
 

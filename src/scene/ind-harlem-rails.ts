@@ -1,3 +1,4 @@
+import type {DrawRail} from './way.ts'
 import {mix} from '../lines.ts'
 import {pointProgress} from '../nyc-crossovers.ts'
 import {type Alley,type HarlemRail,chain,within,occupant,railX,railY} from '../nyc-ind-harlem-rails.ts'
@@ -8,14 +9,13 @@ import {interval} from './tunnels.ts'
 import {stationPointDetail,turnoutGear} from './nyc-points.ts'
 
 type Axis=(d:number)=>number
-type Draw=(x:Axis,third:number,points:boolean)=>void
 const four:HarlemRail[]=['A1','A3','A4','A2']
 const six:HarlemRail[]=['A1','A5','A3','A4','A6','A2']
 const lower:HarlemRail[]=['C1','C34','C2']
 
 // Hold every running surface in one geographic frame. The camera may
 // be on the upper line or on either leg of the Concourse divergence.
-export function harlemSection(b:Batch,q:Alley,a:number,z:number,points:StationPoint[],draw:Draw){
+export function harlemSection(b:Batch,q:Alley,a:number,z:number,points:StationPoint[],draw:DrawRail){
   const mid=(a+z)/2,v=chain(q,mid),u=v-q.south
   if(!within(q,v))return false
   const cuts=points.filter(p=>p.a<mid&&p.z>mid)
@@ -29,7 +29,7 @@ export function harlemSection(b:Batch,q:Alley,a:number,z:number,points:StationPo
   const level=(road:HarlemRail,make:()=>void)=>b.grade(d=>railY(chain(q,d),road)-ref(d).y,make)
   function point(p:StationPoint,roads:HarlemRail[]){
     const row=(q.dir>0?roads:roads.toReversed()).map(x)
-    stationPointDetail(b,a,z,p,d=>row.map(at=>at(d)),f=>draw(f,0,true))
+    stationPointDetail(b,a,z,p,d=>row.map(at=>at(d)),draw,true,roads===four?'running':'service')
   }
   function cover(left:HarlemRail,right:HarlemRail,bed:boolean){
     const l=x(q.dir<0?left:right),r=x(q.dir<0?right:left)
@@ -43,12 +43,14 @@ export function harlemSection(b:Batch,q:Alley,a:number,z:number,points:StationPo
     const start=Math.min(d0,d1),end=Math.max(d0,d1)
     const s=x(q.dir<0?from:to),t=x(q.dir<0?to:from)
     const line=(d:number)=>mix(s(d),t(d),pointProgress({a:start,z:end},d))
-    draw(line,0,true)
-    turnoutGear(b,a,z,start,end,s,t,line,true,true)
+    const use=to==='C34'?'service':'running'
+    draw(line,0,true,use)
+    turnoutGear(b,a,z,start,end,s,t,line,true,true,true,use)
   }
   function rail(road:HarlemRail,power:number,open=false){
     const axis=x(road)
-    draw(axis,power,open)
+    const storage=road==='A5'||road==='A6'||road==='C34'
+    draw(axis,power,open,storage?'service':'running')
     if(v>248.81)b.sweep('bed',a,z,[[-1.922,-.383],[1.922,-.383]],0x5d584f,1.826,1.729,axis)
   }
   function branch(lo:number,hi:number,road:HarlemRail,base:HarlemRail,merge=false){
@@ -58,7 +60,8 @@ export function harlemSection(b:Batch,q:Alley,a:number,z:number,points:StationPo
     const tip=(d:number)=>r(d)+.002
     const terminal=r(merge?d0:d1)-s(merge?d0:d1)
     const t=(d:number)=>s(d)+terminal
-    turnoutGear(b,a,z,Math.min(d0,d1),Math.max(d0,d1),atStart?s:t,atStart?t:s,tip,atStart,!atStart)
+    turnoutGear(b,a,z,Math.min(d0,d1),Math.max(d0,d1),atStart?s:t,atStart?t:s,tip,atStart,!atStart,
+      true,road==='A5'||road==='A6'?'service':'running')
     return true
   }
   level('A1',()=>{

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import {RailWorld} from '../src/scene/world.ts'
+import {aerial} from '../src/scene/aerial.ts'
 import {railReach} from '../src/scene/ground-reflection.ts'
 import {section} from '../src/union.ts'
 import {solarPosition} from '../src/scene/solar.ts'
@@ -255,4 +256,84 @@ test('a tunnel keeps its viewing distance on the polished rails while the surrou
   }
   assert.ok(at(35429)<.002)
   assert.equal(world.camera.far,world.openRange)
+})
+
+test('distant tunnel surfaces and the background share the same ambient dust',()=>{
+  const c=course('A',1),world=lightWorld(c)
+  world.switchTo('front')
+  world.front=world.eyeDistance=16580
+  world.dustFlag='0'
+  world.lights(false)
+  const dry=world.scene.background.clone()
+  world.dustFlag=null
+  world.lights(false)
+  assert.ok(world.scene.background.equals(world.fog.color))
+  assert.ok(world.fog.color.r>dry.r&&world.fog.color.r<aerial.aerialDustColor.value.r)
+  assert.equal(world.camera.far,railReach)
+})
+
+test('the Queensboro Plaza portal reveals outdoor air before the eye leaves the tunnel in either direction',()=>{
+  for(const dir of [1,-1]){
+    const c=course('N',dir),world=lightWorld(c)
+    world.switchTo('front')
+    world.setRange()
+    const {at,out}=dir===1?world.portals[0]:world.portals.at(-1)
+    const plane=(out>0?aerial.aerialAhead:aerial.aerialBehind).value
+    const side=d=>{
+      const p=c.frame(at+d*out)
+      return plane.x*p.x+plane.y*p.z+plane.z
+    }
+    let sky
+    world.sky={update:(_sun,_horizon,visible)=>{sky=visible}}
+    world.sunClock.sample=()=>solarPosition(Date.UTC(2026,5,21,17))
+    const look=d=>{
+      world.front=world.eyeDistance=at+d*out
+      world.lights(false)
+    }
+    look(-railReach-1)
+    assert.equal(sky,0)
+    assert.equal(plane.w,0)
+    const exposure=world.film.exposure
+    look(-180)
+    assert.ok(sky>0&&sky<1)
+    assert.equal(plane.w,sky)
+    assert.equal(world.camera.far,world.openRange)
+    look(-70)
+    assert.equal(sky,1)
+    assert.equal(plane.w,1)
+    assert.ok(side(-20)<-19&&Math.abs(side(0))<.001&&side(20)>19)
+    assert.ok(aerial.aerialHorizon.value.equals(world.horizon))
+    assert.ok(aerial.aerialBore.value.equals(world.fog.color))
+    assert.ok(world.horizon.b>world.fog.color.b*10)
+    assert.equal(aerial.aerialOutside.value,0)
+    assert.equal(world.film.exposure,exposure)
+    look(0)
+    assert.ok(aerial.aerialOutside.value>0&&aerial.aerialOutside.value<1)
+    look(25)
+    assert.equal(plane.w,0)
+    assert.equal(aerial.aerialOutside.value,1)
+    assert.equal(aerial.aerialDust.value,0)
+    // Looking into the tunnel from the sunlit cut, only the opening
+    // should lead into deep shadow. The axis must face into the bore.
+    const {x,y,z}=c.frame(at-10*out),mouth=aerial.aerialMouth.value,inward=aerial.aerialInward.value
+    assert.equal(inward.w,1)
+    assert.ok((x-mouth.x)*inward.x+(z-mouth.z)*inward.y>9)
+    assert.ok(Math.abs((z-mouth.z)*inward.x-(x-mouth.x)*inward.y)<mouth.w)
+    assert.ok(Math.abs(y+2-mouth.y)<inward.z)
+    look(railReach+1)
+    assert.equal(inward.w,0)
+  }
+})
+
+test('the Franklin Avenue shuttle can see through both ends of a short tunnel',()=>{
+  const c=course('SF',1),world=lightWorld(c)
+  world.switchTo('front')
+  world.setRange()
+  const [start,end]=world.portals
+  for(const eye of [start.at-5,(start.at+end.at)/2,end.at+5]){
+    world.front=world.eyeDistance=eye
+    world.lights(false)
+    assert.equal(aerial.aerialInward.value.w,0)
+    assert.ok(aerial.aerialAhead.value.w>0&&aerial.aerialBehind.value.w>0)
+  }
 })

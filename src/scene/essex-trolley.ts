@@ -1,6 +1,7 @@
 // Portions of the former Williamsburg Bridge streetcar terminal remain
 // visible beyond the southernmost subway track. Model a receding section
 // of its concrete loops, broken low platforms and steelwork in the shade.
+import {weatheredRail} from './rail-oxide.ts'
 import type {BayContext} from './nyc-bay.ts'
 import type {Line} from './hub-plan.ts'
 import {atlasWall} from './atlas-wall.ts'
@@ -15,7 +16,7 @@ function loops(b:Batch,a:number,z:number,x:number,f:number,s:number){
       return b.coord(d+s*r*Math.cos(u),x-s*(1.164+r*Math.sin(u)),f+h)
     }
     for(let n=0;n<23;n++){
-      for(const k of [-1,1])b.rod('steel',pos(k,n/23,.097),pos(k,(n+1)/23,.097),.049,0x43362a,.061)
+      for(const k of [-1,1])b.rod(weatheredRail(b.kit),pos(k,n/23,.097),pos(k,(n+1)/23,.097),.049,0xdab9a0,.061)
       b.rod('column',pos(-1,n/23,.053),pos(1,n/23,.053),.043,0x393129,.163)
       b.rod('column',pos(0,n/23,3.548),pos(0,(n+1)/23,3.548),.017,0x282523)
     }

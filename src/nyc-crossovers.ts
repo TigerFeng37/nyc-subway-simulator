@@ -7,7 +7,8 @@ import {citySpans} from './nyc-land.ts'
 import {forestSwitch,boulevardPitch} from './nyc-queens-points.ts'
 import {tubeSections} from './nyc-tubes.ts'
 import {jacksonCrossover} from './nyc-willets-points.ts'
-import {parkchester} from './nyc-pelham-rail.ts'
+import {jamaicaSwitch,myrtlePitch} from './nyc-jamaica-line.ts'
+import {parkchester,pelhamFlare} from './nyc-pelham-rail.ts'
 
 export const trackPitch=3.86
 // Distance south of the Prospect Park island midpoint to the Q turnouts.
@@ -25,6 +26,10 @@ function layout(c:Course){
   known={areas:[],inbound:new Map(),outbound:new Map()}
   if(c.line.nyc)for(let j=1;j<c.scenery.length;j++){
     const before=c.scenery[j-1],after=c.scenery[j]
+    // At Bedford Park the two arms of C6 replace the center track.
+    if((c.dir>0?before:after).nyc?.id==='D03')continue
+    // Canal's two fixed scissors also serve the C's running moves.
+    if(before.nyc?.id==='A34'||after.nyc?.id==='A34')continue
     const u=before.nyc?.decks,v=after.nyc?.decks
     if(!u||!v||u.separated||v.separated||u.rails.length!==v.rails.length)continue
     const first=u.rails.indexOf(0),last=v.rails.indexOf(0)
@@ -33,14 +38,17 @@ function layout(c:Course){
     if(Math.abs(first-last)>1||Math.abs(returnIn-returnOut)>1)continue
     const start=before.d+before.half+Math.max(0,u.stagger)
     const end=after.d-after.half+Math.min(0,v.stagger)
-    if(end-start<237)continue
+    // The surveyed Marcy switches fit between platforms even though
+    // the generic 83 m crossover with both flares would be too long.
+    const jamaica=c.line.code==='NYCZ'?jamaicaSwitch(c.dir>0?after:before,c.dir):undefined
+    if(jamaica?jamaica.a<start||jamaica.z>end:end-start<237)continue
     if(citySpans(c).some(s=>s.from<end&&s.to>start)||
       tubeSections(c).some(s=>s.begin<end&&s.end>start))continue
     // Place crossovers close to the relevant station throat on long
     // interstations. The crossing still straddles the scenery boundary on
     // either side, so it must be selected by interval, never by station.
     const near=before.nyc!.id,far=after.nyc!.id
-    const towards=['G08','R41','A09','M11','608','D03']
+    const towards=['G08','R41','A09','608']
     // Take the middle pair before the dive to Bergen lower. The generic
     // midpoint would put the crossover inside the closed platforms.
     const bergen=c.line.code==='NYCFX'&&(near==='A41'||far==='A41')
@@ -50,6 +58,7 @@ function layout(c:Course){
       towards.includes(near)?start+delta:towards.includes(far)?end-delta:(start+end)*.5
     const half=park?(brightonLocal[1]-brightonLocal[0])/2:41.5
     const area:Crossover={before,after,start,end,a:mid-half,z:mid+half,first,last,returnIn,returnOut}
+    if(jamaica)Object.assign(area,jamaica)
     if(near==='G08'&&far==='F07'||near==='F07'&&far==='G08'){
       const st=near==='G08'?before:after
       const lo=st.d-c.dir*forestSwitch.a,hi=st.d-c.dir*forestSwitch.z
@@ -95,9 +104,15 @@ export function crossingTracks(area:Crossover,d:number){
   const {before,after,start,end,a,z,first,last}=area
   if(d<a||d>z){
     const entering=d<a
-    const {rails}=(entering?before:after).nyc!.decks!
+    const station=entering?before:after
+    const {rails}=station.nyc!.decks!
+    if(station.nyc!.id==='M11'){
+      const gap=myrtlePitch(station,Math.abs(d-station.d))
+      return [gap,0,-gap]
+    }
     const t=Math.min(1,Math.max(0,entering?(d-start)/Math.min(a-start,196):(end-d)/Math.min(end-z,196)))
-    return rails.map((x,i)=>mix(x,(area.pitch??trackPitch)*((entering?first:last)-i),t*t*(3-2*t)))
+    const flare=station.nyc!.id==='608'?pelhamFlare('608',station.half,-Math.abs(d-station.d)):t*t*(3-2*t)
+    return rails.map((x,i)=>mix(x,(area.pitch??trackPitch)*((entering?first:last)-i),flare))
   }
   return before.nyc!.decks!.rails.map((_,i)=>crossingOffset(area,d,i))
 }

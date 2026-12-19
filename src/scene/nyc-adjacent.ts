@@ -79,16 +79,17 @@ export class AdjacentTraffic{
   // A train on the player's other deck may share its direction, route,
   // or neither. Preserve an explicitly empty track between trains.
   arrivals(st:Platform,player:boolean,counter:boolean,back:string){
-    const paired=serviceLevel(this.c,st),plaza=st.nyc?.id==='R09'||st.nyc?.id==='718'
+    const id=st.nyc?.id,paired=serviceLevel(this.c,st)
+    const directional=id==='R09'||id==='718'||id==='B08'||id==='621'
     const terminal=st.nyc?.id==='D43'
-    if(!paired&&!plaza&&!terminal)return
+    if(!paired&&!directional&&!terminal)return
     const alternate=empty(),main:PlatformTrains={...empty(),alternate}
     const add=(level:PlatformTrains,dir:number,route:string)=>{
       const entries=dir<0?level.uptown:level.downtown
       if(!entries.includes(route))entries.push(route)
     }
     if(player)add(main,this.c.dir,this.c.line.code.slice(3))
-    if(counter)add(plaza?alternate:main,-this.c.dir,back)
+    if(counter)add(directional?alternate:main,-this.c.dir,back)
     if(this.active?.stoppedAt(st.index))add(main,this.active.run.dir,this.active.run.route)
     if(this.returning?.stoppedAt(st.index))add(alternate,this.returning.run.dir,this.returning.run.route)
     if(this.floor?.st===st)for(const t of this.floor.trains){

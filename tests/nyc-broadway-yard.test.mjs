@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {oppositeOffset,section,trackOffsets} from '../src/union.ts'
 import {stationPoints} from '../src/nyc-station-points.ts'
 import {pointProgress} from '../src/nyc-crossovers.ts'
@@ -13,7 +13,7 @@ function inspect(c,kit,d,check){
   try{
     b.group.updateMatrixWorld(true)
     const solid=b.group.children.filter(m=>!m.material.transparent)
-    const running=solid.filter(m=>m.material.name==='chrome')
+    const running=solid.filter(isRailSurface)
     const contact=x=>{
       for(const side of [-1,1]){
         const origin=b.coord(d,x+side*(c.line.train.gauge+.068)*.5,.233)

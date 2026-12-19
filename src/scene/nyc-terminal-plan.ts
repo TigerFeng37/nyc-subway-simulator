@@ -6,6 +6,7 @@ import {lastPair,relayLength} from '../nyc-dyre.ts'
 // point stays open for through tracks, yard leads and long storage tunnels.
 import type {Course,Platform} from '../course.ts'
 import {section} from '../union.ts'
+import {terminalApproach} from '../nyc-dimensions.ts'
 import {archerLength} from '../nyc-archer.ts'
 import {relayEnd,relayCuts} from '../nyc-hillside.ts'
 import {northRelay} from '../nyc-fort-washington.ts'
@@ -80,7 +81,7 @@ function build(c:Course,st:Platform,k:Direction):Terminal{
     if(i<0||j<0||i>=count||j>=count||Math.abs(d1-d0)<32)return
     crossings.push({a:Math.min(d0,d1),z:Math.max(d0,d1),i,j,single})
   }
-  const approach=(i=0,j=1,single=false,far=117)=>{
+  const approach=(i=0,j=1,single=false,far=terminalApproach)=>{
     const outer=Math.min(far,room)
     const inner=Math.max(8,outer-74)
     add(outward(-outer-st.half*2),outward(-inner-st.half*2),i,j,single)
@@ -132,15 +133,11 @@ function build(c:Course,st:Platform,k:Direction):Terminal{
   if(id==='D40')add(outward(81.09),outward(126.07),1,2)
   if(id==='A09')add(st.d+k*northRelay.near,st.d+k*northRelay.far,1,2)
   if(id==='A55')add(outward(19),outward(85),1,2)
-  if(id==='R27'&&count===3){
-    add(outward(22),outward(86),0,1,true)
-    add(outward(96),outward(156),1,2,true)
-  }
   if(id==='A55'){
     add(outward(89),outward(152),0,1,true)
     add(outward(89),outward(152),count-2,count-1,true)
   }
-  if(id==='M23'||id==='H04'||id==='250'||id==='257')add(outward(49),outward(120),0,1,id==='257')
+  if(id==='M23'||id==='H04'||id==='257')add(outward(49),outward(120),0,1,id==='257')
   return {st,id,edge,k,buffers,crossings,count,end,concourse:walk.has(id),loop}
 }
 

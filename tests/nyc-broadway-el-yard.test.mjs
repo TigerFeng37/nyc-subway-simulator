@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {stationPoints} from '../src/nyc-station-points.ts'
 import {inwoodForks,northYards,westLinks,yardOffset} from '../src/nyc-inwood-yard.ts'
 import {pointProgress} from '../src/nyc-crossovers.ts'
@@ -18,13 +18,13 @@ function check(c,kit,d,xs,axis){
   const b=trackSection(c,kit,d-2.55,d+2.55)
   try{
     b.group.updateMatrixWorld(true)
-    const meshes=b.group.children.filter(m=>!m.material.transparent),chrome=meshes.filter(m=>m.material.name==='chrome')
+    const meshes=b.group.children.filter(m=>!m.material.transparent),surfaces=meshes.filter(isRailSurface)
     const label='1 '+c.dir+' at '+d
     const contact=(p,x)=>{
       for(const k of [-1,1]){
         const center=coord(p,x+.7515*k,0)
         const q=ray(center.clone().add(new Vector3(0,.23,0)),center.clone().add(new Vector3(0,-.07,0)))
-        assert.ok(q.intersectObjects(chrome).length,label+' missing rail '+x+' '+k)
+        assert.ok(q.intersectObjects(surfaces).length,label+' missing rail '+x+' '+k)
       }
     }
     for(const x of [...trackOffsets(c,d),...xs])contact(c.frame(d),x)
@@ -102,17 +102,17 @@ test('both approaches stream the 240 St deck and all three Inwood blocks',t=>{
             .intersectObjects(b.group.children).map(o=>o.object.material.name)
           if(west){
             for(const v of [-147.5,-151,-165.6,-187.4,-198.7])
-              assert.ok(hit(-159+.625,v+.7515,0).includes('steel'))
+              assert.ok(hit(-159+.625,v+.7515,0).includes('rail-oxide'))
             assert.ok(hit(-168.4,-250,-5.631).includes('base'))
           }else if(n===108.2){
             const road=yardRoute(yardGrid(b,p),flyover(),'C')
             for(let m=5;m<road.length-3;m+=15.63)for(const side of [-1,1]){
               const f=road.frame(m),q=ray(coord(f,side*.7515,.102),coord(f,side*.7515,-.118))
-              assert.ok(q.intersectObjects(b.group.children).some(h=>h.object.material.name==='chrome'))
+              assert.ok(q.intersectObjects(b.group.children).some(h=>h.object.material.name==='rail-oxide'))
             }
           }else{
             for(const x of [218.7,230.832,299.58])
-              assert.ok(hit(x-1.74+.7515,n,-5.327).includes('steel'))
+              assert.ok(hit(x-1.74+.7515,n,-5.327).includes('rail-oxide'))
           }
         }finally{b.dispose()}
       }

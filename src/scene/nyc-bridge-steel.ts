@@ -106,7 +106,7 @@ export function warningBar(b:Batch,d:number,x:number,h:number,s:number){
 // Insulated cable troughs pass under the rails of the maintenance walk.
 // On the open approaches the cabinets sit back against the fence line.
 export function conduits(b:Batch,p:Span,a:number,z:number,x:number,s:number,exposed:boolean){
-  const u=x+s*3.976
+  const u=x+s*(exposed?4.173:3.976)
   for(const y of [.118,.209,.313]){
     b.sweep('rubber',a,z,[[u-s*.035,y-.033],[u-s*.049,y+.022],[u,y+.049],
       [u+s*.038,y+.017],[u+s*.038,y-.033]],0x353d3c,1,3.41)
@@ -115,7 +115,7 @@ export function conduits(b:Batch,p:Span,a:number,z:number,x:number,s:number,expo
     b.box('steel',d,u,.171,.168,.396,.059,0x84847c)
     b.box('steel',d,u-s*.086,.293,.027,.047,.033,0xc5c6ac)
     if((i+5*s)%(exposed?10:17)!==0)return
-    const rng=random(i*32107+27),v=x+s*4.076
+    const rng=random(i*32107+27),v=x+s*(exposed?4.398:4.076)
     const paint=tint(0x9daba7,.77+rng()*.336)
     const high=exposed?1.462:.881
     b.box('column',d,v,.046,.722,.153,1.898,0x4d5854)

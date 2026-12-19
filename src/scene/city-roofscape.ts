@@ -70,12 +70,7 @@ void main(){
   float haze=1.-exp(-optical);
   vec3 air=mix(vec3(.686,.787,.923),vec3(1.),max(portal,smoothstep(8900.,17400.,range)));
   vec3 veil=air*fogColor;
-  if(aerialOutside>0.){
-    float tau=aerialDepth(aerialRay);
-    haze=mix(haze,1.-exp(-tau),aerialOutside);
-    veil=mix(veil,aerialColor(aerialRay,tau,fogColor),aerialOutside);
-  }
-  gl_FragColor=vec4(mix(color,veil,haze),1.);
+  gl_FragColor=vec4(cityView(mix(color,veil,haze),color,aerialRay,1.),1.);
 }`
 
 const span=3456

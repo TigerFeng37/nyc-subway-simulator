@@ -1,3 +1,5 @@
+import {railUse} from '../nyc-rail-use.ts'
+import {weatheredRail} from './rail-oxide.ts'
 import {trackOffsets} from '../union.ts'
 import type {BayContext} from './nyc-bay.ts'
 import type {Crossing,Terminal} from './nyc-terminal-plan.ts'
@@ -15,16 +17,16 @@ function chord(t:number){
   return (t-.5*r)/(1-r)
 }
 
-function runningRails(b:Batch,a:number,z:number,x:(d:number)=>number,dy=0,step=.831){
+function runningRails(b:Batch,a:number,z:number,x:(d:number)=>number,rust?:string,dy=0,step=.831){
   const rail=(b.course.line.train.gauge+.068)*.5
   for(const k of [-1,1]){
     const u=rail*k
-    b.sweep('grime',a,z,[[u-.068,dy-.147],[u-.067,dy-.132],[u-.013,dy-.117],
+    b.sweep(rust??'grime',a,z,[[u-.068,dy-.147],[u-.067,dy-.132],[u-.013,dy-.117],
       [u-.013,dy-.049],[u-.034,dy-.043],[u-.034,dy-.016],[u+.034,dy-.016],
       [u+.034,dy-.043],[u+.013,dy-.049],[u+.013,dy-.117],[u+.068,dy-.132],[u+.068,dy-.147]],
-      0x956b50,.691,step,x)
-    b.sweep('chrome',a,z,[[u-.034,dy-.017],[u-.031,dy-.003],[u-.021,dy],[u+.021,dy],
-      [u+.031,dy-.003],[u+.034,dy-.017]],0xe3e1df,1,step,x)
+      rust?0xc2a995:0x956b50,.691,step,x)
+    b.sweep(rust??'chrome',a,z,[[u-.034,dy-.017],[u-.031,dy-.003],[u-.021,dy],[u+.021,dy],
+      [u+.031,dy-.003],[u+.034,dy-.017]],rust?0xffffff:0xe3e1df,1,step,x)
   }
 }
 
@@ -41,16 +43,19 @@ export function turnout(ctx:BayContext,q:Pick<Terminal,'st'>,cross:Crossing){
     b.box('sleeper',d,mid,-.248,gap+1.483,.132,.198,timber)
     if(Math.abs(d-(a+z)/2)<(z-a)*.204)b.box('grime',d,mid,-.172,gap-.685,.024,.173,0x615046)
   }
+  const mid=(a+z)*.5,count=axis(mid).length
+  const service=[i,j].some(k=>railUse(b.course,q.st,mid,k,count)!=='running')
+  const rust=service?weatheredRail(b.kit):undefined
   for(const back of single?[false]:[false,true]){
     const path=(d:number)=>offset(d,back)
-    runningRails(b,a,z,path,.0021)
+    runningRails(b,a,z,path,rust,.0021)
     for(const k of [-1,1]){
       const s=back?-k:k
       const x=.632*s
       for(const [u,v] of [[.231,.347],[.642,.755]]){
         const lo=a+(z-a)*u,hi=a+(z-a)*v
-        b.sweep('steel',lo,hi,[[x-.028,-.121],[x-.027,-.026],[x+.027,-.026],[x+.027,-.121]],
-          0x8c7257,1,.683,path)
+        b.sweep(rust??'steel',lo,hi,[[x-.028,-.121],[x-.027,-.026],[x+.027,-.026],[x+.027,-.121]],
+          rust?0xcab9a5:0x8c7257,1,.683,path)
       }
       const d=k<0?a+3.56:z-3.56,center=path(d)
       b.box('steel',d,center,-.079,2.428,.055,.142,0x767065)
@@ -116,7 +121,7 @@ export function yardRoads(ctx:BayContext,q:Terminal){
       const lo=Math.min(end,far),hi=Math.max(end,far)
       b.sweep('stone',lo,hi,[[x-1.944,-.513,.43],[x-1.686,-.278],[x+1.686,-.278],[x+1.944,-.513,.43]],
         0x8a7c69,2.12,2)
-      runningRails(b,lo,hi,()=>x,0,2.52)
+      runningRails(b,lo,hi,()=>x,weatheredRail(b.kit),0,2.52)
       for(let d=lo+.245;d<hi;d+=.681)b.box('sleeper',d,x,-.21,2.568,.127,.196,timber)
       stopBeam(b,id,end,x,k,true)
     }

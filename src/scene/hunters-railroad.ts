@@ -1,5 +1,6 @@
 // Arch Street and the LIRR, in a straight frame below the climbing,
 // curving subway. No playable subway rail takes the shop alignment.
+import {weatheredRail} from './rail-oxide.ts'
 import {smoothstep} from '../lines.ts'
 import {trackOffsets} from '../union.ts'
 import {archRail,huntersBridge} from '../nyc-hunters-point.ts'
@@ -8,15 +9,16 @@ import {plate,label} from './union-signs.ts'
 
 const iron=0x444844,cream=0xcccac4,teal=0x537e84,oxide=0x633e34,amber=0xe09f2b
 type Axis=(d:number)=>number
-function road(b:Batch,a:number,z:number,x:Axis,ties=true){
-  if(ties){
+function road(b:Batch,a:number,z:number,x:Axis,kind:'main'|'shop'|'crossing'='main'){
+  const rust=kind==='shop'?weatheredRail(b.kit):undefined
+  if(kind!=='crossing'){
     b.sweep('stone',a,z,[[-2.19,-.482],[-1.607,-.308],[1.607,-.308],[2.19,-.482]],0x81766a,1.91,3.17,x)
     for(let d=a+.341;d<z;d+=.684)b.box('base',d,x(d),-.228,2.616,.156,.232,0x5f5147)
   }
   for(const s of [-1,1]){
     const v=(d:number)=>x(d)+s*.754
-    b.sweep('steel',a,z,[[-.077,-.161],[-.03,-.125],[-.031,-.028],[.031,-.028],[.03,-.125],[.077,-.161]],oxide,1,2.61,v)
-    b.sweep('steel',a,z,[[-.042,-.042],[-.042,0],[.042,0],[.042,-.042]],0xaba79f,1,2.61,v)
+    b.sweep(rust??'steel',a,z,[[-.077,-.161],[-.03,-.125],[-.031,-.028],[.031,-.028],[.03,-.125],[.077,-.161]],rust?0xc2a995:oxide,1,2.61,v)
+    b.sweep(rust??'steel',a,z,[[-.042,-.042],[-.042,0],[.042,0],[.042,-.042]],rust?0xffffff:0xaba79f,1,2.61,v)
   }
 }
 
@@ -58,10 +60,10 @@ function shop(b:Batch){
   for(let i=0;i<2;i++){
     const start=-36.251-6.795*i
     const x=(d:number)=>start+(i?11.583:6.931)*smoothstep(221,312,d)
-    road(b,221,390,x)
+    road(b,221,390,x,'shop')
   }
   for(const x of [-21.4,-15.48]){
-    road(b,181,488,()=>x)
+    road(b,181,488,()=>x,'shop')
     stand(b,182,x)
   }
   for(const d of [229,284,340,383]){
@@ -190,8 +192,8 @@ function tubes(b:Batch){
     road(b,u,617,()=>x)
   }
   const shift=(d:number)=>smoothstep(155,274,d)
-  road(b,157,415,d=>18.392-12.118*shift(d),false)
-  road(b,344,478,d=>40.997-22.605*smoothstep(344,478,d),false)
+  road(b,157,415,d=>18.392-12.118*shift(d),'crossing')
+  road(b,344,478,d=>40.997-22.605*smoothstep(344,478,d),'crossing')
   for(const x of [25.446,55.754]){
     for(let d=147;d<=555;d+=36.571){
       b.box('cement',d,x,.821,1.631,1.732,2.617,0xbcb9ad)

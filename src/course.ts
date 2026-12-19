@@ -94,7 +94,7 @@ export class Course {
   private curves:Float32Array
   private speed:Float32Array
   private advisory:Float32Array
-  private tunnels:Uint8Array
+  private tunnelZones:Track['zones']
   constructor(line:Line,dir:Dir,tracks:Tracks) {
     this.line=line;this.dir=dir
     const data=this.track=tracks[line.code][dir>0?0:1]
@@ -105,7 +105,9 @@ export class Course {
     const X=this.x=new Float64Array(n),Z=this.z=new Float64Array(n)
     const H=this.heading=new Float64Array(n),Y=this.y=new Float32Array(n)
     const C=this.curves=new Float32Array(n),V=this.speed=new Float32Array(n)
-    const T=this.tunnels=new Uint8Array(n)
+    // Portal faces split meshes at exact chainages, not the nearest 2 m
+    // physics sample. Keep only the few changes of enclosure per trip.
+    this.tunnelZones=data.zones.filter((v,i,a)=>!i||v[1]!==a[i-1][1])
     const signs=this.advisory=new Float32Array(n)
     const raw=new Float64Array(n)
     let j=0,q=0
@@ -116,7 +118,6 @@ export class Course {
       const a=data.path[j],b=data.path[j+1],f=(d-a[2])/(b[2]-a[2])
       X[i]=mix(a[0],b[0],f); Z[i]=mix(a[1],b[1],f)
       V[i]=Math.min(line.max,data.zones[q][2]||line.max)
-      T[i]=data.zones[q][1]
       Y[i]=elevation(data.profile,d)+(data.railLevel?.(d)??0)
     }
     const xs=X.slice(),zs=Z.slice()
@@ -175,6 +176,10 @@ export class Course {
   // Stream both halves of a staggered station together. The gap between
   // its outermost platform ends sets the room for approach curves.
   sceneryBoundary(a:Platform,b:Platform){
+    // Leave room inside the tunnel for the two Livonia locals to
+    // reach a common grade after the Utica express tracks peel away.
+    if(a.nyc?.id==='250'&&b.nyc?.id==='251')return a.d+345
+    if(b.nyc?.id==='250'&&a.nyc?.id==='251')return b.d-345
     // The second track rejoins below the Aberdeen portal, past the
     // midpoint between stations. Keep it out of the open viaduct.
     if(a.nyc?.id==='L20'&&b.nyc?.id==='L21')return a.d+472
@@ -244,7 +249,12 @@ export class Course {
   }
   private ix(d:number){return clamp(Math.round((d+margin)/STEP),1,this.x.length-2)}
   limit(d:number){return this.speed[this.ix(d)]}
-  tunnel(d:number){return !!this.tunnels[this.ix(d)]}
+  tunnel(d:number){
+    const zones=this.tunnelZones
+    let i=zones.length-1
+    while(i>0&&zones[i][0]>d)i--
+    return !!zones[i][1]
+  }
   suggested(d:number){return this.advisory[this.ix(d)]}
   curvature(d:number){
     if(this.cityHall&&this.dir>0&&d>this.cityHall.edge)return this.cityHall.curvature(d)

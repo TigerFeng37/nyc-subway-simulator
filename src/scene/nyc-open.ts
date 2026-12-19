@@ -30,6 +30,7 @@ import {citySpans,streetHeight,spanAt,stationFront} from '../nyc-land.ts'
 import {trackOffsets,section} from '../union.ts'
 import {type Batch,random} from './geometry.ts'
 import {interval,proportions} from './tunnels.ts'
+import {slab} from './nyc-cut-cover.ts'
 import {exteriorSkin} from './outdoor-surfaces.ts'
 import {cutWall} from './cut-wall.ts'
 import {armPitch,walkway} from './el-walk.ts'
@@ -333,22 +334,69 @@ export function openTrack(b:Batch,a:number,z:number,axes?:(d:number)=>number[]){
 }
 
 export function cityPortal(b:Batch,d:number){
-  const c=b.course,rails=trackOffsets(c,d),roof=proportions(c).roof
-  const left=rails.at(-1)!-2.7,right=rails[0]+2.7
+  const c=b.course,{roof,side}=proportions(c)
+  const k=c.tunnel(d-.01)?1:-1,day=d+k*.01,night=d-k*.01
+  // Select the *daylight* branch, but evaluate its axes at the seam.
+  // At West End the underground box is four tracks wide and the cut
+  // only three. The nearest stop at d itself depends on travel direction.
+  const outside=c.nearestScenery(day),inside=c.nearestScenery(night)
+  const rails=trackOffsets(c,d,outside,day)
+  const kind=spanAt(c,day)?.kind
+  const bridge=kind==='manhattan'||kind==='williamsburg'
+  const shuttle=outside.nyc?.id==='D26'
+  const gap=bridge?2.09:shuttle?2.14:2.38
+  const left=rails.at(-1)!-gap,right=rails[0]+gap
   const width=right-left,x=(left+right)/2
-  const k=c.tunnel(d-1.1)?1:-1
   if(c.nearestScenery(d).nyc?.id==='109')return minePortal(b,d,x,k)
   if(c.nearestScenery(d).nyc?.id==='720')return huntersPortal(b,d,x,roof)
   const face=exteriorSkin(b,'concrete')
-  b.box('cement',d,x,roof+.57,width+1.92,1.25,.87,0x8e8981)
+  // No broad abutments through the traffic lanes. On the Manhattan
+  // Bridge the upper road slab itself bears on the portal head.
+  const crown=bridge?5.55:Math.max(roof+.65,streetHeight(c,d)+.35)
+  const shoulder=bridge?.41:5.92
+  const span=width+2*shoulder
+  const head=crown-roof-.12
+  b.box('cement',d,x,roof+head*.5-.06,span,head+.12,.87,0x8e8981)
   b.box('column',d+k*.39,x,roof-.114,width,.228,.268,0x484a40)
-  b.box('cement',d,x,roof+1.269,width+2.12,.18,1.13,0xaea79a)
+  b.box('cement',d,x,crown-.09,span+(bridge?0:.26),.18,1.13,0xaea79a)
+  // The running tunnel is an interior lining, not a solid exterior.
+  // Fold the roof down over both shoulders so oblique daylight views
+  // see concrete, not the backs of utility racks or sky through the roof.
+  const back=d-k*12.192,a=Math.min(d,back),z=Math.max(d,back)
+  const shell=(u:number,s:number)=>{
+    const start=x+s*span/2
+    if(bridge)return start
+    const axis=trackOffsets(c,u,inside,night).at(s>0?0:-1)!
+    const t=(u-d)/(back-d)
+    return start+(axis+s*(side+.44)-start)*t
+  }
+  slab(b,a,z,u=>shell(u,-1),u=>shell(u,1),crown-.16,face,0x928d81,2.44,1)
   for(const s of [-1,1]){
+    b.sweep(face,a,z,[[0,-.74],[0,crown-.16]],0x928d81,2.44,1,u=>shell(u,s))
     const edge=s>0?right:left
-    b.box('cement',d,edge,roof*.5,.684,roof+1,.938,0x958b7f)
-    b.box('cement',d,edge+s*3.12,roof*.5,5.87,roof+1.79,.641,0x82786a)
-    b.sweep(face,d-.19,d+.19,[[edge,-.62],[edge,roof+.86]],0xbab2a3,2,1)
-    b.box('lamp',d+k*.5,edge-s*.224,roof-.423,.247,.149,.227,0xffdfbc)
+    b.box('cement',d,edge+s*shoulder*.5,(roof-.66)*.5,shoulder,roof+.82,.641,0x82786a)
+    const jamb=bridge?.39:.59
+    b.box('cement',d,edge+s*jamb*.5,(roof-.46)*.5,jamb,roof+.64,.938,0x958b7f)
+    b.box('lamp',d+k*.5,edge-s*.085,roof-.423,.247,.149,.227,0xffdfbc)
+    if(bridge)continue
+    // The short splayed return follows the outermost running rail,
+    // even on the diverging Franklin shuttle. Meet the cut's coping
+    // rather than hanging a rectangular wing above a falling slope.
+    const wing=(t:number)=>{
+      const u=d+k*7.62*t
+      const axis=trackOffsets(c,u,outside,day).at(s>0?0:-1)!
+      const v=axis+s*(gap+(2.598-gap)*t)
+      const h=crown+(Math.max(.44,streetHeight(c,u)+.35)-crown)*t
+      return {u,v,h}
+    }
+    for(const offset of [0,.49])b.ribbon(face,0x968d7e,10,(t,i)=>{
+      const {u,v,h}=wing(t),y=i?h:-.56
+      return [b.coord(u,v+s*offset,y),y/2.44,t*3.12,i?1:.52]
+    })
+    b.ribbon('cement',0xb2aca0,10,(t,i)=>{
+      const {u,v,h}=wing(t)
+      return [b.coord(u,v+s*.49*i,h),i*.2,t*3.12]
+    })
   }
   for(let i=1;i<rails.length;i++){
     const u=(rails[i]+rails[i-1])*.5
@@ -356,8 +404,10 @@ export function cityPortal(b:Batch,d:number){
     for(const s of [-1,1])b.box('column',d+s*.238,u,roof*.5,.403,roof+.39,.091,0x404840)
     b.box('paint',d+k*.307,u,1.755,.41,.524,.031,0xf4bc24)
   }
-  for(let n=0;n<width;n+=1.83)b.pole('column',d,left+n,roof+1.966,.039,1.46,iron)
-  b.box('steel',d,x,roof+2.619,width,.076,.067,iron)
+  if(bridge)return
+  const panels=Math.ceil(width/1.83)
+  for(let i=0;i<=panels;i++)b.pole('column',d,left+width*i/panels,crown+.615,.039,1.29,iron)
+  b.box('steel',d,x,crown+1.222,width,.076,.067,iron)
 }
 
 function intersection(b:Batch,row:Crossing,x:number,h:number,elevated:boolean){

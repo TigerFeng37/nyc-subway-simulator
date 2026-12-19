@@ -6,11 +6,18 @@ import {routes} from '../src/nyc-services.ts'
 import {tubeAt,tubePlans,tubeSections} from '../src/nyc-tubes.ts'
 import {oppositeOffset,section,trackOffsets} from '../src/union.ts'
 import {trackSection} from '../src/scene/way.ts'
+import {terminalPlan} from '../src/scene/nyc-terminal-plan.ts'
+import {stationPoints} from '../src/nyc-station-points.ts'
 
 test('twin, triple and four-track tube extents stay aligned in both directions',()=>{
   const seen=new Set()
   for(const route of routes){
     const c=course(route,1),r=course(route,-1)
+    for(const trip of [c,r]){
+      const switches=[...stationPoints(trip),...terminalPlan(trip).ends.flatMap(q=>q.crossings)]
+      for(const {key,from,to} of tubeSections(trip))for(const x of switches)
+        assert.ok(x.z<from||x.a>to,key+' bore blocks a crossover on '+route+' at '+x.a)
+    }
     for(const spec of tubeSections(c)){
       const {name,from,to,begin,end,key}=spec
       seen.add(key)

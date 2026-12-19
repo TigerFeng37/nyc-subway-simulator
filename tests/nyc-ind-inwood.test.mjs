@@ -15,7 +15,7 @@ import {indInwood,yardGrade} from '../src/nyc-ind-inwood.ts'
 import {yardBore} from '../src/scene/ind-inwood-track.ts'
 import {coord} from '../src/scene/geometry.ts'
 import {trackSection} from '../src/scene/way.ts'
-import {mockKit,course} from './nyc-render-helpers.mjs'
+import {mockKit,course,isRailSurface} from './nyc-render-helpers.mjs'
 
 function grid(id){
   const {u,v,h,angle}=district(id).tracks[id]
@@ -105,11 +105,11 @@ for(const dir of [1,-1])for(const route of ['A','A2']){
       const d=at(u),b=trackSection(c,kit,d-3.95,d+3.95)
       try{
         b.group.updateMatrixWorld(true)
-        const chrome=b.group.children.filter(q=>q.material.name==='chrome')
+        const surfaces=b.group.children.filter(isRailSurface)
         const hit=(f,x)=>{
           for(const k of [-1,1]){
             const r=new Raycaster(coord(f,x+k*.7515,.163),new Vector3(0,-1,0),0,.211)
-            assert.ok(r.intersectObjects(chrome).length,u+' rail at '+x+' '+k)
+            assert.ok(r.intersectObjects(surfaces).length,u+' rail at '+x+' '+k)
           }
         }
         const frame=c.frame(d),row=trackOffsets(c,d)

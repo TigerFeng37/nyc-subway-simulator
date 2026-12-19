@@ -31,7 +31,8 @@ function track(line:GLine){
   if(line.id!=='901')return approaches(ctx)
   const {b,plan:{rails,a,z}}=ctx
   for(const [i,x] of rails.entries()){
-    railsAt(b,a-135,i?z+1.612:(a+z)/2+eastPortal.u,false,false,false,()=>x,i?-1:1)
+    railsAt(b,a-135,i?z+1.612:z,false,false,false,()=>x,i?-1:1)
+    if(!i)railsAt(b,z,(a+z)/2+eastPortal.u,false,false,false,()=>x,1,false,'service')
   }
 }
 

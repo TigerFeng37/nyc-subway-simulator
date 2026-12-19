@@ -289,11 +289,7 @@ function pavement(grit:T.Texture,atlas:T.Texture,center:T.Vector2,astoria:boolea
         float taper=smoothstep(450.,1770.,vFogDepth)*(1.-dense);
         vec3 apron=mix(gl_FragColor.rgb,fogColor,
           mix(districtFog,.38*min(.93,lengthInAir),taper));
-        if(aerialOutside>0.){
-          float tau=aerialDepth(vAerialRay);
-          apron=mix(apron,mix(gl_FragColor.rgb,aerialColor(vAerialRay,tau,fogColor),1.-exp(-tau)),aerialOutside);
-        }
-        gl_FragColor.rgb=apron;
+        gl_FragColor.rgb=cityView(apron,gl_FragColor.rgb,vAerialRay,1.);
       #else
         #include <fog_fragment>
       #endif
@@ -314,6 +310,7 @@ export class CityGround{
   private paths:Tile[]
   private parcels?:Parcels
   private lastSun?:Sun
+  private streetView=false
   private drawing?:{x:number;z:number;layers:Generator<void>;done:boolean;sun?:Sun;cars:Parked[]}
   private parking?:Batch
   private course:Course
@@ -447,7 +444,7 @@ export class CityGround{
     }
     return {x:east+point(0),y:point(1),z:south+point(2)}
   }
-  update(east:number,south:number,d:number,tiles:Iterable<{footprints:Footprint[]}>,sun?:Sun,plants?:Plant[]){
+  update(east:number,south:number,d:number,tiles:Iterable<{footprints:Footprint[]}>,sun?:Sun,plants?:Plant[],streetView=false){
     const s=this.lastSun
     // Windows close at 5 degrees of solar elevation. Keep both uses
     // of the mask at zero as the atlas switches between them.
@@ -461,10 +458,12 @@ export class CityGround{
     // layer per frame, keeping the complete texture on the GPU until the
     // new atlas, shadows and survey origin are ready to switch together.
     const distance=Math.max(Math.abs(east-this.center.x),Math.abs(south-this.center.y))
-    const moved=distance>=block*.78
+    // A walker can reach the street directly above a portal approach
+    // without changing tiles. Restore the continuous pavement up there.
+    const moved=distance>=block*.78||streetView!==this.streetView
     const relight=sun&&(!s||!!s.windows!==!!sun.windows||Math.abs(s.direct-sun.direct)>=.15||
       sun.direct&&s.x*sun.x+s.y*sun.y+s.z*sun.z<=.994)
-    if(distance<block*.54&&!relight)return
+    if(distance<block*.54&&!moved&&!relight)return
     const shift=moved||!relight
     const cx=shift?Math.round(east/block)*block:this.center.x
     const cz=shift?Math.round(south/block)*block:this.center.y
@@ -492,6 +491,7 @@ export class CityGround{
     this.lastSun=task.sun
     this.atlas.needsUpdate=true
     if(!moved)return
+    this.streetView=streetView
     const slice=Math.round((d+160)/spacing)
     const samples=this.samples.slice(Math.max(0,slice-57),slice+58)
     const g=this.mesh.geometry,position=g.attributes.position
@@ -543,10 +543,11 @@ export class CityGround{
       const weight=district?districtWeight(district.site,x,z):coney?coneyWeight(x,z):this.junction?junctionWeight(x,z):0
       const dx=weight?mix(nearest.dx,anchor!.x,weight):nearest.dx
       const dz=weight?mix(nearest.dz,anchor!.z,weight):nearest.dz
-      // A satellite cutting has a straight slot in the pavement. When
-      // riding the train in the cut, its curving approach and retaining
-      // walls already provide the ground along the active rail alignment.
-      const pavementWeight=district?.inCut?weight*smoothstep(22,42,radius):weight
+      // The detailed cut or tunnel already supplies the ground along the
+      // active alignment. A district apron sloping from street level to
+      // the buried skirt would otherwise run through the bore at 137 St.
+      const below=district&&(district.inCut||!streetView&&this.course.tunnel(district.d))
+      const pavementWeight=below?weight*smoothstep(22,42,radius):weight
       const top=district?mix(y,district.site.street+(district.site.grade?.(x,z)??0)-.169,pavementWeight):y
       const surface=mix(top,Math.min(top,-1),edge)
       const height=this.river?this.river.floor(x+dx,z+dz,surface):surface

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {close} from './atlas-station.mjs'
 import {stationPoints} from '../src/nyc-station-points.ts'
 import {crossovers,pointProgress} from '../src/nyc-crossovers.ts'
@@ -48,13 +48,13 @@ for(const route of ['7','7X'])for(const dir of [1,-1])
         const d=p.a+(p.z-p.a)*t,frame=trackSection(c,kit,d-3,d+3)
         try{
           frame.group.updateMatrixWorld(true)
-          const chrome=frame.group.children.filter(m=>m.material.name==='chrome')
+          const surfaces=frame.group.children.filter(isRailSurface)
           const row=trackOffsets(c,d),f=pointProgress(p,d),x=row[i]+f*(row[j]-row[i])
           if(p===running)close(x,0)
           for(const center of [...row,x])for(const k of [-1,1]){
             const origin=frame.coord(d,center+k*(c.line.train.gauge+.068)/2,.312)
             const ray=new Raycaster(origin,new Vector3(0,-1,0),0,.357)
-            assert.ok(ray.intersectObjects(chrome)[0],'rail '+d+' / '+center)
+            assert.ok(ray.intersectObjects(surfaces)[0],'rail '+d+' / '+center)
           }
         }finally{frame.dispose()}
       }

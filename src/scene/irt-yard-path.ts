@@ -3,7 +3,7 @@
 // coarser road with its surface in the local ground plane.
 import {CatmullRomCurve3,Vector3} from 'three'
 import type {Frame} from '../course.ts'
-import {runningSurface} from './rail-seats.ts'
+import {weatheredRail} from './rail-oxide.ts'
 import type {Batch} from './geometry.ts'
 
 type Support={origin:Frame;level:(u:number)=>number;start:number;support:(u:number)=>number}
@@ -44,8 +44,8 @@ export function yardRail(b:Batch,points:Vector3[],structure?:Support){
     const step=origin?1.717:6.43
     for(const k of [-1,1]){
       const x=k*.7515
-      b.sweep('grime',0,length,[[x-.051,-.15],[x-.033,-.015],[x+.033,-.015],[x+.051,-.15]],0x7c5435,1.081,step)
-      b.sweep(runningSurface(b.kit),0,length,[[x-.035,-.017],[x-.032,0],[x+.032,0],[x+.035,-.017]],0xc0bdb9,1,step)
+      b.sweep(weatheredRail(b.kit),0,length,[[x-.051,-.15],[x-.033,-.015],[x+.033,-.015],[x+.051,-.15]],0xc2a995,1,step)
+      b.sweep(weatheredRail(b.kit),0,length,[[x-.035,-.017],[x-.032,0],[x+.032,0],[x+.035,-.017]],0xffffff,1,step)
       if(origin)b.sweep('column',0,length,[[x-.127,-.34],[x-.127,-.955],[x+.127,-.955],[x+.127,-.34]],
         girder,1,step)
     }

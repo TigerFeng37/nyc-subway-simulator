@@ -2,17 +2,23 @@
 // published georeferenced shape. A train needs a continuous tangent, a
 // separate track in the opposite direction and level boarding areas.
 import paths from './data/nyc-paths.json' with {type:'json'}
+import {dekalbPlan,dekalbHeading,dekalbProfile} from './nyc-dekalb.ts'
+import {parkPlan,parkHeading,parkProfile} from './nyc-central-park.ts'
+import {columbusPlan,columbusBearing,columbusProfile} from './nyc-columbus-fork.ts'
+import {queensPlazaPlan,queensPlazaBearing,queensPlazaProfile,commonBox} from './nyc-queens-plaza.ts'
 import {clamp,pointAt,smoothstep,type Dir,type Journey,type Line,type Point} from './lines.ts'
 import {elevation,type Track,type Tracks,type TrackStop} from './course.ts'
 import {regoBends} from './nyc-rego.ts'
 import {forestSwitch} from './nyc-queens-points.ts'
 import {briarwoodPlan,briarwoodHeading,briarwoodY,hillsideSplit} from './nyc-briarwood.ts'
 import {boulevardPlan,boulevardHeading} from './nyc-queens-blvd.ts'
-import {flatbushPlan,flatbushBrighton,flatbushY,flatbushHeading,type Flatbush} from './nyc-flatbush.ts'
+import {flatbushPlan,flatbushBrighton,flatbushY,flatbushBearing,brightonJoin,brightonExit,type Flatbush} from './nyc-flatbush.ts'
 import {rogersPlan,rogersHeading,routeY,type Rogers} from './nyc-rogers.ts'
 import {getTrainSpec} from './train/fleet.ts'
 import {atlasGround,atlasRoutes,atlasStops,outdoorRailSource,routeLabel,streetElevation} from './nyc-atlas.ts'
 import {junctionGrid,isJunction} from './nyc-broadway-junction.ts'
+import {jamaicaHeading} from './nyc-jamaica-line.ts'
+import {fultonHeading} from './nyc-fulton-leads.ts'
 import {forkBearing} from './nyc-canarsie-fork.ts'
 import {prospectBearing,prospectMouth,shuttleMouth} from './nyc-brighton.ts'
 import {culverBends,expressUnderPark} from './nyc-culver-bend.ts'
@@ -25,6 +31,9 @@ import {alignment,type Service as Corridor} from './nyc-alignment.ts'
 import {broadwayExpress,broadwayLocal,lexingtonExpress,lexingtonLocal,services,type Service} from './nyc-services.ts'
 import {bridges,cityProfile,levelRise} from './nyc-grades.ts'
 import {westchesterMark,westchesterBearing,roadY} from './nyc-westchester-yard.ts'
+import {parkchester,pelhamHeading,thirdHeel,thirdToe} from './nyc-pelham-rail.ts'
+import {bedfordHeading,c6} from './nyc-bedford-park.ts'
+import {grandGap} from './nyc-jerome-yard.ts'
 import {jackson} from './nyc-white-plains.ts'
 import {wtHeight,wtBearing} from './nyc-wakefield.ts'
 import {flyRise,dyreBearing,northTunnel,southTunnel} from './nyc-dyre.ts'
@@ -35,6 +44,10 @@ import {huntersMouth} from './nyc-hunters-point.ts'
 import {flushingHeading,coronaProfile} from './nyc-corona-yard.ts'
 import {campusMouth,cityCollegeMouth,collegeBearing} from './nyc-broadway-yard.ts'
 import {coneyBearing,coneyProfile,type ConeyLine} from './nyc-coney.ts'
+import {eastEnd as lexEast,westEnd as lexWest,lex63Bearing,lex63Profile} from './nyc-lex63.ts'
+import {extendWhitehall,whitehallBearing} from './nyc-whitehall.ts'
+import {lenoxEnd,lenoxHeading} from './nyc-lenox.ts'
+import {eastHarlem,lex125Plan,lex125Heading,lex125Profile,lexMouth} from './nyc-lex125.ts'
 import {plazaBearing,plazaProfile,type Division} from './nyc-plaza.ts'
 import {bergenLevel,localLift,westCrest} from './nyc-disused.ts'
 import {expressDrop,hump,ramp} from './nyc-trackwork.ts'
@@ -75,7 +88,8 @@ function corridor(r:Service):Corridor|undefined{
   if(r==='L')return 'L'
 }
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
-function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit,rogers?:Rogers,flatbush?:Flatbush){
+function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit,rogers?:Rogers,flatbush?:Flatbush,
+                    brighton?:ReturnType<typeof flatbushBrighton>,turnoutHeading?:(d:number)=>number){
   const length=line.length,start=dir===1?0:length
   const headings=new Float64Array(length/2+201)
   const tangent=(d:number,span:number)=>{
@@ -94,7 +108,9 @@ function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit,rogers?:Rogers
   for(const st of points){
     const half=st.span!/2+apron
     const id=st.nyc?.id
-    const theta=isJunction(id)?junctionGrid[id].bearing+(dir===-1?Math.PI:0):tangent(st.d,st.span!*.39)
+    // The B shape ends halfway along the islands. Use the D's full chord.
+    const theta=id==='D03'?2.0714+(dir<0?Math.PI:0):
+      isJunction(id)?junctionGrid[id].bearing+(dir===-1?Math.PI:0):tangent(st.d,st.span!*.39)
     const lo=Math.max(0,Math.floor((st.d-half+104)/2))
     const hi=Math.min(headings.length,Math.ceil((st.d+half+296)/2))
     for(let i=lo;i<hi;i++){
@@ -121,6 +137,11 @@ function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit,rogers?:Rogers
   }
   const path:Point[]=[]
   const boulevard=boulevardPlan(line.code,dir,points)
+  const dekalb=dekalbPlan(points,dir,line.code)
+  const lex125=lex125Plan(points,dir,line.code)
+  const circle=columbusPlan(points,dir,line.code)
+  const central=parkPlan(points,dir,line.code)
+  const queens=queensPlazaPlan(points,dir,line.code)
   const briar=briarwoodPlan(line.code,dir,points)
   const cortlandt=points.find(p=>p.nyc?.id==='138')
   const park=points.find(p=>p.nyc?.id==='D26')
@@ -130,11 +151,17 @@ function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit,rogers?:Rogers
   const church=churchPlan(line.code,dir,points)
   const broadway103=points.find(p=>p.nyc?.id==='119')
   const westchester=westchesterMark(points)
+  const pelham=westchester!==undefined?pelhamHeading(points,dir,line.code==='NYC6X'):undefined
+  const bedford=points.find(p=>p.nyc?.id==='D03')
+  const grand=dir<0?points.find(p=>p.nyc?.id==='416'):undefined
   const nereid=points.find(p=>p.nyc?.id==='204')
   const unionport=line.code==='NYC5'?points.find(p=>p.nyc?.id==='213'):undefined
   const broadway145=dir<0?points.find(p=>p.nyc?.id==='114'):undefined
   const coney=points.find(p=>p.nyc?.id==='D43')
   const canarsie=points.find(p=>p.nyc?.id==='L22')
+  const lex63=points.find(p=>p.nyc?.id==='B08')
+  const whitehall=points.find(p=>p.nyc?.id==='R27')
+  const lenox=dir<0?points.find(p=>p.nyc?.id==='224'):undefined
   const plaza=points.find(p=>p.nyc?.id==='718'||p.nyc?.id==='R09')
   const flushing=flushingHeading(points,line.code==='NYC7X',dir)
   let x=0,z=0
@@ -186,6 +213,9 @@ function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit,rogers?:Rogers
     if(church)bearing=churchHeading(church,d+1,bearing)
     if(coney)bearing=coneyBearing(line.code[3] as ConeyLine,dir,(coney.d-d-1)*dir,bearing)
     if(canarsie)bearing=forkBearing(dir,(d+1-canarsie.d)*dir,bearing)
+    if(lex63)bearing=lex63Bearing(line.code==='NYCQ',(lex63.d-d-1)*dir,dir,bearing)
+    if(whitehall)bearing=whitehallBearing(whitehall,(d+1-whitehall.d)*dir,dir,bearing)
+    if(lenox)bearing+=lenoxHeading(d+1-lenox.d)
     if(plaza)bearing=plazaBearing(plaza.nyc!.id as Division,dir,(plaza.d-d-1)*dir,bearing)
     if(line.code==='NYCS'){
       // The GTFS shape still begins on the old western curve. Following
@@ -196,10 +226,23 @@ function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit,rogers?:Rogers
       bearing=.508+curve+(dir<0?Math.PI:0)
     }
     if(boulevard)bearing+=boulevardHeading(boulevard,d+1)
+    if(dekalb)bearing=dekalbHeading(dekalb,d+1,bearing)
+    if(lex125)bearing+=lex125Heading(lex125,d+1)
+    if(circle)bearing+=columbusBearing(circle,d+1)
+    if(queens)bearing=queensPlazaBearing(queens,d+1,bearing)
+    if(central)bearing+=parkHeading(central,d+1)
     if(briar)bearing=briarwoodHeading(briar,d+1,bearing)
     if(rogers)bearing+=rogersHeading(rogers,d+1)
-    if(flatbush)bearing+=flatbushHeading(flatbush,d+1)
+    if(flatbush)bearing=flatbushBearing(flatbush,d+1,bearing)
+    if(brighton)bearing=brighton.bearing(d+1,bearing)
     if(flushing)bearing+=flushing(d+1)
+    if(turnoutHeading)bearing+=turnoutHeading(d+1)
+    if(pelham)bearing+=pelham(d+1)
+    if(bedford)bearing+=bedfordHeading(bedford,dir,line.code==='NYCB',d+1)
+    if(grand){
+      const s=grand.d-d-1
+      bearing+=Math.atan((grandGap(s-1)-grandGap(s+1))*.5)
+    }
     if(westchester!==undefined)bearing+=westchesterBearing((westchester-d-1)*dir,dir)
     if(nereid)bearing+=wtBearing((nereid.d-d-1)*dir,dir)
     if(unionport)bearing+=dyreBearing((unionport.d-d-1)*dir,dir)
@@ -209,6 +252,7 @@ function trackShape(line:Line,dir:Dir,points:TrackStop[],fit?:Fit,rogers?:Rogers
   const [east,south]=path[100]
   for(const p of path){p[0]-=east;p[1]-=south}
   if(church&&line.code==='NYCG')extendChurch(church,path)
+  if(whitehall&&line.code==='NYCW')extendWhitehall(whitehall,dir,path)
   return path
 }
 
@@ -226,6 +270,21 @@ function profileFor(sites:Catalogue,points:TrackStop[],dir:Dir,route:Service){
     const base=profile.find(p=>Math.abs(p[0]-d-shift/2)<.001)![1]
     if(id==='D43')coneyProfile(profile,route[0] as ConeyLine,d,dir)
     if(id==='702')flushingProfile(profile,d,dir)
+    if(id==='B08')lex63Profile(profile,d,dir,route==='Q',base)
+    // Hold the shared 135 St throat level before the 2 descends
+    // toward the Harlem River and the 3 continues to 145 St.
+    if(id==='224'){
+      const i=profile.findIndex(p=>p[0]===d)
+      profile.splice(dir>0?i:i+1,0,[d-dir*lenoxEnd,base,0])
+    }
+    if(id==='R27'&&route==='W'){
+      // Match the R descent visible beyond the end of the W timetable.
+      const at=new Map(patterns.R.marks).get('R27')!
+      const [low,y,half]=cityProfile(sites,patterns,corridor,'R',1).find(p=>p[0]>at)!
+      const anchor:[number,number,number]=[d+dir*(low-at),y,half]
+      if(dir>0)profile.push(anchor)
+      else profile.unshift(anchor)
+    }
     if(id==='R09'||id==='718')plazaProfile(profile,id,d,dir)
     st.railZ=base;st.ground=isJunction(id)?streetElevation(id):base+ground
     st.elevationSource=outdoorRailSource(id)==='published'?'published':'model'
@@ -380,7 +439,12 @@ export function cityTracks(sites:Catalogue,line:Line):Tracks{
     const briar=briarwoodPlan(line.code,dir,points)
     const rogers=rogersPlan(points,dir,line.code)
     const flatbush=flatbushPlan(points,dir,line.code)
-    const brighton=route==='B'||route==='Q'?flatbushBrighton(points,dir):undefined
+    let brighton:ReturnType<typeof flatbushBrighton>
+    if(route==='B'||route==='Q'){
+      const at=new Map(patterns['2'].marks).get('236')!
+      const [,height]=cityProfile(sites,patterns,corridor,'2',1).find(p=>p[0]===at)!
+      brighton=flatbushBrighton(points,dir,height)
+    }
     if(briar||rogers||flatbush||brighton){
       const before=railLevel
       railLevel=d=>{
@@ -396,7 +460,7 @@ export function cityTracks(sites:Catalogue,line:Line):Tracks{
           const s=(d-flatbush.d)*dir
           if(s>flatbush.a&&s<flatbush.z)return flatbushY(flatbush,s,true)-elevation(profile,d)
         }
-        const y=brighton?.(d)
+        const y=brighton?.level(d)
         return y===undefined?before?.(d)??0:y-elevation(profile,d)
       }
     }
@@ -416,14 +480,62 @@ export function cityTracks(sites:Catalogue,line:Line):Tracks{
       preserve(crossBay.base,{a:-294,z:-113})
       if(!crossBay.lefferts)preserve(crossBay.race,{a:451,z:545})
     }
+    const dekalb=dekalbPlan(points,dir,line.code)
+    const circle=columbusPlan(points,dir,line.code)
+    const queens=queensPlazaPlan(points,dir,line.code)
+    if(queens){
+      railLevel=queensPlazaProfile(queens,profile,railLevel)
+      preserve(queens.d,{a:-commonBox,z:-queens.half})
+    }
+    if(circle){
+      railLevel=columbusProfile(circle,profile,railLevel)
+      preserve(circle.d,{a:-546,z:-circle.half})
+    }
+    if(dekalb){
+      railLevel=dekalbProfile(dekalb,profile,railLevel)
+      preserve(dekalb.d,{a:100,z:route==='R'?268:760})
+    }
     if(forest)preserve(forest.d,forestSwitch)
+    const atlantic=flatbush?.d??brighton?.origin
+    if(atlantic!==undefined)preserve(atlantic,{a:-brightonExit,z:-brightonJoin})
+    // Use the same authored tangents as the adjacent Q/M tracks in the
+    // two 63 Street chambers, through the fan and into the north turn.
+    const lex63=points.find(st=>st.nyc?.id==='B08')
+    if(lex63)preserve(lex63.d,{a:lexWest,z:lexEast})
+    const whitehall=points.find(st=>st.nyc?.id==='R27')
+    if(whitehall)preserve(whitehall.d,{a:-170,z:170})
+    const lenox=points.find(st=>st.nyc?.id==='224')
+    if(lenox)preserve(lenox.d,{a:-lenoxEnd,z:lenoxEnd})
+    const lex125=lex125Plan(points,dir,line.code)
+    if(lex125){
+      railLevel=lex125Profile(lex125,profile,railLevel)
+      preserve(lex125.d,{a:-eastHarlem.wide,z:lexMouth})
+    }
+    if(route==='B'||route==='D'){
+      const st=points.find(p=>p.nyc?.id==='D03')
+      if(st)preserve(st.d,{a:-c6.z,z:-st.span!/2})
+    }
+    if(route==='6X'){
+      const park=dir>0?parkchester.inbound:parkchester.outbound
+      preserve(points.find(p=>p.nyc!.id==='608')!.d,{a:park.near,z:park.far})
+      preserve(points.find(p=>p.nyc!.id==='619')!.d,{a:-thirdToe,z:-thirdHeel})
+    }
     if(briar)preserve(briar.d,hillsideSplit)
     if(route==='FX'){
       const sw=dir>0?churchWest:churchEast
       const church=points.find(p=>p.nyc?.id==='F27')
       if(church)preserve(church.d,{a:-sw.z,z:-sw.a})
     }
-    return {path:trackShape(line,dir,points,fit,rogers,flatbush),stops,passing,profile,zones,railLevel,turnouts}
+    const central=parkPlan(points,dir,line.code)
+    if(central){
+      railLevel=parkProfile(central,profile,railLevel)
+      for(const p of central){
+        const a=p.d+p.start*p.k,z=p.d+p.end*p.k
+        turnouts.push([Math.min(a,z),Math.max(a,z)])
+      }
+    }
+    const heading=jamaicaHeading(points,line.code,dir,turnouts)??fultonHeading(points,line.code,dir,turnouts)
+    return {path:trackShape(line,dir,points,fit,rogers,flatbush,brighton,heading),stops,passing,profile,zones,railLevel,turnouts}
   }
   return {[line.code]:[build(1),build(-1)]}
 }

@@ -15,6 +15,7 @@ import {airport} from './bay-airport.ts'
 import {RoadTraffic} from './nyc-bridge-traffic.ts'
 import {shoreSilhouette} from './reflections.ts'
 import {suspensionSkyline} from './nyc-bridge-suspension.ts'
+import {eastRiverApproaches} from './nyc-bridge-approach.ts'
 
 type Region=keyof typeof shoreline
 type Shapes=number[][][]
@@ -126,6 +127,7 @@ class CrossingView{
     this.scenery=new Batch(c,kit,'Bridge towers')
     if(p.kind==='manhattan'||p.kind==='williamsburg'){
       suspensionSkyline(this.scenery,p)
+      eastRiverApproaches(this.scenery,p)
       this.ferries=new FerryTraffic(p.kind,origin,kit,material,this.root)
     }
     if(p.kind==='broadway')liftSkyline(this.scenery,p)

@@ -59,7 +59,7 @@ export function yardSpurs(b:Batch,a:number,z:number,draw:(x:Axis,power:number,po
     const outer=()=>-3.86-k*yardOffset(road,toe)
     const inward=at(heel)<at(toe)
     turnoutGear(b,a,z,Math.min(at(heel),at(toe)),Math.max(at(heel),at(toe)),
-      inward?local:outer,inward?outer:local,d=>-3.86-k*yardOffset(road,(mark-d)*k),inward,!inward)
+      inward?local:outer,inward?outer:local,d=>-3.86-k*yardOffset(road,(mark-d)*k),inward,!inward,true,'service')
   }
   if(!west){drawSpur('C',true,0);return mask}
   let power=0
@@ -70,7 +70,7 @@ export function yardSpurs(b:Batch,a:number,z:number,draw:(x:Axis,power:number,po
     const from=k>0?outer:local,to=k>0?local:outer
     const line=(d:number)=>mix(from(),to(),pointProgress(span,d))
     draw(line,0,true)
-    turnoutGear(b,a,z,span.a,span.z,from,to,line,true,true)
+    turnoutGear(b,a,z,span.a,span.z,from,to,line,true,true,true,'service')
     power=mask
   }
   drawSpur('B',false,power?0:k)

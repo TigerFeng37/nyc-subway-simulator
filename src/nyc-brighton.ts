@@ -7,7 +7,8 @@ import {brightonLocal,pointProgress,trackPitch} from './nyc-crossovers.ts'
 
 export const prospectMouth=103.7,lincolnMouth=110.6
 export const shuttleMouth=184
-const low=208,high=257
+export const shuttleHeel=208
+const shuttleToe=257
 export const prospectLead=[166,209] as const
 export const gardenSwitch=307.4
 
@@ -28,7 +29,7 @@ export function prospectBearing(line:string,dir:number,n:number,bearing:number){
     const bend=flat+.448*smoothstep(96,203,n)
     const delta=Math.atan2(Math.sin(bend-bearing),Math.cos(bend-bearing))
     bearing+=delta*(1-smoothstep(248,387,Math.abs(n)))
-    if(dir>0&&n>=low-1&&n<=high+1)bearing-=diagonal(low,high,n)
+    if(dir>0&&n>=shuttleHeel-1&&n<=shuttleToe+1)bearing-=diagonal(shuttleHeel,shuttleToe,n)
   }
   if(line==='NYCQ'&&-n>=brightonLocal[0]-1&&-n<=brightonLocal[1]+1)
     bearing+=dir*diagonal(brightonLocal[0],brightonLocal[1],-n)
@@ -37,7 +38,7 @@ export function prospectBearing(line:string,dir:number,n:number,bearing:number){
 
 export function brightonCuts(st:Platform,c:Course,a:number,z:number,split:number[]){
   for(const n of [-brightonLocal[1],-brightonLocal[0],-prospectLead[0],-lincolnMouth,
-                  prospectMouth,137,168,shuttleMouth,low,high]){
+                  prospectMouth,137,168,shuttleMouth,shuttleHeel,shuttleToe]){
     const d=st.d-c.dir*n
     if(d>a&&d<z)split.push(d)
   }
@@ -59,8 +60,8 @@ export function emptyBrightonRoad(c:Course,st:Platform,d:number){
 export function shuttleCross(c:Course,st:Platform,mid:number){
   if(c.line.code!=='NYCSF'||st.nyc?.id!=='D26')return
   const n=(st.d-mid)*c.dir
-  if(n<low||n>high)return
-  return {a:st.d-(c.dir>0?high:-low),z:st.d-(c.dir>0?low:-high)}
+  if(n<shuttleHeel||n>shuttleToe)return
+  return {a:st.d-(c.dir>0?shuttleToe:-shuttleHeel),z:st.d-(c.dir>0?shuttleHeel:-shuttleToe)}
 }
 
 export function brightonOffsets(c:Course,st:Platform,d:number,branch:number){
@@ -76,9 +77,9 @@ export function brightonOffsets(c:Course,st:Platform,d:number,branch:number){
   // Southbound, the scheduled train crosses to track 2 north of the
   // tunnel. On the return journey it stays on 2. The original west bore
   // peels away sharply, with both routes arriving at the east island.
-  const width=n>=low?trackPitch:mix(rails[0]-rails[3],trackPitch,smoothstep(132,low,n))
+  const width=n>=shuttleHeel?trackPitch:mix(rails[0]-rails[3],trackPitch,smoothstep(132,shuttleHeel,n))
   if(c.dir<0)return [0,-width]
-  if(n<=low)return [width,0]
-  const x=trackPitch*pointProgress({a:low,z:high},n)
+  if(n<=shuttleHeel)return [width,0]
+  const x=trackPitch*pointProgress({a:shuttleHeel,z:shuttleToe},n)
   return [width-x,-x]
 }

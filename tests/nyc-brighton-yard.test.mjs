@@ -71,7 +71,7 @@ function between(data,route){
     close(Math.min(Math.abs(a-stop.d),Math.abs(z-stop.d)),174.59)
     close(Math.max(Math.abs(a-stop.d),Math.abs(z-stop.d)),219.57)
   }
-  const skin=batch.group.children.filter(m=>m.material.name==='chrome'&&!m.isInstancedMesh)
+  const skin=batch.group.children.filter(m=>m.material.name==='rail-oxide'&&!m.isInstancedMesh)
   assert.ok(skin.length)
   for(const [i,[l,e,merge,end]] of brightonLayups.entries()){
     for(const [point,r] of [[l,i?3:0],[e,i?2:1]]){

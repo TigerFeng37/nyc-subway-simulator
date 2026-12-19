@@ -42,7 +42,7 @@ export function jeromeTracks(b:Batch,a:number,z:number,p:JeromeJunction,
       const begin=mark-k*path[0][0],end=mark-k*toe,stock=axis('J1'),shift=axis(name)
       const outside=()=>shift(end)
       draw(shift,0,true)
-      turnoutGear(b,a,z,Math.min(begin,end),Math.max(begin,end),k>0?outside:stock,k>0?stock:outside,shift,k<0,k>0,false)
+      turnoutGear(b,a,z,Math.min(begin,end),Math.max(begin,end),k>0?outside:stock,k>0?stock:outside,shift,k<0,k>0,false,'service')
     }
     b.onRail(d=>leadFrame(b.course,p,name,d),()=>{
       const cross=jeromeConnections.some(([lo,hi,first,last])=>u>lo&&u<hi&&(first===name||last===name))
@@ -56,7 +56,7 @@ export function jeromeTracks(b:Batch,a:number,z:number,p:JeromeJunction,
     const diagonal=(left:Axis,right:Axis,ties:boolean)=>{
       const shift=(d:number)=>mix(left(d),right(d),pointProgress(span,d))
       draw(shift,0,true)
-      turnoutGear(b,a,z,span.a,span.z,left,right,shift,true,true,ties)
+      turnoutGear(b,a,z,span.a,span.z,left,right,shift,true,true,ties,'service')
     }
     diagonal(axis(k>0?last:first),axis(k>0?first:last),true)
     if(two)diagonal(axis(k>0?first:last),axis(k>0?last:first),false)

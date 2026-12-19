@@ -15,6 +15,10 @@ export type Outline={
 export const measurements=mapped as unknown as Record<string,(Outline|null)[][]>
 export const formerOutlines=former as Record<string,Outline[]>
 
+// Distance from the platform end to the far switch of a standard
+// terminal crossover. Leave the approach box open through this point.
+export const terminalApproach=117
+
 // The shell must allow room for stair enclosures, platform signs and two
 // unobstructed walking lines. Use the measured width above these bounds.
 export function fittedWidth(id:string,island:boolean,m:Outline|null,standard:number){

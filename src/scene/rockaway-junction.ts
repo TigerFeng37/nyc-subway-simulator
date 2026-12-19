@@ -1,5 +1,6 @@
 // At Liberty Junction the two outside roads climb, leaving an open cut
 // for the pair which curves down onto the former LIRR right of way.
+import type {DrawRail} from './way.ts'
 import type {Batch} from './geometry.ts'
 import {rockaway,otherBranch,k1,k37,towardsBay,f7,f17,flyingEnd} from '../nyc-rockaway-junction.ts'
 import {pointProgress} from '../nyc-crossovers.ts'
@@ -12,7 +13,6 @@ import {ozone} from '../nyc-queens-branch.ts'
 import {ozoneSection} from './ozone-branch.ts'
 
 type Axis=(d:number)=>number
-type Draw=(x:Axis,feed:number,points:boolean)=>void
 type Row=(d:number)=>number[]
 const iron=0x36544c,rail=0x564e40
 
@@ -36,16 +36,17 @@ function deck(b:Batch,a:number,z:number,x:Axis,side:number,walk:boolean,legs:boo
   })
 }
 
-export function rockawayJunction(b:Batch,a:number,z:number,row:Row,draw:Draw){
+export function rockawayJunction(b:Batch,a:number,z:number,row:Row,draw:DrawRail){
   const c=b.course,q=rockaway(c)
   if(!q)return false
   const k=c.dir,mid=(a+z)/2,v=towardsBay(q,mid),s=(q.race-mid)*k
   if(v<119)return false
+  const storage=(x:Axis,power:number,points:boolean)=>draw(x,power,points,'service')
   if(!q.lefferts&&s>=494.29&&s<540.47){
     // F1 peels off the old F3, which continues between the outside
     // tracks as a storage road. The running train follows F1.
     const stock=(d:number)=>row(d)[k>0?0:1]
-    switchEnd(b,a,z,d=>stock(d)-3.86*k,stock,q.race-k*494.29,q.race-k*540.47,draw)
+    switchEnd(b,a,z,d=>stock(d)-3.86*k,stock,q.race-k*494.29,q.race-k*540.47,storage)
     return false
   }
   if(v>=ozone.lead+ozone.end)return false
@@ -72,11 +73,11 @@ export function rockawayJunction(b:Batch,a:number,z:number,row:Row,draw:Draw){
       deck(b,a,z,first,k,true,!over&&(v<231||v>=269),true)
       deck(b,a,z,second,-k,v>=f17[0]||active,!over,true)
       if(v>=k37[0]&&v<k37[1]){
-        switchEnd(b,a,z,d=>second(d)+3.86*k,second,lead(k37[1]),lead(k37[0]),draw)
+        switchEnd(b,a,z,d=>second(d)+3.86*k,second,lead(k37[1]),lead(k37[0]),storage)
       }
       if(v>=k37[1]){
         const third=(d:number)=>second(d)+3.86*k
-        draw(third,k,false)
+        storage(third,k,false)
         deck(b,a,z,third,k,false,false)
       }
     }

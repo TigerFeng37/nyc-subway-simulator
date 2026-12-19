@@ -35,6 +35,12 @@ export function levelRise(id:string,level?:string){
   if(id==='G06')return -5.274
   return id==='M22'?-9.1:id==='232'?-5.24:-5.7
 }
+// A constant grade between short vertical curves. This leaves room
+// for one set of tracks to dive clear of another between platforms.
+export function gradeProgress(a:number,z:number,ease:number,u:number){
+  const d=clamp(u-a,0,z-a),left=z-a-d,length=z-a-ease
+  return d<ease?d*d/(2*ease*length):left<ease?1-left*left/(2*ease*length):(d-ease/2)/length
+}
 function network(sites:Record<string,Site>,patterns:Marks,corridor:(r:Service)=>Corridor|undefined){
   const existing=elevations.get(sites)
   if(existing)return existing

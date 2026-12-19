@@ -1,7 +1,9 @@
 // The 1 occupies the top deck of the Broadway lift bridge over the Harlem
 // River Ship Canal. The 304 ft moving panel is shown in its running position.
 import {CylinderGeometry} from 'three'
-import {type Span,waterLevel} from '../nyc-land.ts'
+import type {Course} from '../course.ts'
+import {mix,smoothstep} from '../lines.ts'
+import {type Span,streetHeight,waterLevel} from '../nyc-land.ts'
 import {HALF,PI,type Batch} from './geometry.ts'
 import {exteriorSkin} from './outdoor-surfaces.ts'
 import {both,center,middle,pale,grey,black,beam,lattice,catwalk,road,railing,
@@ -10,6 +12,16 @@ import {both,center,middle,pale,grey,black,beam,lattice,catwalk,road,railing,
 const x=-3.86,half=304*.3048/2,roadway=-7.781
 const iron=0x70878e,trim=0x455b63,concrete=0x89887a,cladding=0x9bacae
 const drum=new CylinderGeometry(.5,.5,1,28)
+
+// The lift panel runs at a fixed distance below the rails. Its two fixed
+// approaches have different lengths; ease independently to the actual
+// Broadway pavement at each joint, including the grade on the street side.
+export function liftRoad(c:Course,p:Span,d:number){
+  const u=d-center(p)
+  if(Math.abs(u)<=half)return roadway
+  const end=u<0?p.from:p.to
+  return mix(roadway,streetHeight(c,d),smoothstep(half,Math.abs(end-center(p)),Math.abs(u)))
+}
 
 function wheelHouse(b:Batch,d:number,k:number){
   const u=d+k*4.04,low=34.42,wall=38.286,r=4.337,w=22.25
@@ -116,16 +128,29 @@ export function liftSection(b:Batch,p:Span,a:number,z:number){
   const mid=center(p),pitch=2*half/16
   const v=Math.max(a,mid-half),w=Math.min(z,mid+half)
   const low=roadway-.463,top=3.556
-  road(b,p,a,z,x,roadway,14.048,4,true)
+  b.grade(d=>liftRoad(b.course,p,d),()=>{
+    road(b,p,a,z,x,0,14.048,4,true)
+    for(const k of both){
+      catwalk(b,a,z,x+k*8.239,1.958,.127,pale)
+      railing(b,p,a,z,x+k*9.167,.125,1.345,grey,true)
+      beam(b,a,z,x+k*7.292,-.463,.941,.968,grey)
+    }
+  })
   for(const lane of [-7.72,-3.86,0])for(const k of both)
     beam(b,a,z,lane+k*.779,-.838,.319,.856,trim)
   for(const k of both){
     const inner=x+k*6.126,side=x+k*7.292
     catwalk(b,a,z,inner,1.263,-.064,grey)
     railing(b,p,a,z,inner+k*.575,-.059,1.252,iron)
-    catwalk(b,a,z,x+k*8.239,1.958,roadway+.127,pale)
-    railing(b,p,a,z,x+k*9.167,roadway+.125,1.345,grey,true)
-    beam(b,a,z,side,low,.941,.968,grey)
+    // The regular el rail sits 2.448 m outside its outermost track.
+    // Return the wider lift walk's handrail into that narrower railing.
+    for(const d of [p.from,p.to])if(d===a||d===z){
+      const edge=inner+k*.575,approach=x+k*(3.86+2.448)
+      b.box('column',d,edge,.568,.082,1.31,.083,iron)
+      b.box('column',d,approach,.487,.076,1.178,.083,iron)
+      for(const y of [.038,.536,1.044])
+        b.box('column',d,middle(edge,approach),y,Math.abs(edge-approach),.056,.058,iron)
+    }
     beam(b,a,z,side,-.635,.481,.917,iron)
     if(w<=v)continue
     beam(b,v,w,side,top,.671,.819,iron)
@@ -148,13 +173,14 @@ export function liftSection(b:Batch,p:Span,a:number,z:number){
   rhythm(a,z,mid,pitch,(d,i)=>{
     b.box('column',d,x,-1.371,15.331,.537,.312,grey)
     b.box('steel',d,x,-1.628,15.419,.094,.527,trim)
-    b.box('column',d,x,low-.28,19.036,.739,.489,grey)
+    const pavement=liftRoad(b.course,p,d),bottom=pavement-.463
+    b.box('column',d,x,bottom-.28,19.036,.739,.489,grey)
     if(Math.abs(i)<=9||i%3!==0)return
     for(const s of both){
       const h=waterLevel(p.kind)-b.frame(d).y
       const u=x+s*7.487
-      b.box('column',d,u,middle(-1.484,roadway),.548,-roadway-1.413,.684,iron)
-      b.box('cement',d,u,middle(low,h),2.012,low-h+.321,2.232,concrete)
+      b.box('column',d,u,middle(-1.484,pavement),.548,-pavement-1.413,.684,iron)
+      b.box('cement',d,u,middle(bottom,h),2.012,bottom-h+.321,2.232,concrete)
       b.rod('column',b.coord(d,u,-4.03),b.coord(d,u-s*3.04,-1.309),.252,iron,.374)
     }
   })

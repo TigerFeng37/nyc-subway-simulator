@@ -1,3 +1,4 @@
+import {weatheredRail} from './rail-oxide.ts'
 import * as T from 'three'
 import {coneyClear} from '../nyc-coney.ts'
 import {coord,type Batch,random} from './geometry.ts'
@@ -53,12 +54,12 @@ function crib(b:Batch){
 // The broad ballast surface and the much narrower steel strips are
 // batched for the whole yard. Only the two running pairs need individual
 // fasteners and full profile rail sections at the player's eye level.
-function ribbon(){
+function ribbon(width=1){
   const xyz:number[]=[],uv:number[]=[],indices:number[]=[]
   function strip(a:T.Vector3,z:T.Vector3,s:number,first:boolean){
     const j=xyz.length/3
     xyz.push(a.x,a.y,a.z,z.x,z.y,z.z)
-    uv.push(0,s,1,s)
+    uv.push(0,s,width,s)
     if(!first)indices.push(j-2,j-1,j,j,j-1,j+1)
   }
   function finish(b:Batch,material:T.Material){
@@ -72,7 +73,7 @@ function ribbon(){
   return {strip,finish}
 }
 function yardLadder(b:Batch){
-  const stone=ribbon(),heads=ribbon(),web=ribbon(),boards=ribbon()
+  const stone=ribbon(),heads=ribbon(.106),web=ribbon(),boards=ribbon()
   const approach=avenueXYard(b.course),west=bay50Yard(b.course)
   for(const [index,{line,group,id}] of yardAlignments.entries()){
     if(approach&&group===4)continue
@@ -87,7 +88,7 @@ function yardLadder(b:Batch){
       for(const [i,p] of samples.entries()){
         // End the power board before the lead merges with the N.
         if(cut&&(id===103081458&&p.z>16978||lead&&cuts[i]>q.length-18)){first=true;continue}
-        r.strip(coord(p,x,h),coord(p,z,t),cuts[i]/3.75,first)
+        r.strip(coord(p,x,h),coord(p,z,t),r===heads?cuts[i]:cuts[i]/3.75,first)
         first=false
       }
     }
@@ -131,7 +132,7 @@ function yardLadder(b:Batch){
     return b.kit.material(id)
   }
   stone.finish(b,crib(b))
-  heads.finish(b,material('coney-heads',0xc5bba8,.65))
+  heads.finish(b,b.kit.material(weatheredRail(b.kit)))
   web.finish(b,material('coney-web',0x775541,.19))
   boards.finish(b,material('coney-boards',0x8f897c,.09))
 }

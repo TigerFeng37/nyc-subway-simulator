@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {stationPoints,emptySeaBeachRoad} from '../src/nyc-station-points.ts'
 import {sidings,sidingOffsets} from '../src/nyc-sidings.ts'
 import {section,trackOffsets,oppositeOffset} from '../src/union.ts'
@@ -84,12 +84,12 @@ function checkScene(c,kit,d,check){
   try{
     b.group.updateMatrixWorld(true)
     const meshes=b.group.children.filter(m=>!m.material.transparent)
-    const chrome=meshes.filter(m=>m.material.name==='chrome')
+    const surfaces=meshes.filter(isRailSurface)
     const contact=(x,yes=true)=>{
       for(const s of [-1,1]){
         const p=b.coord(d,x+s*(c.line.train.gauge+.068)/2,.31)
         const ray=new Raycaster(p,new Vector3(0,-1,0),0,.362)
-        assert.equal(ray.intersectObjects(chrome).length>0,yes,'rail at '+c.line.code+' '+d+' '+x+' '+s)
+        assert.equal(ray.intersectObjects(surfaces).length>0,yes,'rail at '+c.line.code+' '+d+' '+x+' '+s)
       }
     }
     const clear=at=>{
@@ -261,7 +261,7 @@ test('the two unused Nevins ramps descend outside the Brooklyn local with no pha
         const floor=hits.find(hit=>hit.object.material.name==='bed')
         const label=route+' '+dir+' '+id+' '+u
         assert.ok(floor,label+' missing ramp floor')
-        assert.ok(!hits.some(hit=>hit.object.material.name==='chrome'),label+' unexpected running rail')
+        assert.ok(!hits.some(hit=>isRailSurface(hit.object)),label+' unexpected running rail')
         if(first===undefined)first=floor.distance
         else assert.ok(floor.distance>first+1.7,label+' level floor')
       }finally{b.dispose()}

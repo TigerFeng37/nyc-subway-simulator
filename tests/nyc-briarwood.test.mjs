@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {oppositeOffset,section,trackOffsets} from '../src/union.ts'
 import {archerCover,archerCut,archerFar,archerGate,archerMove,archerPoints,archerRoad,
   briarwood,briarwoodY,insideD,outsideD,runningD} from '../src/nyc-briarwood.ts'
@@ -51,7 +51,7 @@ test('both rail heads and the full train envelope clear each fork, open cut and 
       try{
         b.group.updateMatrixWorld(true)
         const meshes=b.group.children.filter(m=>!m.material.transparent)
-        const tops=meshes.filter(m=>m.material.name==='chrome')
+        const tops=meshes.filter(isRailSurface)
         const label=route+' '+dir+' at '+s
         const floor=(u,lower)=>briarwoodY(u,lower)-briarwoodY(u,q.archer)
         const testRoad=(path,lower,name,clear=true)=>{

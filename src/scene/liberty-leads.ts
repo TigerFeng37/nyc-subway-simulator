@@ -16,7 +16,7 @@ export function switchEnd(b:Batch,a:number,z:number,from:Axis,to:Axis,heel:numbe
   const left=lead?from:to,right=lead?to:from
   const route=(d:number)=>mix(left(d),right(d),pointProgress(limits,d))
   draw(route,0,true)
-  turnoutGear(b,a,z,limits.a,limits.z,left,right,route,!lead,lead)
+  turnoutGear(b,a,z,limits.a,limits.z,left,right,route,!lead,lead,true,'service')
 }
 
 export function libertyLeads(b:Batch,a:number,z:number,row:Row,draw:Draw){

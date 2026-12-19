@@ -33,8 +33,8 @@ function track(line:Line){
   if(line.id!=='902')return approaches(ctx)
   const {b,plan:{rails,a,z}}=ctx
   for(const [i,x] of rails.entries()){
-    const start=i?a+westPortal.u+48.5:a-1.612
-    railsAt(b,start,z+133,false,false,false,()=>x,i?-1:1)
+    if(i)railsAt(b,a+westPortal.u+48.5,a,false,false,false,()=>x,-1,false,'service')
+    railsAt(b,i?a:a-1.612,z+133,false,false,false,()=>x,i?-1:1)
   }
 }
 

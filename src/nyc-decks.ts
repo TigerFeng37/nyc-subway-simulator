@@ -74,7 +74,7 @@ const formerWidth:Record<string,number>={
 const outsideOnly=new Set(('208 409 415 504 R03 B12 B16 B21 D41 F03 F14 F30 F35 G33 J27 M21').split(' '))
 const faceGroups:Record<string,[string,string]>={
   '120':['1','23'],'123':['1','23'],'127':['1','23'],'128':['1','23'],'132':['1','23'],'137':['1','23'],
-  '213':['25','5'],'234':['23','45'],'235':['23','45'],'239':['23','45'],'250':['3','4'],'621':['45','6'],
+  '213':['25','5'],'234':['23','45'],'235':['23','45'],'239':['23','45'],'250':['4','3'],'621':['45','6'],
   '718':['7','NW'],R09:['7','NW'],B08:['M','Q'],D14:['E','BD'],
   R27:['R','W'],R30:['BQ','R'],R31:['R','DN'],R36:['R','DN'],R41:['R','N'],
   D03:['D','B'],D04:['BD','D'],D05:['BD','D'],D07:['BD','D'],D13:['BD','D'],M11:['JM','JZ'],
@@ -197,9 +197,9 @@ export function cityDecks(id:string,route:Service,dir:Dir,passing:boolean):Built
   const stack=stackedDirections.has(id)
   // At Seventh Avenue the E and B/D cross the same directional island
   // in opposite geographical directions. E is on the northern track.
-  // The 7 always occupies the south rail at Queensboro Plaza, and
-  // the Q the north rail at 63 St. Express both in the driver's frame.
-  const swap=id==='D14'?(route==='E')!==(dir>0):dir>0&&['718','R09','B08'].includes(id)
+  // On both levels the 7 occupies the south rail at Queensboro Plaza,
+  // the 3 the south rail at Utica, and the Q the north rail at 63 St.
+  const swap=id==='D14'?(route==='E')!==(dir>0):dir>0&&['718','R09','B08','250'].includes(id)
   const groups:[string,string]=swap?[pair[1],pair[0]]:pair
   const yard=turnback[id],all=levelGroup(id,index,stop.routes.join(''))
   const active=tracks.map((n,i)=>tokens[n]==='T'?i:-1).filter(i=>i!==-1)
@@ -228,6 +228,11 @@ export function cityDecks(id:string,route:Service,dir:Dir,passing:boolean):Built
     const q=route==='SF'?3:direction===1?1:2
     riding=flips?3-q:q
     other=route==='SF'?riding:flips?3-(3-q):3-q
+  }else if(id==='A34'&&route==='C'){
+    // At Canal the C changes tracks after its stop in either direction.
+    // Downtown it shares A1 with the E, uptown it shares A4 with the A.
+    riding=dir>0?0:1
+    other=dir>0?2:3
   }else if(id==='702'&&route==='7X'){
     riding=active[1]
   }else if(id==='712'&&route==='7X'){
@@ -285,6 +290,7 @@ export function cityDecks(id:string,route:Service,dir:Dir,passing:boolean):Built
       boards=[id==='D26'?'BQ':all]
     }else if(twin||stack&&b.island){
       boards=groups??[all,all]
+      if(id==='A34'&&direction*(opposite?-1:1)<0)boards=['E','AC']
       if(id==='D26')boards=isFar!==flips?['S','BQ']:['BQ','BQ']
     }else if(bays.length===3&&groups){
       boards=b.island?[groups[1],groups[1]]:[groups[0]]

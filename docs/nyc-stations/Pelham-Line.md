@@ -47,7 +47,7 @@ These are new compositions made for the simulator. The [MTA art catalog](https:/
 
 * The two local tracks approach Third Avenue from the Harlem River. The 551 crossover precedes the fork onto PM, the reversible center road. The 571 and 561A connections share a fitted 44.1 m approach. The 6X takes the fork toward PM northbound or leaves it toward P2 southbound.
 * North of Third Avenue the two single connections remain separate. At Hunts Point the four leads follow 713, 715, 751 and 757, with an island between each local and the express track.
-* The four connections beyond Parkchester use the 821, 825, 827 and 833 locations. The two scheduled 6X diagonals have been eased over 28.5 m about their measured centers for the moving train.
+* The four connections beyond Parkchester use the 821, 825, 827 and 833 locations. The two scheduled 6X diagonals have been eased over 28.5 m about their measured centers for the moving train. Both services see the outer tracks finish narrowing at the first switch, 246.44 m north of the station anchor.
 * Between Westchester Square and Middletown Road the Pelham-bound local track P3 drops away from P2 and PM. The three roads come together again before the station. The yard approaches diverge from both levels. See the next section for the sight lines from each direction.
 * On the Pelham Bay Park approach, 1015, 1017 and 1021 connect to PM. The long 1033 diagonal crosses the center road. PM folds into P2 before the island, leaving two terminal tracks and the closed outside platforms.
 

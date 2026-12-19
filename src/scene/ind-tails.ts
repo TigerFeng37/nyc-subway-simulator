@@ -47,7 +47,7 @@ export function bedfordFork(b:Batch,st:Platform,a:number,z:number,row:Rails,draw
   const l=pos(bedford.toe),r=pos(bedford.frog)
   const one=(d:number)=>row(d)[1],two=(d:number)=>row(d)[2]
   draw(one);draw(two)
-  turnoutGear(b,a,z,Math.min(l,r),Math.max(l,r),one,two,two,c.dir<0,c.dir>0)
+  turnoutGear(b,a,z,Math.min(l,r),Math.max(l,r),one,two,two,c.dir<0,c.dir>0,true,'service')
   // Plates and ties at the split toe, where the two alignments coincide.
   for(let i=Math.ceil(a/.625);i*.625<z;i++){
     const d=i*.625,x=one(d),v=two(d)

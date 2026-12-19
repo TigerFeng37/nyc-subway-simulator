@@ -1,4 +1,5 @@
-import {branchLevel,branchOffset,type Branch} from '../nyc-junctions.ts'
+import type {RailUse} from '../nyc-rail-use.ts'
+import {branchLevel,branchOffset,openSwitch,type Branch} from '../nyc-junctions.ts'
 import type {Batch} from './geometry.ts'
 import {turnoutGear} from './nyc-points.ts'
 
@@ -123,6 +124,7 @@ function separation(b:Batch,q:Branch,a:number,z:number,x:Axis,roof:number){
 // Darken the side passage gradually behind a curtain wall. Cap only
 // the width of a single diverging road, leaving the next track clear.
 function chamber(b:Batch,q:Branch,a:number,z:number,x:Axis,roof:number,outside:boolean){
+  if(openSwitch(q))return
   const k=q.into,d=q.cut,u=x(d)
   if(q.kind==='branch'&&!outside){
     for(const side of [-1,1]){
@@ -151,7 +153,7 @@ function chamber(b:Batch,q:Branch,a:number,z:number,x:Axis,roof:number,outside:b
 }
 
 export function junctionTrack(b:Batch,q:Branch,a:number,z:number,section:Section,draw:Track,
-                              outside:boolean,power:number,roof:number){
+                              outside:boolean,power:number,roof:number,use:RailUse){
   const mid=(a+z)/2
   if((mid-q.cut)*q.into<0)return
   const x=(d:number)=>section(d)[q.index]
@@ -160,7 +162,7 @@ export function junctionTrack(b:Batch,q:Branch,a:number,z:number,section:Section
     const other=(d:number)=>section(d)[q.target]
     draw(path,0,true)
     const forward=q.into>0
-    turnoutGear(b,a,z,q.a,q.z,forward?other:x,forward?x:other,path,forward,!forward)
+    turnoutGear(b,a,z,q.a,q.z,forward?other:x,forward?x:other,path,forward,!forward,true,use)
     // Fasten the stock rail right up to the tip where both rails coincide.
     grid(a,z,.625,d=>{
       if(Math.abs(x(d)-path(d))>.14)b.box('sleeper',d,path(d),-.244,2.66,.146,.226,0x544334)

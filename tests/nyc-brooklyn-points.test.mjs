@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {stationPoints} from '../src/nyc-station-points.ts'
 import {section,trackOffsets} from '../src/union.ts'
 import {junctionAt} from '../src/nyc-junctions.ts'
@@ -109,11 +109,11 @@ test('Brooklyn pointwork has railheads at the diamonds and unobstructed through 
       try{
         b.group.updateMatrixWorld(true)
         const bodies=b.group.children.filter(q=>!q.material.transparent)
-        const chrome=bodies.filter(q=>q.material.name==='chrome')
+        const surfaces=bodies.filter(isRailSurface)
         for(const x of [rails[i],rails[j],(rails[i]+rails[j])/2])for(const s of [-1,1]){
           const p=b.coord(center+.007,x+s*(c.line.train.gauge+.068)/2,.405)
           const ray=new Raycaster(p,new Vector3(0,-1,0),0,.46)
-          assert.ok(ray.intersectObjects(chrome).length,label+' missing rail at '+x)
+          assert.ok(ray.intersectObjects(surfaces).length,label+' missing rail at '+x)
         }
         for(const road of [i,j])for(const s of [-1,1]){
           const point=d=>b.coord(d,trackOffsets(c,d)[road]+s*1.212,2.42)

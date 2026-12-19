@@ -1,6 +1,7 @@
 // Van Wyck Boulevard. Both routes see one six-road chamber. The E
 // takes D3/D4 onto Archer's D1A/D2A while the F takes the outside leg
 // of its split. Build both pairs of points even when the cab is elsewhere.
+import type {DrawRail} from './way.ts'
 import type {Course} from '../course.ts'
 import {archerCover,archerCut,archerFar,archerGate,archerMove,archerPoints,archerRoad,
   briarwood,briarwoodY,hillsideSplit,insideD,outsideD,runningD} from '../nyc-briarwood.ts'
@@ -13,7 +14,6 @@ import {yardWells,type Axis} from './yard-well.ts'
 const near=159,bed=-.39,curb=1.93,vault=4.936
 const sides=[-1,1]
 const style=frameStyle('F05')
-type Draw=(x:Axis,power:number,points:boolean)=>void
 export function archerCuts(c:Course,a:number,z:number,cuts:number[]){
   const q=briarwood(c)
   if(!q)return
@@ -40,7 +40,7 @@ function lowerBore(b:Batch,a:number,z:number,x:Axis,k:number){
     b.pole('lamp',d,u-k*.094,2.682,.089,.343,tunnelLight(i))
   })
 }
-export function archerSection(b:Batch,a:number,z:number,draw:Draw){
+export function archerSection(b:Batch,a:number,z:number,draw:DrawRail){
   const q=briarwood(b.course)
   if(!q)return false
   const s=(d:number)=>(q.d-d)*q.dir,at=(v:number)=>q.d-q.dir*v
@@ -60,7 +60,8 @@ export function archerSection(b:Batch,a:number,z:number,draw:Draw){
       const outer=position(k,outsideD),inner=position(k,insideD)
       masonry(b,a,z,k,side,roof,outer,style)
       draw(outer,mid>=archerGate-3&&mid<hillsideSplit.z+3?0:k,false)
-      draw(inner,mid>=archerGate-3&&mid<244?0:-k,false)
+      const up=q.dir*k<0,p=archerPoints[up?1:0]
+      draw(inner,mid>=archerGate-3&&mid<244?0:-k,false,mid>=p.z?'service':'running')
       // The original local road continues as D1A/D2A. The outside
       // Hillside branch opens away from that tangent on either side.
       if(mid>=archerGate&&mid<archerCut){
@@ -69,7 +70,6 @@ export function archerSection(b:Batch,a:number,z:number,draw:Draw){
         turnoutGear(b,a,z,Math.min(lo,hi),Math.max(lo,hi),lo<hi?original:outer,
           lo<hi?outer:original,outer,lo<hi,lo>hi)
       }
-      const up=q.dir*k<0,p=archerPoints[up?1:0]
       if(mid>=p.a&&mid<p.z){
         const lo=at(p.a),hi=at(p.z),original=lead(k)
         const cross=position(k,u=>archerMove(u,up))

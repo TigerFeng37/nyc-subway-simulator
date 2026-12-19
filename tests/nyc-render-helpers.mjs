@@ -3,6 +3,10 @@ import {Course} from '../src/course.ts'
 import {unionJourney,unionTracks} from '../src/union.ts'
 import {Surfaces} from '../src/scene/materials.ts'
 
+// Track continuity and clearance probes follow both polished and idle rails.
+export function isRailSurface(mesh){
+  return mesh.material.name==='chrome'||mesh.material.name==='rail-oxide'
+}
 export function mockKit(t){
   const ctx=new Proxy({},{get:()=>()=>ctx})
   globalThis.document={createElement:()=>({getContext:()=>ctx})}

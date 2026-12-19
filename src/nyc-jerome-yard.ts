@@ -7,7 +7,12 @@ import type {Branch} from './nyc-junctions.ts'
 import {mix,smoothstep} from './lines.ts'
 
 const kingsEnd=80.615
+// S391 south of 138 St. The JM fork projects to 72.89 m, inside
+// the modeled 79.5 m platforms. Move the nose past the platform end
+// and keep the two distinct tie points on J1 (251) and J4 (255).
+const fork=81.5,west=116.07,east=135.06
 export const jeromePoints:PointPlan[]=[
+  {id:'416',end:-1,pair:0,midpoint:true,near:fork,far:west,single:'west'},
   {id:'406',end:1,pair:1,near:177.7-kingsEnd,far:200.35-kingsEnd,single:'west'},
   {id:'406',end:1,pair:0,near:223.43-kingsEnd,far:246.12-kingsEnd},
   {id:'405',end:1,pair:1,midpoint:true,near:227.4,far:249.94,single:'west'},
@@ -20,6 +25,24 @@ export const jeromePoints:PointPlan[]=[
 ]
 
 const toe=130.05,heel=160.3,pitch=3.86
+// J1 continues straight while J4 moves in toward the river. Leave
+// room for the center road through the fork before reaching tube pitch.
+export function grandGap(s:number){
+  return mix(2*pitch,5.19,smoothstep(100,168,s))
+}
+export function grandTracks(c:Course,st:Platform,d:number,branch:number){
+  const gap=grandGap((d-st.d)*c.dir)
+  return (branch-st.d)*c.dir>east?[0,-gap]:[0,-gap/2,-gap]
+}
+export function grandMerge(c:Course):Branch|undefined{
+  if(c.line.code!=='NYC4'&&c.line.code!=='NYC5')return
+  const stop=c.scenery.find(st=>st.nyc?.id==='416')
+  if(!stop)return
+  const cut=stop.d+c.dir*east,heel=stop.d+c.dir*fork
+  return {key:'416/621',kind:'merge',stop,cut,limit:cut,index:1,target:1+c.dir,into:-c.dir,
+    gap:-c.dir*grandGap(east)/2,a:Math.min(cut,heel),z:Math.max(cut,heel),run:east-fork}
+}
+
 // JM folds into J4 beside the cemetery. The middle road reaches this
 // throat, rather than ending halfway between Mosholu and Woodlawn.
 export function woodlawnTracks(c:Course,st:Platform,d:number,branch:number,pair:number[]){

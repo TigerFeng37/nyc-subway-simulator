@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {oppositeOffset,trackOffsets} from '../src/union.ts'
 import {fortSections,overpass,washington,fortLevels,southOf168,northRelay} from '../src/nyc-fort-washington.ts'
 import {junctionPlan,branchLevel} from '../src/nyc-junctions.ts'
@@ -15,12 +15,12 @@ function section(c,kit,d,verify){
   try{
     b.group.updateMatrixWorld(true)
     const bodies=b.group.children.filter(m=>!m.material.transparent)
-    const chrome=bodies.filter(m=>m.material.name==='chrome')
+    const surfaces=bodies.filter(isRailSurface)
     const label=c.line.code+' '+c.dir+' d '+d
     function contact(x,h){
       for(const k of [-1,1]){
         const p=b.coord(d+.037,x+k*(c.line.train.gauge+.068)/2,h+.341)
-        const hit=new Raycaster(p,down,0,.395).intersectObjects(chrome)
+        const hit=new Raycaster(p,down,0,.395).intersectObjects(surfaces)
         assert.ok(hit.length,label+' missing rail near '+[x,h,k])
       }
     }

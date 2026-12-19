@@ -1,5 +1,6 @@
 // 62 St / New Utrecht Av, complex 615. The two outdoor railways stay
 // visible from the open-sided paid connection, including during a ride.
+import {platformRailUse} from '../nyc-rail-use.ts'
 import type {Batch} from './geometry.ts'
 import type {Layout,Line} from './hub-plan.ts'
 import type {Crossing} from './paid-station.ts'
@@ -24,7 +25,7 @@ function roads(line:Line){
   for(const [i,x] of rails.entries()){
     const storage=(x-line.axis.x)*north<0&&Math.abs(x-line.axis.x)<3
     if(storage)ballastBed(b,a,z,()=>x)
-    else railsAt(b,a,z,false,false,true,()=>x,i%2?-1:1)
+    else railsAt(b,a,z,false,false,true,()=>x,i%2?-1:1,false,platformRailUse(line.id,i,rails.length,b.course.dir))
   }
   const top=street-line.axis.h+1.134
   const concrete=exteriorSkin(b,'concrete'),wire=exteriorSkin(b,'wire')

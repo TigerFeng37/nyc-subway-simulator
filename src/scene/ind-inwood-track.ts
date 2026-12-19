@@ -1,3 +1,4 @@
+import type {DrawRail} from './way.ts'
 import {mix} from '../lines.ts'
 import {pointProgress} from '../nyc-crossovers.ts'
 import {inwoodThroat,yardGrade,type Inwood} from '../nyc-ind-inwood.ts'
@@ -9,7 +10,6 @@ import {tunnelFinish} from './nyc-tunnel-finish.ts'
 import {interval} from './tunnels.ts'
 
 type Axis=(d:number)=>number
-type Track=(x:Axis,power:number,points:boolean)=>void
 const rise=4.947,beam=0x59483f
 const power=0x2d2c2a
 const low=(d:number,_x:number,h:number)=>(.381+.386*Math.cos((d-3.22)*Math.PI/15)**6)*(.563+.437*Math.min(1,Math.max(h,0)))
@@ -53,7 +53,7 @@ export function yardBore(b:Batch,p:Inwood,d:number){
   return {...c,dx:dx/r,dz:dz/r,yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(z.y-a.y,r)}
 }
 
-function incline(b:Batch,p:Inwood,a:number,z:number,u:number,draw:Track){
+function incline(b:Batch,p:Inwood,a:number,z:number,u:number,draw:DrawRail){
   b.onRail(d=>yardBore(b,p,d),()=>{
     if(u<212)chamber(b,a,z,()=>-3.856,()=>3.856,false)
     else{
@@ -72,11 +72,11 @@ function incline(b:Batch,p:Inwood,a:number,z:number,u:number,draw:Track){
         })
       }
     }
-    for(const s of [-1,1])draw(()=>s*1.93,s,false)
+    for(const s of [-1,1])draw(()=>s*1.93,s,false,'service')
   })
 }
 
-export function indInwoodSection(b:Batch,a:number,z:number,points:StationPoint[],draw:Track){
+export function indInwoodSection(b:Batch,a:number,z:number,points:StationPoint[],draw:DrawRail){
   const c=b.course,mid=(a+z)/2,p=inwoodThroat(c,mid)
   if(!p)return false
   const k=p.k,u=(mid-p.mark)*k,st=c.nearestScenery(mid)
@@ -88,9 +88,9 @@ export function indInwoodSection(b:Batch,a:number,z:number,points:StationPoint[]
   draw(outside,near&&u>=196?-1:0,false)
   if(near)incline(b,p,a,z,u,draw)
   else if(u<p.south+31.12){
-    for(const i of [1,2])draw(d=>roads(d)[i],0,false)
+    for(const i of [1,2])draw(d=>roads(d)[i],0,false,'service')
     for(const point of points)if(point.a<mid&&mid<point.z)
-      stationPointDetail(b,a,z,point,roads,x=>draw(x,0,true))
+      stationPointDetail(b,a,z,point,roads,draw,true,'service')
   }else if(u<p.south+67.36){
     const start=p.mark+k*(p.south+31.12),end=p.mark+k*(p.south+67.36)
     const q={a:Math.min(start,end),z:Math.max(start,end)}
@@ -98,8 +98,8 @@ export function indInwoodSection(b:Batch,a:number,z:number,points:StationPoint[]
       const stock=()=>i?-11.58:0,lead=()=>i?-7.72:-3.86
       const from=k>0?lead:stock,to=k>0?stock:lead
       const path=(d:number)=>mix(from(),to(),pointProgress(q,d))
-      draw(path,0,true)
-      turnoutGear(b,a,z,q.a,q.z,from,to,path,k<0,k>0)
+      draw(path,0,true,'service')
+      turnoutGear(b,a,z,q.a,q.z,from,to,path,k<0,k>0,true,'service')
     }
   }
   return true

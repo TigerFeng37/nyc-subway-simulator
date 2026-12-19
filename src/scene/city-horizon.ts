@@ -71,14 +71,9 @@ void main(){
   vec3 stone=textureGrad(facade,region+.003+.494*fract(moduleUV),dx*.494,dy*.494).rgb;
   vec3 light=textureGrad(rooms,region+.5*fract((moduleUV+pattern)*.25),dx*.125,dy*.125).rgb;
   vec3 color=(stone+.023)*baseLight+light*windows*.79;
-  float clear=transmission;
   vec3 air=fogColor*vec3(.778,.833,.931);
-  if(aerialOutside>0.){
-    float tau=aerialDepth(aerialRay);
-    clear=mix(clear,exp(-tau)*(1.-smoothstep(8550.,11300.,length(aerialRay))),aerialOutside);
-    air=mix(air,aerialColor(aerialRay,tau,fogColor),aerialOutside);
-  }
-  gl_FragColor=vec4(mix(air,color,clear),1.);
+  float reach=1.-smoothstep(8550.,11300.,length(aerialRay));
+  gl_FragColor=vec4(cityView(mix(air,color,transmission),color,aerialRay,reach),1.);
 }
 `
 

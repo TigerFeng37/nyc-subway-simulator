@@ -23,7 +23,7 @@ export function collegeTracks(b:Batch,a:number,z:number,p:UpperWest,positions:(d
     const east=(d:number)=>positions(d)[p.dir>0?1:0]
     const west=(d:number)=>east(d)+p.dir*3.86
     draw(center,0,true)
-    turnoutGear(b,a,z,p.shift[0],p.shift[1],p.dir>0?east:west,p.dir>0?west:east,center,p.dir>0,p.dir<0)
+    turnoutGear(b,a,z,p.shift[0],p.shift[1],p.dir>0?east:west,p.dir>0?west:east,center,p.dir>0,p.dir<0,true,'service')
     return
   }
   if(!collegeYard(p,mid))return
@@ -37,7 +37,7 @@ export function collegeTracks(b:Batch,a:number,z:number,p:UpperWest,positions:(d
       const base=()=>outsideRoad(sign)+sign*3.86*(number-1)
       const road=()=>base()+sign*3.86
       draw(axis,0,true)
-      turnoutGear(b,a,z,Math.min(lo,hi),Math.max(lo,hi),lo<hi?base:road,lo<hi?road:base,axis,lo<hi,lo>hi)
+      turnoutGear(b,a,z,Math.min(lo,hi),Math.max(lo,hi),lo<hi?base:road,lo<hi?road:base,axis,lo<hi,lo>hi,true,'service')
     }else{
       const throat=!q.last&&(n<from+run*2||n>to-run*2)
       draw(axis,throat?0:sign,false)

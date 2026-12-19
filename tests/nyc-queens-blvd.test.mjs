@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {smoothstep,mix} from '../src/lines.ts'
 import {Raycaster,Vector3} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {oppositeOffset,section,trackOffsets} from '../src/union.ts'
 import {boulevard,boulevardMark} from '../src/nyc-queens-blvd.ts'
 import {crossovers,pointProgress} from '../src/nyc-crossovers.ts'
@@ -103,7 +103,7 @@ test('rail meshes reach both ramps and the four lower roads from either cab',t=>
       try{
         b.group.updateMatrixWorld(true)
         const meshes=b.group.children.filter(m=>!m.material.transparent)
-        const tops=meshes.filter(m=>m.material.name==='chrome')
+        const tops=meshes.filter(isRailSurface)
         const mark=route+' '+dir+' north '+s
         const contact=(x,h=0)=>{
           for(const k of [-1,1]){

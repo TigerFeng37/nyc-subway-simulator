@@ -1,3 +1,4 @@
+import type {DrawRail} from './way.ts'
 import type {Batch} from './geometry.ts'
 import {willetsDistance} from '../nyc-flushing.ts'
 import {coronaWest,coronaEnd,diverge,layup,flyover,median,spread,yardDrop,yardHalf,
@@ -9,7 +10,6 @@ import {label,plate} from './union-signs.ts'
 import {exteriorSkin} from './outdoor-surfaces.ts'
 
 type Offset=(d:number)=>number
-type Track=(x:Offset,feed:number,points?:boolean)=>void
 const paint=0x285655,edge=0x396764
 const levels=[-1,1]
 
@@ -78,7 +78,7 @@ function stopBlock(b:Batch,d:number,x:number,k:number){
 // This whole length is rendered on the train's actual rail profile.
 // Through roads run continuously. The middle pair on the lower level
 // are dead-ended at the west, diving under the eastbound local at the east.
-export function coronaSection(b:Batch,a:number,z:number,draw:Track){
+export function coronaSection(b:Batch,a:number,z:number,draw:DrawRail){
   const c=b.course,mid=(a+z)/2,s=willetsDistance(c,mid)
   if(s<=coronaWest||s>=coronaEnd)return false
   const dir=c.dir,express=c.line.code==='NYC7X'
@@ -102,8 +102,8 @@ export function coronaSection(b:Batch,a:number,z:number,draw:Track){
       const t=pointProgress({a:start,z:end},d)
       return (1-t)*one(d)+t*two(d)
     }
-    draw(offset,0,true)
-    turnoutGear(b,a,z,start,end,one,two,offset,true,true)
+    draw(offset,0,true,'service')
+    turnoutGear(b,a,z,start,end,one,two,offset,true,true,true,'service')
   }
   const beams=(x:Offset,h:number)=>{
     for(const j of levels)girder(b,a,z,d=>x(d)+j*.812,h)
@@ -139,7 +139,7 @@ export function coronaSection(b:Batch,a:number,z:number,draw:Track){
   if(leads)b.grade(d=>low(d)-yardDrop(at(d)),()=>{
     for(const k of levels){
       const x=inside(k)
-      draw(x,turn||cross?0:k)
+      draw(x,turn||cross?0:k,false,'service')
       beams(x,.741)
       if(chain(layup+.629)>=a&&chain(layup+.629)<z)
         stopBlock(b,chain(layup+.629),x(mid),-dir)

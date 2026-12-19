@@ -10,6 +10,10 @@ Q and M share a westbound island above an eastbound island. The Q uses the north
 
 The western landings are modeled at 4.83, 15.646 and 30.394 m above the upper platform. The two lower tubes face each other under a common hall. These lengths, heights and projected positions are fitted approximations. The passage stops at the paid side of the gates. The Third Avenue lift bank has a separate enclosure on each floor. Lifts and street entrances are scenic.
 
+The [63 Street approaches](../../src/nyc-lex63.ts) keep both tracks on each floor together through the S223 double crossover, about 328–372 m west of the island center. Farther west the Q reaches the inner Broadway tracks and the M turns toward Sixth Avenue. East of the station, the M continues toward Roosevelt Island while the Q curves north to the C555/C556 crossover south of 72 Street. The two directions of each line spread sideways before they reach the same height.
+
+Switch positions and the shape of the curves use the [MTA DOS Track LRS](https://data.ny.gov/d/dyuj-5if7) G3/G4, T1/T2 and S1/S2 alignments. Grades, the gaps between tracks and tunnel widths are fitted to the simulated trains and platforms. [Regression tests](../../tests/nyc-lex63.test.mjs) follow all four tracks from both services and check rail contact and wall clearance through the crossovers.
+
 ## Seventh Avenue and 53 Street
 
 The E uses the north edge, opposite the B and D. Downtown service is upstairs on both sides, although those trains approach from opposite compass directions. The alternating stairwells, blue columns and black station signs follow the [northbound platform](https://commons.wikimedia.org/wiki/File:7th_Avenue_-_53rd_Street_Northbound_IND_Platform,_November_2024.jpg) and [stair photographs](https://commons.wikimedia.org/wiki/File:Seventh_Avenue_station_staircase_to_exit_(August_2025).jpg). The islands are widened to 5.96 m for clearance around the center stair handrails. The western overcrossing and its extra girders lie beyond the stair to Broadway. The middle hall serves Seventh Avenue. The [station history](https://en.wikipedia.org/wiki/Seventh_Avenue_station_(IND_lines)#Station_layout) and [line guide](https://www.nycsubway.org/wiki/IND_Queens_Boulevard_Line#7th_Avenue-53rd_Street) explain the crossing routes and the closed eastern exit.
@@ -25,6 +29,8 @@ Both 6 platforms have doors on the right. Both express platforms open on the lef
 The tilework and fittings follow [the platform](https://en.wikipedia.org/wiki/File:125th_Street_IRT_001.JPG), [bridge tablet](https://en.wikipedia.org/wiki/File:125th_Street_IRT_003.JPG) and [track wall](https://en.wikipedia.org/wiki/File:4_train_leaving_Harlem_on_August_night.jpg). The [Lexington Avenue guide](Lexington-IRT.md) covers the new reliefs, mosaics and the working EL126 elevator, which serves both platforms and the north paid area.
 
 ## Central Park West
+
+On a northbound ride from Columbus Circle, the B/C local track crosses above the A/D express track. It crosses back near 103 Street so the four tracks can run side by side at Cathedral Parkway. The [Electric Railroaders’ Association line history](https://erausa.org/pdf/bulletin/2010s/2011/2011-11-bulletin.pdf#page=2) describes both movements. The [simulator](../../src/nyc-central-park.ts) fits the flyovers between the flat boarding areas, with separate tunnels for the two uptown tracks through each crossing. The 5.7 m deck spacing and the ramp lengths are estimates.
 
 Five B/C stops put the uptown platform above downtown. Both local edges face the track to the east, with the express bypass beyond it. The paid stair recesses sit behind the platform wall. The [Eighth Avenue line guide](https://www.nycsubway.org/wiki/IND_8th_Avenue_Line#103rd_Street) and [IND tile chart](https://www.nycsubway.org/wiki/IND_Station_Tile_Colors) distinguish these similar stations. The model preserves open entrances while leaving former exits closed.
 

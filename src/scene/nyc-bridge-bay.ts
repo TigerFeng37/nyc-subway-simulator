@@ -1,8 +1,10 @@
 // IND Rockaway crossings south of Howard Beach. North Channel has a fixed
 // former swing span. The Beach Channel draw is in its rail traffic position.
 import {DoubleSide,MeshStandardMaterial} from 'three'
-import {type Span,waterLevel} from '../nyc-land.ts'
+import {smoothstep} from '../lines.ts'
+import {type Span,streetHeight,waterLevel} from '../nyc-land.ts'
 import {type Batch,PI,random,tint} from './geometry.ts'
+import {openTrack} from './nyc-open.ts'
 import {ballastBed,riprap} from './track-ballast.ts'
 import {canvasMap} from './materials.ts'
 import {saltGrass} from './understory.ts'
@@ -102,6 +104,31 @@ function causeway(b:Batch,p:Span,a:number,z:number){
       b.pole('sleeper',d,x+west*u,h-.239,.183,.608,0x3b4232)
     }
   })
+}
+
+// The swept stone bank has no end face of its own. Seat the steel spans
+// on a transverse cap and retain the fill down past the waterline.
+function abutment(b:Batch,p:Span,d:number,k:number){
+  const bottom=waterLevel(p.kind)-b.frame(d).y-.64
+  b.box('cement',d+k*.56,x,middle(bottom,-.43),12.38,-.43-bottom,1.16,concrete)
+  b.box('cement',d+k*.18,x,-.679,12.61,.616,.914,0xb1ae9d)
+  for(const s of both){
+    b.box('cement',d+k*1.47,x+s*6.15,middle(bottom,.16),.394,.16-bottom,3.12,concrete)
+    b.box('steel',d-k*.31,x+s*3.711,-1.311,1.424,.342,.779,grey)
+  }
+}
+
+// Both the Far Rockaway and Rockaway Park legs leave the South Channel
+// bridge on the Hammels viaduct, not a high bank of tidal riprap.
+function hammels(b:Batch,a:number,z:number,shore:number){
+  const c=b.course
+  openTrack(b,a,z,()=>[0,-3.86])
+  // Keep the marsh visible below the first bays. Widen the ground strip
+  // to meet the regular 130 m street scene inland without paving the bay.
+  const width=(d:number)=>8+57*smoothstep(0,220,(d-shore)*c.dir)
+  b.grade(d=>streetHeight(c,d),()=>b.sweep(b.kit.has('grass')?'grass':'bed',a,z,
+    [[-1.17,-5],[-1,-.15],[1,-.15],[1.17,-5]],b.kit.has('grass')?0xffffff:0x535f36,
+    5.88,3.2,()=>x,undefined,(d,u)=>[(u-x)/5.88,(d-shore)/5.88],width))
 }
 
 function pier(b:Batch,p:Span,d:number){
@@ -273,8 +300,17 @@ export function baySection(b:Batch,p:Span,a:number,z:number){
   const mid=broad?center(p):pivot(p,b.course.dir)
   const reach=p.kind==='northChannel'?44.196:47.549
   const shore=p.shore-9.814,far=p.farShore+9.814
-  if(a<shore)causeway(b,p,a,Math.min(z,shore))
-  if(z>far)causeway(b,p,Math.max(a,far),z)
+  for(const k of both){
+    const d=k<0?shore:far
+    const lo=k<0?a:Math.max(a,d),hi=k<0?Math.min(z,d):z
+    if(p.kind==='southChannel'&&k===b.course.dir){
+      if(hi>lo)hammels(b,lo,hi,d)
+      if(a<=d&&d<z)pier(b,p,d)
+    }else{
+      if(hi>lo)causeway(b,p,lo,hi)
+      if(a<=d&&d<z)abutment(b,p,d,k)
+    }
+  }
   const start=Math.max(shore,a),end=Math.min(far,z)
   if(end<=start)return
   const cuts=[start,end,...(broad?[]:[mid-reach,mid+reach].filter(v=>v>start&&v<end))].sort((a,b)=>a-b)

@@ -93,7 +93,7 @@ export function hillsideSection(b:Batch,a:number,z:number,draw:Draw){
     const lo=at(p.a),hi=at(p.z)
     draw(shift,0,true)
     turnoutGear(b,a,z,Math.min(lo,hi),Math.max(lo,hi),lo<hi?from:to,lo<hi?to:from,
-      shift,lo<hi||trail,hi<lo||trail,ties)
+      shift,lo<hi||trail,hi<lo||trail,ties,'service')
   }
   function scissors(p:Move){
     if(!active(p,mid))return

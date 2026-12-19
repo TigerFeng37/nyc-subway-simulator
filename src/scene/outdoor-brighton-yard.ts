@@ -42,7 +42,7 @@ function layup({station:{st},b}:BayContext,side:number){
       return r[index]+t*(r[toward]-r[index])
     }
     const [l,r]=span(points,merge)
-    railsAt(b,l,r,false,true,true,path,0,true)
+    railsAt(b,l,r,false,true,true,path,0,true,'service')
     // Switch timbers run through both routes. The supplement between
     // the neighbouring beds is kept below the top of the rail seats.
     for(let i=Math.ceil(points/.625);i*.625<merge;i++){
@@ -62,7 +62,7 @@ function layup({station:{st},b}:BayContext,side:number){
   // Open steelwork in the gap left between the regular girders.
   // Use the normal railhead and tie pitch, with a lighter set of
   // fasteners than the four active tracks alongside.
-  railsAt(b,a,z,false,true,true,line,0,true)
+  railsAt(b,a,z,false,true,true,line,0,true,'service')
   const [start,finish]=span(local,end)
   for(const s of directions){
     const x=s*.78,q=s*.533

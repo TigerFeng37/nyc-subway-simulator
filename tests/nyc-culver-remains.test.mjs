@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
-import {course,mockKit} from './nyc-render-helpers.mjs'
+import {course,mockKit,isRailSurface} from './nyc-render-helpers.mjs'
 import {fixture,close} from './atlas-station.mjs'
 import {section,trackOffsets,oppositeOffset} from '../src/union.ts'
 import {culver,culverLevel} from '../src/nyc-culver.ts'
@@ -55,7 +55,7 @@ test('the yard side contains two lower approaches and the other side one, all be
       const b=trackSection(c,kit,d-6.31,d+6.31)
       b.group.updateMatrixWorld(true)
       const geometry=b.group.children.filter(m=>!m.isInstancedMesh)
-      const rails=geometry.filter(o=>o.material.name==='chrome')
+      const rails=geometry.filter(isRailSurface)
       const row=trackOffsets(c,d)
       for(const rail of row){
         const origin=b.coord(d,rail+.75,.26)
@@ -73,7 +73,7 @@ test('the yard side contains two lower approaches and the other side one, all be
         for(const x of axes){
           const origin=b.coord(d,x+.75,.26)
           const hits=new Raycaster(origin,down,0,6.4).intersectObjects(geometry)
-          assert.equal(hits[0]?.object.material.name,'chrome')
+          assert.equal(hits[0]?.object.material.name,'rail-oxide')
           close(hits[0].distance,.26-h,'open ramp')
         }
       }

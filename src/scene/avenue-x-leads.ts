@@ -25,7 +25,7 @@ export function avenueXTurnouts(b:Batch,start:number,end:number,st:Platform,draw
     if(turning){
       const a=st.d+toe*k,z=st.d+(toe+centerEnd-westLead)*k
       const from=()=>westRunning(k),to=x
-      turnoutGear(b,start,end,Math.min(a,z),Math.max(a,z),k>0?from:to,k>0?to:from,x,k>0,k<0)
+      turnoutGear(b,start,end,Math.min(a,z),Math.max(a,z),k>0?from:to,k>0?to:from,x,k>0,k<0,true,'service')
     }
     for(const s of [-1,1])plateGirder(b,start,end,d=>x(d)+s*.749,.765,green)
     if(toe===westLead){

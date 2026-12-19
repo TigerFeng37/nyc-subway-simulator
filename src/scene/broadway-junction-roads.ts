@@ -1,3 +1,5 @@
+import {weatheredRail} from './rail-oxide.ts'
+import {platformRailUse} from '../nyc-rail-use.ts'
 import {forkRail} from '../nyc-canarsie-fork.ts'
 import {section,trackOffsets} from '../union.ts'
 import type {JLine} from './broadway-junction-plan.ts'
@@ -18,7 +20,8 @@ export function satelliteRoads(line:JLine){
   for(const [i,x] of rails.entries()){
     const power=i===0?1:-1
     const offset=(d:number)=>trackOffsets(c,d,st)[i]
-    const platform=()=>railsAt(b,a,z,false,true,true,()=>x,power)
+    const use=platformRailUse(id,i,rails.length,c.dir)
+    const platform=()=>railsAt(b,a,z,false,true,true,()=>x,power,false,use)
     if(id==='L22'&&i===1)b.onRail(d=>forkRail(c,d,c.dir>0),()=>railsAt(b,a,z,false,true,true,()=>0,power))
     else platform()
     for(const [lo,hi] of [[ab,a],[z,ze]]){
@@ -27,7 +30,8 @@ export function satelliteRoads(line:JLine){
         const pos=split?()=>0:offset
         for(const s of [-1,1]){
           const r=s*.7515
-          b.sweep('steel',lo,hi,[[r-.052,-.161],[r-.036,0],[r+.036,0],[r+.052,-.161]],0xb1997e,1,2.759,pos)
+          b.sweep(use==='running'?'steel':weatheredRail(b.kit),lo,hi,[[r-.052,-.161],[r-.036,0],[r+.036,0],[r+.052,-.161]],
+            use==='running'?0xb1997e:0xffffff,1,2.759,pos)
           if(!split)b.sweep('column',lo,hi,[[r-.146,-.342],[r+.146,-.342],
             [r+.146,-1.067],[r-.146,-1.067],[r-.146,-.342]],support,1,3.18,pos)
           if(s===power)b.sweep('steel',lo,hi,[[1.115*s,.115],[1.364*s,.115],[1.364*s,.189],[1.115*s,.189]],0x685a49,1,2.84,pos)

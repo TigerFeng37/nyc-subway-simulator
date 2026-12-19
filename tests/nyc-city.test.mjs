@@ -36,9 +36,10 @@ test('sunset updates one façade atlas, shops and water without rebuilding the v
   await Promise.all([city.load(),rivers.load()])
   assert.ok(loader.mock.callCount()>0)
   city.prepare('day').dispose()
-  // Broadway near Marcy Av, with the river in view.
-  const d=23000
-  city.update(d,'day');rivers.update(d,0,'day')
+  // Hold time fixed near Marcy Av. Moving bridge traffic can switch
+  // between near and distant vehicle meshes independently of lighting.
+  const d=23000,elapsed=100
+  city.update(d,'day',elapsed);rivers.update(d,elapsed,'day')
   const facade=kit.material('nyc-bay'),shops=kit.material('cityShop')
   const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader}
   facade.onBeforeCompile(shader)
@@ -57,8 +58,9 @@ test('sunset updates one façade atlas, shops and water without rebuilding the v
   for(const mode of ['day','dusk','night']){
     const sun=solarPosition(startTime(mode,Date.UTC(2026,5,21,16)))
     city.setNight(sun.windows,sun);rivers.setNight(sun.windows,sun)
-    city.update(d,mode);rivers.update(d,100,mode)
+    city.update(d,mode,elapsed);rivers.update(d,elapsed,mode)
     assert.equal(shader.uniforms.streetNight.value,sun.windows)
+    assert.equal(water.uniforms.phase.value,elapsed)
     assert.deepEqual(water.uniforms.sun.value.toArray(),[sun.x,sun.y,sun.z])
     const current=new Set()
     scene.traverseVisible(o=>{if(o.isMesh)current.add(o)})

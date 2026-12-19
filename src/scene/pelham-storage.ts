@@ -10,7 +10,7 @@ import {smoothstep} from '../lines.ts'
 import {parkedCar} from './broadway-yard-stock.ts'
 import {storeRoad} from './broadway-el-yard-road.ts'
 import {shop,shopDoor,shopFront,shopPlate} from './broadway-el-yard-shops.ts'
-import {runningSurface} from './rail-seats.ts'
+import {weatheredRail} from './rail-oxide.ts'
 import {exteriorSkin} from './outdoor-surfaces.ts'
 
 type Node=[u:number,w:number]
@@ -153,8 +153,8 @@ export function yardFan(b:Batch,q:Wye){
       if(a<level){
         for(const k of [-1,1]){
           const x=u+k*.7515
-          b.sweep('grime',a,level,[[x-.047,-.148],[x-.035,-.017],[x+.035,-.017],[x+.047,-.148]],0x845935)
-          b.sweep(runningSurface(b.kit),a,level,[[x-.038,-.011],[x+.038,-.011]],0xc2bda7)
+          b.sweep(weatheredRail(b.kit),a,level,[[x-.047,-.148],[x-.035,-.017],[x+.035,-.017],[x+.047,-.148]],0xc2a995)
+          b.sweep(weatheredRail(b.kit),a,level,[[x-.038,-.011],[x+.038,-.011]],0xffffff)
         }
         for(let d=a+.288;d<level;d+=.642)b.box('sleeper',d,u,-.23,2.607,.169,.22,0x594335)
       }

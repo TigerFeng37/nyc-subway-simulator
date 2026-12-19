@@ -3,6 +3,7 @@
 // the first Jay scissors on the Manhattan-bound F / A-C pair. The three
 // banks share roads in sequence, so their leads cannot overlap.
 import type {PointPlan} from './nyc-station-points.ts'
+import {hoytLead} from './nyc-fulton-leads.ts'
 
 export const churchWest={a:344.92,z:387.91}
 export const churchEast={a:277.91,z:406.05}
@@ -19,8 +20,8 @@ export const brooklynPoints:PointPlan[]=[
   {id:'F18',end:-1,pair:0,near:8,far:121},
   // Each Court Street road connects to its adjacent Fulton road east
   // of Hoyt. The two G tracks in the middle are independent.
-  {id:'A42',end:-1,pair:0,near:105,far:148},
-  {id:'A42',end:-1,pair:4,near:105,far:148},
+  {id:'A42',end:-1,pair:0,...hoytLead},
+  {id:'A42',end:-1,pair:4,...hoytLead},
   // Lafayette. Both diagonals run toward A2 looking east. A5 is a
   // separate road with a lead at each end (see nyc-sidings).
   {id:'A43',end:-1,pair:0,midpoint:true,near:104.3,far:129.12,single:'east'},

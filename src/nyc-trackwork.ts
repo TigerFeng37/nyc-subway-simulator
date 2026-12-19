@@ -1,15 +1,20 @@
 // Distances are measured south along the trunk, even on northbound trips.
 // At Canal Street the two Broadway itineraries have different continuations.
 import type {Course,Platform} from './course.ts'
+import {dekalbAt,dekalbGrade} from './nyc-dekalb.ts'
+import {columbusAt,columbusGrade} from './nyc-columbus-fork.ts'
+import {queensPlazaAt,queensPlazaGrade} from './nyc-queens-plaza.ts'
 import {elGap} from './nyc-unlaid.ts'
 import {pwElevation} from './nyc-westchester-yard.ts'
 import {wtElevation} from './nyc-wakefield.ts'
 import {dyreGrade} from './nyc-dyre.ts'
 import {bedfordLevel,indTailCuts} from './nyc-ind-tails.ts'
+import {bedfordPark,join,level,lowerHeight} from './nyc-bedford-park.ts'
 import {pitkinAt,pitkinCuts,pitkinLevel} from './nyc-pitkin.ts'
 import {libertyCuts} from './nyc-liberty.ts'
 import {rockawayCuts} from './nyc-rockaway-junction.ts'
 import {flatbushAt,flatbushGrade} from './nyc-flatbush.ts'
+import {lex63At,lex63Height,westEnd} from './nyc-lex63.ts'
 import {rogersAt,rogersGrade} from './nyc-rogers.ts'
 import {coronaGrade,coronaCuts} from './nyc-corona-yard.ts'
 import {inwoodForks,northYards} from './nyc-inwood-yard.ts'
@@ -148,6 +153,13 @@ export function ramp(u:number){
 }
 export function outerRail(i:number){return i===0||i===3}
 export function railElevation(c:Course,d:number,index:number,branch=d){
+  if(index===1){
+    const st=bedfordPark(c)
+    if(st){
+      const s=(branch-st.d)*c.dir
+      if(s>=join&&s<level)return lowerHeight((d-st.d)*c.dir)
+    }
+  }
   if(c.line.code==='NYC5'){
     const height=dyreGrade(c,d,index,branch)
     if(height)return height
@@ -165,6 +177,17 @@ export function railElevation(c:Course,d:number,index:number,branch=d){
   if(flatbush)return flatbushGrade(flatbush,d,index,branch)
   const leads=pitkinAt(c,branch)
   if(leads)return index===1||index===4?0:pitkinLevel((d-leads.base)*c.dir)
+  const lex=index===1&&lex63At(c,branch)
+  if(lex){
+    const u=(lex.st.d-branch)*c.dir
+    if(u<westEnd||u>lex.st.half)return lex63Height(lex,(lex.st.d-d)*c.dir)
+  }
+  const dekalb=dekalbAt(c,branch)
+  const circle=columbusAt(c,branch)
+  if(circle)return columbusGrade(circle,d,index,branch)
+  const queens=queensPlazaAt(c,branch)
+  if(queens)return queensPlazaGrade(queens,d,index,branch)
+  if(dekalb)return dekalbGrade(dekalb,d,index,branch)
   const rogers=rogersAt(c,branch)
   if(rogers)return rogersGrade(rogers,d,index,branch)
   if(c.line.code==='NYCF'||c.line.code==='NYCG'||c.line.code==='NYCFX'){

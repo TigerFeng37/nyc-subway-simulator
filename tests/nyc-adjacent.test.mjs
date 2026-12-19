@@ -71,10 +71,23 @@ test('adjacent routes follow a continuous rail with independent stops and pass-t
       count++
     }
   }
-  // Through-running across the Corona yard leads replaces two separate
-  // express segments with a single continuous one in each direction.
-  assert.ok(count>=330&&calls>=1032&&passes>=404&&places.size>=153&&bridges>=8,
+  // Ten uptown pairs formerly broke into three separate runs apiece
+  // at the two ends of Central Park West. Check the through runs below.
+  assert.ok(count>=313&&calls>=1037&&passes>=430&&places.size>=154&&bridges>=8,
     JSON.stringify({count,calls,passes,places:places.size,bridges}))
+})
+
+test('Central Park West local and express trains stay together through both flyovers',()=>{
+  const stops=['A17','A18','A19','A20','A21','A22','A24']
+  for(const route of ['A','A2','B','C','D'])for(const dir of [1,-1]){
+    const c=course(route,dir)
+    const runs=parallelRuns(c).filter(p=>p.marks.some(m=>stops.includes(m.id)))
+    assert.deepEqual(runs.map(p=>p.route).sort(),['B','C'].includes(route)?['A','D']:['B','C'])
+    for(const p of runs){
+      const ids=p.marks.map(m=>m.id).filter(id=>stops.includes(id))
+      assert.deepEqual(ids,dir>0?stops:stops.toReversed())
+    }
+  }
 })
 
 function mockStock(spec,dispose=()=>{}){
@@ -86,6 +99,33 @@ function mockStock(spec,dispose=()=>{}){
   }
   return {cab:body,coach:body,distant:new Map(),spec,dispose}
 }
+
+for(const [id,name] of [['B08','Lexington Av/63 St'],['621','125 St']])
+test(name+' shows the adjacent service on each directional island',async()=>{
+  for(const line of id==='B08'?['Q','M']:['4','5','6','6X'])for(const dir of [1,-1]){
+    const c=course(line,dir),st=c.stations.find(s=>s.nyc.id===id)
+    const scene=new Scene(),traffic=new AdjacentTraffic(scene,c,mockStock(c.line.train),async f=>mockStock(f))
+    const partner=id==='B08'?line==='Q'?'M':'Q':line.startsWith('6')?'4':'6'
+    try{
+      await traffic.prepare(st.d)
+      for(const [elapsed,returning] of [[0,false],[19,true]]){
+        traffic.update(st.d,elapsed)
+        const heading=returning?-dir:dir
+        const cars=[]
+        traffic.eachService(t=>{if(t.run.dir===heading&&t.run.route===partner)cars.push(...t.cars)})
+        assert.ok(cars.length&&cars.every(car=>car.visible))
+        const y=c.frame(st.d).y+(returning?(id==='B08'?-dir:dir)*5.7:0)
+        assert.ok(cars.every(car=>Math.abs(car.position.y-y)<.01))
+        assert.equal(returning?traffic.returnDoor(st.index):traffic.doorAt(st.index),1)
+        const boards=traffic.arrivals(st,true,true,line)
+        const floor=returning?boards.alternate:boards
+        assert.deepEqual(floor[heading>0?'downtown':'uptown'],[line,partner])
+        assert.deepEqual(floor[heading>0?'uptown':'downtown'],[])
+      }
+    }finally{traffic.dispose()}
+    assert.equal(scene.children.length,0)
+  }
+})
 
 test('the other station floor carries both directions, with each car at its own boarding face',async()=>{
   const sites=[['6','626'],['4','626'],['6','629'],['5','629'],['E','A32'],['A','A32'],['F','D20'],['D','D20']]

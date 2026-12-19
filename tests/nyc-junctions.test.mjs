@@ -57,7 +57,8 @@ test('switch rails resolve to the correct stock rails at both ends, in both dire
 
 test('tunnel splits and elevated switches have finite geometry and both railheads in contact',t=>{
   const kit=mockKit(t)
-  for(const [route,key] of [['6','622/623'],['4','624/626'],['C','A12/A14'],['D','R36/B12'],
+  // The 622/623 dive has its own full four-road sweep in nyc-lex125.
+  for(const [route,key] of [['6','624/625'],['4','624/626'],['C','A12/A14'],['D','R36/B12'],
     ['R','R27/R28'],['7','705/706'],['SIR','S31/S30'],['F'],['Q']]){
     const c=course(route,1)
     const p=key?junctionPlan(c).arms.find(q=>q.key===key):crossovers(c)[0]

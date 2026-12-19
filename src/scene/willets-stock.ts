@@ -1,6 +1,7 @@
 // Lightweight scenic rolling stock. A three-door A Division body and a
 // commuter car share their steel atlas within each fleet, independently of
 // the full drivable train. Positions are measured along each actual road.
+import {weatheredRail} from './rail-oxide.ts'
 import * as T from 'three'
 import {getTrainSpec} from '../train/fleet.ts'
 import type {Batch} from './geometry.ts'
@@ -154,7 +155,7 @@ export function coronaStock(b:Batch){
         b.block('base',a.x,(h+1.4)*.5,a.z,1.21,h-3,1.47,0x887f72)
       }
       for(const k of [-.743,.743]){
-        b.rod('paint',spread(a,k,0),spread(e,k,0),.072,seatMetal,.111)
+        b.rod(main?'paint':weatheredRail(b.kit),spread(a,k,0),spread(e,k,0),.072,main?seatMetal:0xffffff,.111)
       }
       if(a.x>11940&&e.x<12347&&line!==1)for(let j=.22;j<len;j+=1.22){
         const m=spread(a,0,-.128).lerp(spread(e,0,-.128),j/len)

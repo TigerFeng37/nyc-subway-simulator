@@ -27,6 +27,6 @@ export function sidingDetail(b:Batch,a:number,z:number,q:Siding,positions:(d:num
     const shift=(d:number)=>mix(from(d),to(d),pointProgress(p,d))
     draw(shift,0,true)
     turnoutGear(b,a,z,p.a,p.z,from,to,shift,p.inward||p.through,!p.inward||p.through,
-      p===leads[0]||leads[0].road!==p.road)
+      p===leads[0]||leads[0].road!==p.road,'service')
   }
 }

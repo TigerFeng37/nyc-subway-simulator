@@ -39,7 +39,7 @@ export function bay50Scissors(b:Batch,a:number,z:number,draw:Draw){
     const l=mark+k*lo,r=mark+k*hi
     draw(path)
     turnoutGear(b,a,z,Math.min(l,r),Math.max(l,r),()=>lane(k>0?from:to),
-      ()=>lane(k>0?to:from),path,true,true,ties)
+      ()=>lane(k>0?to:from),path,true,true,ties,'service')
   }
   road(bay.west,bay.middle,-rail,0,main)
   road(bay.east,bay.middle,rail,0,s=>leg(s,bay.east,bay.middle,rail,0))

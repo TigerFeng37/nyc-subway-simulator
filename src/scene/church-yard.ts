@@ -37,7 +37,7 @@ function fork(b:Batch,a:number,z:number,q:Church,row:Row,draw:Draw){
       const stock=(d:number)=>row(d)[i],from=q.dir>0?stock:ramp,to=q.dir>0?ramp:stock
       const x=(d:number)=>mix(from(d),to(d),pointProgress(points,d))
       draw(x,0,true)
-      turnoutGear(b,a,z,points.a,points.z,from,to,x,q.dir>0,q.dir<0)
+      turnoutGear(b,a,z,points.a,points.z,from,to,x,q.dir>0,q.dir<0,true,'service')
     }
   }
 }
@@ -84,7 +84,7 @@ function ditmas(b:Batch,a:number,z:number,q:Church,row:Row,draw:Draw){
   const lo=churchMark(q,ditmasJoin.a),hi=churchMark(q,ditmasJoin.z)
   draw(rail,0,true)
   turnoutGear(b,a,z,Math.min(lo,hi),Math.max(lo,hi),q.dir>0?rail:through,
-    q.dir>0?through:rail,rail,q.dir<0,q.dir>0)
+    q.dir>0?through:rail,rail,q.dir<0,q.dir>0,true,'service')
   for(const k of sides){
     const u=k*.777
     b.sweep('column',a,z,[[u-.183,-.352],[u+.183,-.352],[u+.053,-.432],[u+.053,-1.019],
